@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ensureSignedIn } from "@/lib/firebase";
 import { smokeCloud } from "@/lib/models";
-import { enablePrivateMode, nanoStatus, type NanoStatus } from "@/lib/nano";
+import { enablePrivateMode, hasPromptApi, nanoStatus, type NanoStatus } from "@/lib/nano";
 import { runOcr } from "@/lib/ocr";
 import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
 import type { ExtractionResult, SampleOracle } from "@/types";
@@ -90,6 +90,11 @@ export default function DevLab() {
   }
 
   const passed = rows.filter((r) => r.deadlineOk).length;
+  // Route A only runs when Nano is ready; otherwise the SDK could send the text to the cloud.
+  const routeABlocked = route === "A" && status !== "available";
+  const blockedNote = routeABlocked && (
+    <p className="text-amber-700">Route A disabled: {routeAReason(status)}</p>
+  );
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-6 font-sans text-sm">
@@ -130,11 +135,12 @@ export default function DevLab() {
           <input type="radio" checked={route === "B"} onChange={() => setRoute("B")} /> Route B (ONLY_IN_CLOUD, samples only)
         </label>
         <div>
-          <button disabled={busy || !samples.length} className="rounded bg-black px-3 py-1 text-white disabled:opacity-40" onClick={runAll}>
+          <button disabled={busy || !samples.length || routeABlocked} className="rounded bg-black px-3 py-1 text-white disabled:opacity-40" onClick={runAll}>
             {busy ? "Running…" : `Run all ${samples.length} samples`}
           </button>
           {rows.length > 0 && <span className="ml-3">Deadline correct: <b>{passed}/{rows.length}</b> (target ≥ 4/5)</span>}
         </div>
+        {blockedNote}
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b"><th>Sample</th><th>OCR conf.</th><th>Type</th><th>Deadline</th><th>Amount</th><th>Source</th><th>Model ms</th></tr>
@@ -159,11 +165,29 @@ export default function DevLab() {
       <section className="space-y-2 rounded border p-4">
         <h2 className="font-semibold">3. Paste text (quick prompt testing)</h2>
         <textarea className="h-32 w-full rounded border p-2" value={pasted} onChange={(e) => setPasted(e.target.value)} />
-        <button className="rounded border px-3 py-1" onClick={runPasted} disabled={!pasted}>Extract with Route {route}</button>
+        <button className="rounded border px-3 py-1 disabled:opacity-40" onClick={runPasted} disabled={!pasted || routeABlocked}>Extract with Route {route}</button>
+        {blockedNote}
         {pastedOut && <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2">{pastedOut}</pre>}
       </section>
     </main>
   );
+}
+
+function routeAReason(status?: NanoStatus) {
+  if (!hasPromptApi())
+    return "LanguageModel is not defined. Enable chrome://flags/#prompt-api-for-gemini-nano-multimodal-input and relaunch Chrome.";
+  switch (status) {
+    case undefined:
+      return "checking Gemini Nano status…";
+    case "unavailable":
+      return "Gemini Nano is unavailable on this device. See chrome://on-device-internals for the reason.";
+    case "downloadable":
+      return "Gemini Nano is not downloaded yet. Click Enable private mode.";
+    case "downloading":
+      return "Gemini Nano is still downloading. Wait, then click refresh.";
+    default:
+      return status;
+  }
 }
 
 function mark(ok?: boolean) {

@@ -3,6 +3,7 @@
 ## Git rules (highest priority — never override)
 
 - **NEVER run `git commit`, `git push`, `git merge`, `git rebase`, `git tag`, `git reset --hard`, or `gh pr create`.** The owner (Asjad) makes every commit and push himself.
+- Also never run `git init`, `git checkout`, `git restore`, `git stash` or `git clean`.
 - **Never create commits on any branch**, including "WIP" or "checkpoint" commits, and never amend existing commits.
 - You **may** run read-only git commands: `git status`, `git diff`, `git log`, `git show`, `git branch`.
 - You may stage nothing: do not run `git add` either. Leave the working tree changed and let the owner review.
@@ -15,7 +16,7 @@
 LetterLens is a #BuildHybridAI (Devpost) hackathon entry. It turns official German letters into clear next steps for international students in Germany — **private by default**. Gemini Nano in Chrome reads the letter on-device; the cloud is only used after redaction and user consent.
 
 - Platform: **Web, Chrome on Desktop** only.
-- The plan lives in `LetterLens-5-Day-Plan.md` (task IDs like `D2.3`). Day guides: `LetterLens-Day1-Guide.md`, etc. Follow the task IDs; don't add features that aren't in the plan without asking.
+- The plan lives in `docs/LetterLens-5-Day-Plan.md` (task IDs like `D2.3`). Day guides: `docs/LetterLens-Day1-Guide.md`, etc. Follow the task IDs; don't add features that aren't in the plan without asking.
 
 ## Stack
 
@@ -44,6 +45,7 @@ firebase deploy --only hosting   # only when the user asks
 ## Firebase AI Logic facts (checked against firebase 13.4.0)
 
 - Modes: `InferenceMode.PREFER_ON_DEVICE | ONLY_ON_DEVICE | PREFER_IN_CLOUD | ONLY_IN_CLOUD`.
+- ONLY_ON_DEVICE does NOT stop cloud calls when the Prompt API is missing (no ChromeAdapter is created). Always guard with nanoStatus() before on-device calls.
 - Which model ran: `result.response.inferenceSource` → `"on_device"` or `"in_cloud"`.
 - On-device structured output: `onDeviceParams.promptOptions.responseConstraint`; system prompt via `onDeviceParams.createOptions.initialPrompts` (role `system`).
 - Cloud structured output: `inCloudParams.generationConfig.responseMimeType: "application/json"` + `responseSchema`; system prompt via `inCloudParams.systemInstruction`.

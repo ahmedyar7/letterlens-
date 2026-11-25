@@ -1,6 +1,6 @@
 import { getGenerativeModel, InferenceMode } from "firebase/ai";
 import { ai } from "./firebase";
-import { extractionSchema } from "./schema";
+import { extractionJsonSchema, extractionSchema } from "./schema";
 
 export const EXTRACT_SYSTEM = `You read official German letters for international students in Germany.
 Return ONLY JSON matching the schema.
@@ -26,7 +26,8 @@ export const extractOnDevice = getGenerativeModel(ai, {
       ...deviceCreate,
       initialPrompts: [{ role: "system", content: [{ type: "text", value: EXTRACT_SYSTEM }] }],
     },
-    promptOptions: { responseConstraint: extractionSchema },
+    // Plain JSON Schema for Chrome (see schema.ts). The cloud route below uses the firebase Schema.
+    promptOptions: { responseConstraint: extractionJsonSchema },
   },
 });
 

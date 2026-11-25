@@ -1,10 +1,15 @@
 import type { GenerativeModel } from "firebase/ai";
 import type { Extraction, ExtractionResult } from "@/types";
 import { extractInCloud, extractOnDevice } from "./models";
+import { assertOnDeviceReady } from "./nano";
 
-async function run(model: GenerativeModel, letterText: string): Promise<ExtractionResult> {
+async function run(model: GenerativeModel, letterText: string, mustBeOnDevice: boolean): Promise<ExtractionResult> {
   const t0 = performance.now();
   const result = await model.generateContent(`Letter:\n"""${letterText}"""`);
+  // Second line of defence. Should never fire, because assertOnDeviceReady() runs first.
+  if (mustBeOnDevice && result.response.inferenceSource !== "on_device") {
+    throw new Error("ON_DEVICE_ROUTE_LEAK");
+  }
   const raw = result.response.text();
   let data: Extraction;
   try {
@@ -19,8 +24,11 @@ async function run(model: GenerativeModel, letterText: string): Promise<Extracti
   };
 }
 
-/** ROUTE A — the letter text never leaves the device. */
-export const extractOnDeviceRoute = (ocrText: string) => run(extractOnDevice, ocrText);
+/** ROUTE A — the letter text never leaves the device. Throws ON_DEVICE_UNAVAILABLE before any request if Nano isn't ready. */
+export async function extractOnDeviceRoute(ocrText: string): Promise<ExtractionResult> {
+  await assertOnDeviceReady(); // without this, a missing Prompt API would send the text to the cloud
+  return run(extractOnDevice, ocrText, true);
+}
 
 /** ROUTE B — only ever pass REDACTED text here (redaction + consent dialog come on Day 2). */
-export const extractInCloudRoute = (redactedText: string) => run(extractInCloud, redactedText);
+export const extractInCloudRoute = (redactedText: string) => run(extractInCloud, redactedText, false);

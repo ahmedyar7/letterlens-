@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 .env
 .firebase/
+
+# Claude Code (personal settings)
+.claude/settings.local.json

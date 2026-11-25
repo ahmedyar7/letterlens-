@@ -1,9 +1,12 @@
 import { Schema } from "firebase/ai";
 
-// One schema for both routes:
-//  - on-device → onDeviceParams.promptOptions.responseConstraint
-//  - cloud     → inCloudParams.generationConfig.responseSchema
-// Keep it small: the on-device limit is 9,216 tokens (input + output).
+// Two copies of the SAME schema, one per route. Why they differ:
+//  - cloud     → inCloudParams.generationConfig.responseSchema takes a firebase `Schema`.
+//  - on-device → onDeviceParams.promptOptions.responseConstraint is handed to Chrome's Prompt API,
+//                which expects PLAIN JSON Schema. A firebase `Schema` serializes with a non-standard
+//                "nullable": false on every node, so on-device uses extractionJsonSchema below.
+// Keep both in sync with `Extraction` in src/types.ts.
+// Keep them small: the on-device limit is 9,216 tokens (input + output).
 export const extractionSchema = Schema.object({
   properties: {
     letterType: Schema.enumString({
@@ -41,3 +44,54 @@ export const extractionSchema = Schema.object({
     }),
   },
 });
+
+// Plain JSON Schema for Chrome's responseConstraint: no "nullable", and every object lists ALL its properties in "required".
+export const extractionJsonSchema = {
+  type: "object",
+  properties: {
+    letterType: {
+      type: "string",
+      enum: ["broadcast_fee", "residence_permit", "health_insurance", "tax", "rent", "utility", "other"],
+    },
+    senderName: { type: "string" },
+    summaryEn: { type: "string" },
+    deadlines: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          dateIso: { type: "string" },
+          what: { type: "string" },
+          sourceQuote: { type: "string" },
+        },
+        required: ["dateIso", "what", "sourceQuote"],
+      },
+    },
+    amounts: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          value: { type: "number" },
+          currency: { type: "string" },
+          sourceQuote: { type: "string" },
+        },
+        required: ["value", "currency", "sourceQuote"],
+      },
+    },
+    actions: { type: "array", items: { type: "string" } },
+    urgency: { type: "string", enum: ["low", "medium", "high"] },
+    piiSpans: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          text: { type: "string" },
+          kind: { type: "string", enum: ["name", "address", "id_number", "iban", "other"] },
+        },
+        required: ["text", "kind"],
+      },
+    },
+  },
+  required: ["letterType", "senderName", "summaryEn", "deadlines", "amounts", "actions", "urgency", "piiSpans"],
+} as const;

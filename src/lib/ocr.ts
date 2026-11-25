@@ -6,7 +6,10 @@ import { createWorker, type Worker } from "tesseract.js";
 let workerPromise: Promise<Worker> | null = null;
 
 function getWorker() {
-  workerPromise ??= createWorker("deu");
+  workerPromise ??= createWorker("deu").catch((e: unknown) => {
+    workerPromise = null; // if startup failed (e.g. offline), the next runOcr call retries instead of failing until reload
+    throw e;
+  });
   return workerPromise;
 }
 
