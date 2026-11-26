@@ -4,14 +4,13 @@ import { smokeCloud } from "@/lib/models";
 import { enablePrivateMode, hasPromptApi, nanoStatus, type NanoStatus } from "@/lib/nano";
 import { runOcr } from "@/lib/ocr";
 import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
+import { SAMPLE_RECIPIENT } from "@/lib/profile";
 import { redact } from "@/lib/redact";
 import type { ExtractionResult, SampleOracle } from "@/types";
 
 // Day 1 test harness. Not the real UI — that starts on Day 2.
-// Route B here is for testing with the FAKE sample letters only; text is redacted before it is sent.
-
-// Fictional recipient of the sample letters. Replaced by SAMPLE_RECIPIENT (profile.ts) in Day 2 Phase 2.
-const DEV_PROFILE = { fullName: "Ayesha Khan", address: "Leopoldstraße 112\n80802 München" };
+// Route B here is for testing with the FAKE sample letters only; text is redacted with the fictional
+// SAMPLE_RECIPIENT profile before it is sent.
 
 type Row = {
   sample: SampleOracle;
@@ -53,7 +52,7 @@ export default function DevLab() {
 
   async function extract(text: string) {
     // Route B only ever receives redacted text (CLAUDE.md privacy rules 1–2).
-    return route === "A" ? extractOnDeviceRoute(text) : extractInCloudRoute(redact(text, { profile: DEV_PROFILE }).redacted);
+    return route === "A" ? extractOnDeviceRoute(text) : extractInCloudRoute(redact(text, { profile: SAMPLE_RECIPIENT }).redacted);
   }
 
   async function runAll() {
