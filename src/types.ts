@@ -7,14 +7,28 @@ export type LetterType =
   | "utility"
   | "other";
 
+export type Urgency = "low" | "medium" | "high";
+
+export interface Deadline {
+  dateIso: string;
+  what: string;
+  sourceQuote: string;
+}
+
+export interface Amount {
+  value: number;
+  currency: string;
+  sourceQuote: string;
+}
+
 export interface Extraction {
   letterType: LetterType;
   senderName: string;
   summaryEn: string;
-  deadlines: { dateIso: string; what: string; sourceQuote: string }[];
-  amounts: { value: number; currency: string; sourceQuote: string }[];
+  deadlines: Deadline[];
+  amounts: Amount[];
   actions: string[];
-  urgency: "low" | "medium" | "high";
+  urgency: Urgency;
   piiSpans: { text: string; kind: "name" | "address" | "id_number" | "iban" | "other" }[];
 }
 
