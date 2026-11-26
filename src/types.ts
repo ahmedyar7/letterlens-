@@ -45,6 +45,8 @@ export interface ExtractionResult {
 export interface SampleOracle {
   file: string;
   label: string;
+  /** one line, shown in the "Try a sample" picker */
+  description?: string;
   expectedLetterType: LetterType;
   expectedDeadline: string | null; // YYYY-MM-DD
   expectedAmount: number | null;

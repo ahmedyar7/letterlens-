@@ -1,0 +1,275 @@
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { FileImage, Lock, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { MIN_TEXT_CHARS, visibleChars, type AnalysisInput } from "@/lib/analysis";
+import { prepareImage } from "@/lib/image";
+import type { SampleOracle } from "@/types";
+
+const MAX_BYTES = 15 * 1024 * 1024;
+const ACCEPTED = ["image/jpeg", "image/png"];
+
+function fileProblem(file: File): string | null {
+  const name = file.name.toLowerCase();
+  if (file.type === "image/heic" || file.type === "image/heif" || /\.(heic|heif)$/.test(name)) {
+    return "iPhone photos: export as JPEG first.";
+  }
+  if (!ACCEPTED.includes(file.type)) return "Please choose a JPEG or PNG photo of the letter.";
+  if (file.size > MAX_BYTES) return "This photo is larger than 15 MB. Please use a smaller one.";
+  return null;
+}
+
+/** Object URL for the thumbnail: created when a file is chosen, revoked on change and unmount. */
+function useObjectUrl() {
+  const [url, setUrl] = useState<string | null>(null);
+  const current = useRef<string | null>(null);
+  const set = useCallback((blob: Blob | null) => {
+    if (current.current) URL.revokeObjectURL(current.current);
+    current.current = blob ? URL.createObjectURL(blob) : null;
+    setUrl(current.current);
+  }, []);
+  useEffect(
+    () => () => {
+      if (current.current) URL.revokeObjectURL(current.current);
+    },
+    [],
+  );
+  return [url, set] as const;
+}
+
+interface Props {
+  onSubmit: (input: AnalysisInput) => void;
+  disabled?: boolean;
+}
+
+export default function UploadPanel({ onSubmit, disabled }: Props) {
+  return (
+    <div className="space-y-3">
+      <Tabs defaultValue="photo" className="w-full">
+        <TabsList className="w-full sm:w-auto">
+          <TabsTrigger value="photo">Photo</TabsTrigger>
+          <TabsTrigger value="text">Paste text</TabsTrigger>
+          <TabsTrigger value="sample">Try a sample</TabsTrigger>
+        </TabsList>
+        <TabsContent value="photo" className="pt-3">
+          <PhotoTab onSubmit={onSubmit} disabled={disabled} />
+        </TabsContent>
+        <TabsContent value="text" className="pt-3">
+          <TextTab onSubmit={onSubmit} disabled={disabled} />
+        </TabsContent>
+        <TabsContent value="sample" className="pt-3">
+          <SampleTab onSubmit={onSubmit} disabled={disabled} />
+        </TabsContent>
+      </Tabs>
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <Lock className="size-3.5 shrink-0" aria-hidden />
+        Your letter is read on this device. Nothing is sent unless you approve it.
+      </p>
+    </div>
+  );
+}
+
+function PhotoTab({ onSubmit, disabled }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
+  const [file, setFile] = useState<File | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [preview, setPreview] = useObjectUrl();
+
+  const choose = useCallback(
+    (f: File | undefined | null) => {
+      if (!f) return;
+      const p = fileProblem(f);
+      setProblem(p);
+      setFile(p ? null : f);
+      setPreview(p ? null : f);
+    },
+    [setPreview],
+  );
+
+  // Ctrl+V an image from the clipboard (e.g. a screenshot).
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const item = [...(e.clipboardData?.items ?? [])].find((i) => i.kind === "file" && i.type.startsWith("image/"));
+      const f = item?.getAsFile();
+      if (f) {
+        e.preventDefault();
+        choose(f);
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [choose]);
+
+  async function submit() {
+    if (!file) return;
+    setPreparing(true);
+    try {
+      onSubmit({ kind: "image", image: await prepareImage(file), name: file.name });
+    } catch {
+      setProblem("We couldn't open this image. Try another photo.");
+    } finally {
+      setPreparing(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <label htmlFor={inputId} className="sr-only">
+        Photo of the letter (JPEG or PNG)
+      </label>
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="file"
+        accept="image/jpeg,image/png"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(e) => {
+          choose(e.target.files?.[0]);
+          e.target.value = ""; // allow picking the same file again
+        }}
+      />
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label="Choose a photo of the letter, or drop it here"
+        onClick={() => inputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          choose(e.dataTransfer.files[0]);
+        }}
+        className={`flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 ${
+          dragging ? "border-primary bg-muted" : "border-border hover:bg-muted/50"
+        }`}
+      >
+        {preview ? (
+          <img src={preview} alt="Selected letter" className="max-h-56 rounded-md border object-contain" />
+        ) : (
+          <>
+            <Upload className="size-6 text-muted-foreground" aria-hidden />
+            <span className="font-medium">Drop a photo here, or click to choose</span>
+            <span className="text-sm text-muted-foreground">JPEG or PNG, up to 15 MB. You can also paste with Ctrl+V.</span>
+          </>
+        )}
+      </div>
+      {file && (
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <FileImage className="size-3.5" aria-hidden /> {file.name}
+        </p>
+      )}
+      {problem && (
+        <p role="alert" className="text-sm text-destructive">
+          {problem}
+        </p>
+      )}
+      <Button onClick={submit} disabled={!file || disabled || preparing}>
+        {preparing ? "Preparing…" : "Read letter"}
+      </Button>
+    </div>
+  );
+}
+
+function TextTab({ onSubmit, disabled }: Props) {
+  const [text, setText] = useState("");
+  const id = useId();
+  const enough = visibleChars(text) >= MIN_TEXT_CHARS;
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>Letter text</Label>
+      <Textarea
+        id={id}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Paste the German letter here…"
+        className="min-h-48"
+        aria-describedby={`${id}-count`}
+      />
+      <p id={`${id}-count`} className="text-sm text-muted-foreground">
+        {text.length} characters{!enough && ` · at least ${MIN_TEXT_CHARS} needed`}
+      </p>
+      <Button onClick={() => onSubmit({ kind: "text", text })} disabled={!enough || disabled}>
+        Read letter
+      </Button>
+    </div>
+  );
+}
+
+function SampleTab({ onSubmit, disabled }: Props) {
+  const [samples, setSamples] = useState<SampleOracle[]>([]);
+  const [loadError, setLoadError] = useState(false);
+  const [file, setFile] = useState<string>("");
+  const labelId = useId();
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/samples/samples.json")
+      .then((r) => r.json() as Promise<SampleOracle[]>)
+      .then((s) => {
+        if (!alive) return;
+        setSamples(s);
+        setFile((f) => f || s[0]?.file || "");
+      })
+      .catch(() => alive && setLoadError(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const selected = samples.find((s) => s.file === file);
+  if (loadError) return <p className="text-sm text-destructive">Couldn't load the sample letters.</p>;
+
+  return (
+    <div className="space-y-3">
+      <Label id={labelId}>Sample letter (fictional)</Label>
+      <Select value={file} onValueChange={setFile}>
+        <SelectTrigger aria-labelledby={labelId} className="w-full sm:w-96">
+          <SelectValue placeholder="Choose a sample letter" />
+        </SelectTrigger>
+        <SelectContent>
+          {samples.map((s) => (
+            <SelectItem key={s.file} value={s.file}>
+              {s.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {selected?.description && <p className="text-sm text-muted-foreground">{selected.description}</p>}
+      {selected && (
+        <div className="relative w-fit">
+          <img
+            src={`/samples/${selected.file}`}
+            alt={`Sample letter: ${selected.label}`}
+            className="max-h-64 rounded-md border object-contain"
+          />
+          <span className="absolute top-2 left-2 rounded bg-red-600 px-2 py-0.5 text-xs font-bold tracking-wide text-white">
+            SAMPLE
+          </span>
+        </div>
+      )}
+      <Button
+        disabled={!selected || disabled}
+        onClick={() => selected && onSubmit({ kind: "sample", sampleId: selected.file, imageUrl: `/samples/${selected.file}` })}
+      >
+        Read sample letter
+      </Button>
+    </div>
+  );
+}
