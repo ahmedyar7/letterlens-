@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
+import PrivateModeButton from "@/components/PrivateModeButton";
 import { toUserError } from "@/lib/analysis";
 import { ensureSignedIn } from "@/lib/firebase";
 import { isNanoOverridden } from "@/lib/nano";
@@ -44,8 +45,9 @@ export default function AppLayout() {
               Deadlines
             </NavLink>
           </nav>
-          {/* Private-mode status (PrivateModeButton) goes here in Phase 4. */}
-          <div className="ml-auto" data-slot="header-status" />
+          <div className="ml-auto">
+            <PrivateModeButton />
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">

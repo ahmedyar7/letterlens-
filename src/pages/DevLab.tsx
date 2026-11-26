@@ -7,6 +7,7 @@ import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
 import { SAMPLE_RECIPIENT } from "@/lib/profile";
 import { redact } from "@/lib/redact";
 import type { ExtractionResult, SampleOracle } from "@/types";
+import { rulesSelfTest } from "@/lib/rulesSelfTest";
 
 // Day 1 test harness. Not the real UI — that starts on Day 2.
 // Route B here is for testing with the FAKE sample letters only; text is redacted with the fictional
@@ -33,6 +34,7 @@ export default function DevLab() {
   const [busy, setBusy] = useState(false);
   const [pasted, setPasted] = useState("");
   const [pastedOut, setPastedOut] = useState<string>();
+  const [rulesResult, setRulesResult] = useState<string>();
 
   useEffect(() => {
     ensureSignedIn().then((u) => setUid(u.uid)).catch((e) => setUid(`ERROR: ${e.message}`));
@@ -173,6 +175,22 @@ export default function DevLab() {
         {blockedNote}
         {pastedOut && <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2">{pastedOut}</pre>}
       </section>
+      {import.meta.env.DEV && (
+        <section className="space-y-2 rounded border p-4">
+          <h2 className="font-semibold">4. Firestore rules self-test (DEV only)</h2>
+          <p className="text-gray-500">Writes one valid deadline (must succeed), then one with an extra ocrText field (must be rejected). Both test docs are deleted.</p>
+          <button
+            className="rounded border px-3 py-1"
+            onClick={() => {
+              setRulesResult("…");
+              rulesSelfTest().then(setRulesResult).catch((e: unknown) => setRulesResult(`ERROR: ${(e as Error).message}`));
+            }}
+          >
+            Run rules self-test
+          </button>
+          {rulesResult && <p className="font-mono">{rulesResult}</p>}
+        </section>
+      )}
     </main>
   );
 }

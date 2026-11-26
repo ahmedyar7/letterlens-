@@ -36,6 +36,6 @@ export function setProfile(p: UserProfile): void {
 }
 
 /** Sample letters are addressed to the fictional SAMPLE_RECIPIENT; everything else uses the user's profile. */
-export function profileFor(input: AnalysisInput): UserProfile {
+export function profileFor(input: { kind: AnalysisInput["kind"] }): UserProfile {
   return input.kind === "sample" ? SAMPLE_RECIPIENT : getProfile();
 }

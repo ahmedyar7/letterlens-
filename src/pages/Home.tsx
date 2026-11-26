@@ -1,47 +1,39 @@
+import { useRef, useState } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import CalendarButtons from "@/components/CalendarButtons";
+import ConsentDialog from "@/components/ConsentDialog";
+import ResultCard, { type FieldRef } from "@/components/ResultCard";
+import SaveDeadlineButton from "@/components/SaveDeadlineButton";
+import SourceHighlighter from "@/components/SourceHighlighter";
 import StatusPanel from "@/components/StatusPanel";
 import UploadPanel from "@/components/UploadPanel";
 import { useLetterAnalysis } from "@/hooks/useLetterAnalysis";
 import type { AnalysisResult } from "@/lib/analysis";
+import { profileFor } from "@/lib/profile";
 
 const LOW_OCR_CONFIDENCE = 60;
 
 export default function Home() {
-  const { state, analyze, approveCloud, cancel, reset, retry } = useLetterAnalysis();
+  const { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice } = useLetterAnalysis();
   const busy = state.phase === "reading" || state.phase === "extracting";
+  // Back at the upload panel while the dialog is open: nothing has been sent yet.
+  const showUpload = state.phase === "idle" || state.phase === "needs_consent";
 
   return (
     <div className="space-y-6">
-      {state.phase === "idle" ? (
+      {showUpload ? (
         <section aria-labelledby="upload-heading" className="max-w-2xl space-y-3">
           <h1 id="upload-heading" className="text-2xl font-bold tracking-tight">
             What does this letter want from me?
           </h1>
-          <UploadPanel onSubmit={analyze} disabled={busy} />
+          <UploadPanel onSubmit={analyze} disabled={busy || state.phase === "needs_consent"} />
         </section>
       ) : (
         <>
           <StatusPanel state={state} onRetry={retry} />
-
-          {state.phase === "needs_consent" && (
-            <div className="space-y-3 rounded-xl border border-dashed p-5">
-              <p className="font-medium">Consent dialog comes in Phase 4</p>
-              <p className="text-sm text-muted-foreground">Reason: {state.reason}</p>
-              {import.meta.env.DEV && (
-                <div className="flex gap-2">
-                  <Button onClick={() => approveCloud()}>Approve (DEV)</Button>
-                  <Button variant="outline" onClick={cancel}>
-                    Cancel (DEV)
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {state.phase === "done" && <DonePlaceholder result={state.result} />}
-
+          {state.phase === "done" && <ResultView key={state.runId} result={state.result} />}
           {!busy && (
             <Button variant="outline" onClick={reset}>
               <RotateCcw aria-hidden /> Read another letter
@@ -49,11 +41,48 @@ export default function Home() {
           )}
         </>
       )}
+
+      {state.phase === "needs_consent" && (
+        <ConsentDialog
+          key={state.runId}
+          state={state}
+          onApprove={approveCloud}
+          onCancel={cancel}
+          onRetryOnDevice={retryOnDevice}
+        />
+      )}
     </div>
   );
 }
 
-function DonePlaceholder({ result }: { result: AnalysisResult }) {
+function firstField(result: AnalysisResult): FieldRef | null {
+  if (result.extraction.deadlines.length) return { kind: "deadline", index: 0 };
+  if (result.extraction.amounts.length) return { kind: "amount", index: 0 };
+  return null;
+}
+
+/** Keyed by runId in Home, so the selected field resets for every new letter. */
+function ResultView({ result }: { result: AnalysisResult }) {
+  const [active, setActive] = useState<FieldRef | null>(() => firstField(result));
+  const letterRef = useRef<HTMLDivElement>(null);
+  const [profile] = useState(() => profileFor(result.input));
+
+  const field = active
+    ? active.kind === "deadline"
+      ? result.extraction.deadlines[active.index]
+      : result.extraction.amounts[active.index]
+    : undefined;
+  const activeSpan = field ? field.check.span : undefined;
+
+  function select(f: FieldRef) {
+    setActive(f);
+    // Stacked layout (< lg): bring the letter panel into view as well.
+    if (!window.matchMedia("(min-width: 1024px)").matches) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      letterRef.current?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    }
+  }
+
   return (
     <div className="space-y-3">
       {result.ocrConfidence !== null && result.ocrConfidence < LOW_OCR_CONFIDENCE && (
@@ -62,11 +91,21 @@ function DonePlaceholder({ result }: { result: AnalysisResult }) {
           <AlertDescription>This photo is hard to read. Retake it flat and bright, or paste the text.</AlertDescription>
         </Alert>
       )}
-      <div className="rounded-xl border border-dashed p-5">
-        <p className="font-medium">ResultCard goes here (Phase 4)</p>
-        <p className="text-sm text-muted-foreground">
-          Read via {result.source} · model {(result.ms.model / 1000).toFixed(1)} s
-        </p>
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <ResultCard
+          result={result}
+          activeField={active}
+          onSelectField={select}
+          deadlineActions={(d) => (
+            <div className="flex flex-wrap items-start gap-2">
+              <SaveDeadlineButton deadline={d} extraction={result.extraction} source={result.source} profile={profile} />
+              <CalendarButtons deadline={d} extraction={result.extraction} profile={profile} />
+            </div>
+          )}
+        />
+        <div ref={letterRef} className="scroll-mt-4 lg:sticky lg:top-4">
+          <SourceHighlighter text={result.text} activeSpan={activeSpan} />
+        </div>
       </div>
       {/* DEV only: shown on screen (never logged to the console). */}
       {import.meta.env.DEV && (

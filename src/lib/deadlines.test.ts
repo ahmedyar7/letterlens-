@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import type { Extraction } from "@/types";
+import { deadlineId, DEADLINE_FIELDS, noonUtcMillis, storedToEvent, toDeadlineData } from "./deadlineModel";
+import { validate } from "./validate";
+
+const OCR = "Beitragsnummer 512 345 678. Bitte zahlen Sie 55,08 Euro bis zum 15.12.2026 auf DE00 1234 5678 9012 3456 78.";
+const now = new Date(2026, 10, 27);
+
+function validated(over: Partial<Extraction> = {}) {
+  return validate(
+    {
+      letterType: "broadcast_fee",
+      senderName: "  ARD ZDF Deutschlandradio Beitragsservice ",
+      summaryEn: "SECRET SUMMARY for Ayesha Khan",
+      deadlines: [{ dateIso: "2026-12-15", what: "Pay the broadcast fee", sourceQuote: "bis zum 15.12.2026" }],
+      amounts: [{ value: 55.08, currency: "Euro", sourceQuote: "55,08 Euro" }],
+      actions: ["Pay 55.08 EUR"],
+      urgency: "high",
+      piiSpans: [{ text: "Ayesha Khan", kind: "name" }],
+      ...over,
+    },
+    OCR,
+    now,
+  );
+}
+
+describe("toDeadlineData", () => {
+  it("outputs exactly the allow-listed fields (minus the two timestamps)", () => {
+    const x = validated();
+    const data = toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device" });
+    const allowed = DEADLINE_FIELDS.filter((f) => f !== "dueDate" && f !== "createdAt");
+    expect(Object.keys(data).sort()).toEqual([...allowed].sort());
+    expect(data).toEqual({
+      title: "Pay the broadcast fee — ARD ZDF Deutschlandradio Beitragsservice",
+      letterType: "broadcast_fee",
+      senderName: "ARD ZDF Deutschlandradio Beitragsservice",
+      dueDateIso: "2026-12-15",
+      amount: { value: 55.08, currency: "EUR" },
+      status: "open",
+      inferenceSource: "on_device",
+    });
+    const json = JSON.stringify(data);
+    for (const leak of ["SECRET", "bis zum", "Ayesha", "Pay 55.08"]) expect(json).not.toContain(leak);
+  });
+
+  it("never lets an IBAN or reference number reach the title", () => {
+    const x = validated({
+      deadlines: [{ dateIso: "2026-12-15", what: "Pay Beitragsnummer 512 345 678 to DE00 1234 5678 9012 3456 78", sourceQuote: "bis zum 15.12.2026" }],
+    });
+    const { title } = toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "in_cloud" });
+    expect(title).not.toContain("512 345 678");
+    expect(title).not.toContain("DE00");
+    expect(title).toContain("[ID_1]");
+  });
+
+  it("redacts the profile name in the sender", () => {
+    const x = validated({ senderName: "Hausverwaltung für Ayesha Khan" });
+    const data = toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device", profile: { fullName: "Ayesha Khan" } });
+    expect(data.senderName).not.toContain("Khan");
+  });
+
+  it("uses null when there are no positive amounts", () => {
+    const x = validated({ amounts: [] });
+    expect(toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device" }).amount).toBeNull();
+  });
+});
+
+describe("deadlineId", () => {
+  it("is stable for equal input and differs for a different date", () => {
+    const x = validated();
+    const a = toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device" });
+    const b = toDeadlineData({ deadline: x.deadlines[0], extraction: validated(), source: "in_cloud" });
+    expect(deadlineId(a)).toBe(deadlineId(b));
+    expect(deadlineId(a)).toMatch(/^2026-12-15_broadcast_fee_[0-9a-f]{8}$/);
+    expect(deadlineId({ ...a, dueDateIso: "2026-12-16" })).not.toBe(deadlineId(a));
+  });
+});
+
+describe("helpers", () => {
+  it("noonUtcMillis is 12:00 UTC of the day", () => {
+    expect(new Date(noonUtcMillis("2026-12-15")).toISOString()).toBe("2026-12-15T12:00:00.000Z");
+  });
+
+  it("storedToEvent uses only stored metadata", () => {
+    const x = validated();
+    const e = storedToEvent(toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device" }));
+    expect(e.dateIso).toBe("2026-12-15");
+    expect(e.description).toContain("55,08");
+    expect(e.description).not.toContain("bis zum");
+  });
+});
