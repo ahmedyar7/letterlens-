@@ -79,8 +79,7 @@ export default function DevLab() {
         row.error = (e as Error).message;
       }
       out.push(row);
-      setRows([...out]);
-      console.log(sample.file, row);
+      setRows([...out]); // never console.log the row: it holds OCR text + the extraction
     }
     setBusy(false);
   }
@@ -165,7 +164,7 @@ export default function DevLab() {
             ))}
           </tbody>
         </table>
-        <p className="text-gray-500">Full OCR text + JSON for each sample is logged in the DevTools console.</p>
+        <p className="text-gray-500">OCR text and JSON are not logged to the console (privacy rule). Use the DEV JSON panel on the Home page to inspect a result.</p>
       </section>
 
       <section className="space-y-2 rounded border p-4">
