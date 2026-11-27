@@ -95,3 +95,18 @@ export const extractionJsonSchema = {
   },
   required: ["letterType", "senderName", "summaryEn", "deadlines", "amounts", "actions", "urgency", "piiSpans"],
 } as const;
+
+// Checklist (D3.4): { items: string[] }. Firebase Schema for the cloud side, plain JSON Schema for Chrome.
+export const checklistSchema = Schema.object({
+  properties: {
+    items: Schema.array({ items: Schema.string() }),
+  },
+});
+
+export const checklistJsonSchema = {
+  type: "object",
+  properties: {
+    items: { type: "array", items: { type: "string" } },
+  },
+  required: ["items"],
+} as const;

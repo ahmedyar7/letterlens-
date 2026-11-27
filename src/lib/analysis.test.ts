@@ -73,6 +73,7 @@ describe("analysisReducer", () => {
     phase: "needs_consent",
     runId: 3,
     reason: "unavailable",
+    inputKind: "text",
     text: "t",
     redactedText: "t",
     counts: { name: 0, address: 0, iban: 0, id: 0, email: 0, phone: 0 },

@@ -1,4 +1,4 @@
-import { deviceCreate, extractOnDevice } from "./models";
+import { deviceCreate, deviceDownloadModel } from "./models";
 
 export type NanoStatus = "available" | "downloadable" | "downloading" | "unavailable";
 
@@ -72,5 +72,5 @@ export async function assertOnDeviceReady(): Promise<void> {
 
 /** Must be called from a click handler (Chrome requires a user gesture to start the download). */
 export async function enablePrivateMode(onProgress: (pct: number) => void) {
-  await extractOnDevice.initializeDeviceModel((v) => onProgress(Math.round(v * 100)));
+  await deviceDownloadModel.initializeDeviceModel((v) => onProgress(Math.round(v * 100)));
 }

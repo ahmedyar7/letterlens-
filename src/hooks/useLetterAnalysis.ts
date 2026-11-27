@@ -122,7 +122,16 @@ export function useLetterAnalysis() {
         void runCloud(ctx.runId); // approved earlier in this page load
         return;
       }
-      dispatch({ type: "needs_consent", runId: ctx.runId, reason, text: ctx.text, redactedText: redacted, counts, deviceError });
+      dispatch({
+        type: "needs_consent",
+        runId: ctx.runId,
+        reason,
+        inputKind: ctx.input.kind,
+        text: ctx.text,
+        redactedText: redacted,
+        counts,
+        deviceError,
+      });
     },
     [runCloud],
   );

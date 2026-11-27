@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { FlaskConical } from "lucide-react";
+import { FlaskConical, RefreshCw, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import PrivateModeButton from "@/components/PrivateModeButton";
+import { useCloud } from "@/hooks/useCloud";
 import { toUserError } from "@/lib/analysis";
+import { initConfig } from "@/lib/config";
 import { ensureSignedIn } from "@/lib/firebase";
 import { isNanoOverridden } from "@/lib/nano";
 
@@ -14,15 +16,42 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   }`;
 
 export default function AppLayout() {
-  // Anonymous sign-in once on start (ensureSignedIn shares one promise, so StrictMode can't sign in twice).
+  const cloud = useCloud();
+
+  // Remote Config: once per page load, in the background. Never awaited; defaults apply until it has loaded.
+  useEffect(() => initConfig(), []);
+
+  // Anonymous sign-in on start (ensureSignedIn shares one promise, so StrictMode can't sign in twice).
+  // Offline (or App Check stalled): don't try and don't toast. This runs again when the browser is back online
+  // (a failed attempt resets ensureSignedIn's promise, so it really retries).
   useEffect(() => {
+    if (cloud !== "ready") return;
     ensureSignedIn().catch((e: unknown) => {
-      toast.error(`Couldn't connect to LetterLens. ${toUserError(e).message}`);
+      if (navigator.onLine) toast.error(`Couldn't connect to LetterLens. ${toUserError(e).message}`);
     });
-  }, []);
+  }, [cloud]);
 
   return (
     <div className="min-h-svh bg-background">
+      {cloud === "offline" && (
+        <div role="status" className="flex items-center justify-center gap-2 bg-muted px-4 py-1 text-center text-xs text-foreground">
+          <WifiOff className="size-3.5 shrink-0" aria-hidden />
+          Offline: letters are still read on your device. Cloud features need internet.
+        </div>
+      )}
+      {cloud === "reload" && (
+        <div role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-muted px-4 py-1 text-center text-xs text-foreground">
+          <RefreshCw className="size-3.5 shrink-0" aria-hidden />
+          <span>Back online. Reload the page to use cloud features (letters on this device still work).</span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded font-medium underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            Reload
+          </button>
+        </div>
+      )}
       {isNanoOverridden() && (
         <div role="status" className="flex items-center justify-center gap-2 bg-amber-100 px-4 py-1 text-center text-xs text-amber-900">
           <FlaskConical className="size-3.5 shrink-0" aria-hidden />
@@ -43,6 +72,9 @@ export default function AppLayout() {
             </NavLink>
             <NavLink to="/deadlines" className={navClass}>
               Deadlines
+            </NavLink>
+            <NavLink to="/settings" className={navClass}>
+              Settings
             </NavLink>
           </nav>
           <div className="ml-auto">

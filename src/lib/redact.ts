@@ -1,8 +1,9 @@
 // Redaction layer 1: deterministic, always runs before any text goes to the cloud (plan §4.5).
 // Pure module: no React, no Firebase, no logging. The RedactionMap must stay in memory only.
 //
-// Layer 2 (model piiSpans from Route A) arrives on Day 3 via `extraSpans`. Route B has no local model,
-// so layer 1 must also catch the recipient's surname on its own and names after Frau / Herr / Herrn.
+// Layer 2 (validated model piiSpans from Route A) comes in through `extraSpans`; build it with
+// redactForCloud() in pii.ts, never by hand. Route B has no local model, so layer 1 must also catch the
+// recipient's surname on its own and names after Frau / Herr / Herrn.
 
 export type PiiKind = "name" | "address" | "iban" | "id" | "email" | "phone";
 
@@ -34,6 +35,17 @@ const LABEL: Record<PiiKind, string> = {
   email: "EMAIL",
   phone: "PHONE",
 };
+
+/** The words used inside placeholders ("NAME", "IBAN", …). */
+export const PLACEHOLDER_LABELS: readonly string[] = Object.values(LABEL);
+
+/** Regex source for one placeholder such as "[NAME_1]". The single definition used across the app. */
+export const PLACEHOLDER_PATTERN = String.raw`\[(?:${PLACEHOLDER_LABELS.join("|")})_\d+\]`;
+
+/** Splits text into [literal, placeholder, literal, …]: odd indices are placeholders. */
+export function splitPlaceholders(text: string): string[] {
+  return text.split(new RegExp(`(${PLACEHOLDER_PATTERN})`));
+}
 
 // JS \b is ASCII-only (breaks on umlauts), so word edges use Unicode lookarounds.
 const WB_START = String.raw`(?<![\p{L}\p{N}])`;
@@ -127,9 +139,7 @@ export function redact(text: string, opts: RedactOptions = {}): RedactResult {
   return { redacted: r.text, map: r.map, counts: r.counts };
 }
 
-const PLACEHOLDER_RE = /\[(?:NAME|ADDRESS|IBAN|ID|EMAIL|PHONE)_\d+\]/g;
-
 /** Puts the original values back. Unknown placeholders are left as they are. */
 export function restore(text: string, map: RedactionMap): string {
-  return text.replace(PLACEHOLDER_RE, (ph) => map[ph] ?? ph);
+  return text.replace(new RegExp(PLACEHOLDER_PATTERN, "g"), (ph) => map[ph] ?? ph);
 }

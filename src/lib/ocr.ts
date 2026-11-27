@@ -1,8 +1,13 @@
 import { createWorker, type Worker } from "tesseract.js";
 
-// Day 1: Tesseract loads its worker, core and German language data from its default CDN.
-// Day 3 (D3.6, offline mode): self-host these under /public/tesseract and pass
-// { workerPath, corePath, langPath } as the third argument to createWorker.
+// Offline mode (D3.6): Tesseract's worker, core and German language data are self-hosted under /tesseract
+// (worker + core copied from node_modules by scripts/copy-tesseract.mjs; public/tesseract/lang/deu.traineddata.gz
+// committed), so OCR never needs a CDN and the service worker can precache everything.
+//  - ABSOLUTE same-origin URLs: the paths are resolved inside the worker, not relative to the page.
+//  - workerBlobURL: false: Tesseract's default blob worker runs importScripts(workerPath) from a blob: URL, where
+//    relative paths break; a real same-origin worker is also controlled by the service worker when offline.
+const asset = (path: string) => new URL(path, globalThis.location.origin).href;
+
 let workerPromise: Promise<Worker> | null = null;
 
 // The logger is fixed when the worker is created, so it forwards to whichever runOcr call is active.
@@ -10,7 +15,12 @@ let workerPromise: Promise<Worker> | null = null;
 let onActiveProgress: ((progress: number) => void) | null = null;
 
 function getWorker() {
-  workerPromise ??= createWorker("deu", undefined, {
+  // OEM 1 = LSTM only (Tesseract's default; unchanged from Day 1), so only the -lstm core files are needed.
+  workerPromise ??= createWorker("deu", 1, {
+    workerPath: asset("/tesseract/worker.min.js"),
+    corePath: asset("/tesseract"),
+    langPath: asset("/tesseract/lang"),
+    workerBlobURL: false,
     logger: (m) => {
       if (m.status === "recognizing text") onActiveProgress?.(m.progress);
     },

@@ -1,5 +1,7 @@
 import { CalendarPlus, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import NeedsInternet from "@/components/NeedsInternet";
+import { useOnline } from "@/hooks/useOnline";
 import { buildEventText, googleCalendarUrl, type CalendarEvent } from "@/lib/calendar";
 import { downloadIcs } from "@/lib/download";
 import type { UserProfile } from "@/lib/redact";
@@ -12,6 +14,7 @@ interface Props {
 }
 
 export default function CalendarButtons({ deadline, extraction, profile }: Props) {
+  const online = useOnline();
   const disabled = deadline.check.reasons.includes("date_unparseable");
   const amount = extraction.amounts.find((a) => a.value > 0) ?? null;
 
@@ -30,13 +33,17 @@ export default function CalendarButtons({ deadline, extraction, profile }: Props
         <Button
           size="sm"
           variant="outline"
-          disabled={disabled}
+          disabled={disabled || !online}
           onClick={() => window.open(googleCalendarUrl(event()), "_blank", "noopener,noreferrer")}
         >
           <CalendarPlus aria-hidden /> Google Calendar
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">Google Calendar link: sends only the title and date to Google.</p>
+      {online ? (
+        <p className="text-xs text-muted-foreground">Google Calendar link: sends only the title and date to Google.</p>
+      ) : (
+        <NeedsInternet text="Google Calendar needs internet. The .ics download works offline." />
+      )}
     </div>
   );
 }

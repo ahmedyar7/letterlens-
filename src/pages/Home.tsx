@@ -3,7 +3,9 @@ import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import CalendarButtons from "@/components/CalendarButtons";
+import ChecklistCard from "@/components/ChecklistCard";
 import ConsentDialog from "@/components/ConsentDialog";
+import ExplainPanel from "@/components/ExplainPanel";
 import ResultCard, { type FieldRef } from "@/components/ResultCard";
 import SaveDeadlineButton from "@/components/SaveDeadlineButton";
 import SourceHighlighter from "@/components/SourceHighlighter";
@@ -92,17 +94,23 @@ function ResultView({ result }: { result: AnalysisResult }) {
         </Alert>
       )}
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <ResultCard
-          result={result}
-          activeField={active}
-          onSelectField={select}
-          deadlineActions={(d) => (
-            <div className="flex flex-wrap items-start gap-2">
-              <SaveDeadlineButton deadline={d} extraction={result.extraction} source={result.source} profile={profile} />
-              <CalendarButtons deadline={d} extraction={result.extraction} profile={profile} />
-            </div>
-          )}
-        />
+        <div className="min-w-0 space-y-4">
+          <ResultCard
+            result={result}
+            activeField={active}
+            onSelectField={select}
+            deadlineActions={(d) => (
+              <div className="flex flex-wrap items-start gap-2">
+                <SaveDeadlineButton deadline={d} extraction={result.extraction} source={result.source} profile={profile} />
+                <CalendarButtons deadline={d} extraction={result.extraction} profile={profile} />
+              </div>
+            )}
+          />
+          {/* Automatic hybrid (PREFER_ON_DEVICE) from extracted facts only; runs on a click. */}
+          <ChecklistCard result={result} />
+          {/* New cloud call (Route C): its own preview + approval every time; cache lives in this ResultView only. */}
+          <ExplainPanel result={result} />
+        </div>
         <div ref={letterRef} className="scroll-mt-4 lg:sticky lg:top-4">
           <SourceHighlighter text={result.text} activeSpan={activeSpan} />
         </div>

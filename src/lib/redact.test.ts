@@ -1,30 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { redact, restore } from "./redact";
-
-// Fictional sample recipient (same as the SAMPLE letters in public/samples).
-const profile = { fullName: "Ayesha Khan", address: "Leopoldstraße 112\n80802 München" };
-
-const LETTER = `ARD ZDF Deutschlandradio Beitragsservice
-50656 Köln
-
-Frau
-Ayesha Khan
-Leopoldstraße 112
-80802 München
-
-Beitragsnummer 512 345 678
-Datum: 20.11.2026
-
-Sehr geehrte Frau Khan,
-
-für den Zeitraum 01.10.2026 bis 31.12.2026 ist ein Betrag von 55,08 Euro offen.
-Bitte überweisen Sie den Betrag bis zum 15.12.2026 auf das Konto
-IBAN DE00 1234 5678 9012 3456 78.
-Fragen? E-Mail: service@beispiel-beitrag.de oder Telefon 0221 506100.
-Ihr Zeichen: A-2026-48812
-
-Mit freundlichen Grüßen
-Ihr Beitragsservice`;
+import { redact, restore, splitPlaceholders } from "./redact";
+import { TEST_LETTER as LETTER, TEST_PROFILE as profile } from "./testLetter";
 
 describe("redact — layer 1 patterns", () => {
   it("replaces an IBAN and restores it", () => {
@@ -121,5 +97,15 @@ describe("redact — full letter", () => {
 
   it("leaves unknown placeholders unchanged on restore", () => {
     expect(restore("[NAME_9] hi", {})).toBe("[NAME_9] hi");
+  });
+});
+
+describe("splitPlaceholders", () => {
+  it("puts placeholders at odd indices", () => {
+    expect(splitPlaceholders("Hi [NAME_1], IBAN [IBAN_2].")).toEqual(["Hi ", "[NAME_1]", ", IBAN ", "[IBAN_2]", "."]);
+  });
+
+  it("ignores bracketed text that isn't a placeholder", () => {
+    expect(splitPlaceholders("[FOO_1] [NAME_x]")).toEqual(["[FOO_1] [NAME_x]"]);
   });
 });

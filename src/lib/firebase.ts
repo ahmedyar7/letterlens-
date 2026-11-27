@@ -50,6 +50,30 @@ export const appCheck = initializeAppCheck(app, {
   isTokenAutoRefreshEnabled: true,
 });
 
+// Offline start (D3.6). initializeAppCheck() synchronously adds https://www.google.com/recaptcha/enterprise.js.
+// If that script can't load (page opened offline), App Check has no error handler for it, and every later token
+// request waits forever, even after the connection returns: cloud AI calls, Firestore and sign-in would hang.
+// So we remember it, and the UI asks for a reload before any cloud feature is used. App Check itself stays on.
+// DEV uses the debug token, which doesn't need reCAPTCHA, so this only applies to production builds.
+let appCheckStalled = !import.meta.env.DEV && navigator.onLine === false;
+const stallListeners = new Set<() => void>();
+if (!import.meta.env.DEV) {
+  document.querySelector<HTMLScriptElement>('script[src*="recaptcha/enterprise.js"]')?.addEventListener("error", () => {
+    appCheckStalled = true;
+    for (const listener of stallListeners) listener();
+  });
+}
+
+/** True if App Check couldn't start in this page load: cloud features need a reload. */
+export const isAppCheckStalled = () => appCheckStalled;
+
+export function subscribeAppCheckStalled(listener: () => void): () => void {
+  stallListeners.add(listener);
+  return () => {
+    stallListeners.delete(listener);
+  };
+}
+
 export const ai = getAI(app, { backend: new GoogleAIBackend() });
 export const auth = getAuth(app);
 export const db = getFirestore(app);

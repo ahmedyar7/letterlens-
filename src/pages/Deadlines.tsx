@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertCircle, CalendarX2, Download, Lock, Trash2 } from "lucide-react";
+import { AlertCircle, CalendarX2, Download, Lock, Trash2, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import RouteBadge from "@/components/RouteBadge";
+import { useCloud } from "@/hooks/useCloud";
 import { toUserError } from "@/lib/analysis";
 import { daysUntil, formatDe, relativeLabel } from "@/lib/dates";
 import { deleteDeadline, restoreDeadline, setStatus, storedToEvent, watchDeadlines, type StoredDeadline } from "@/lib/deadlines";
@@ -26,8 +27,14 @@ function dueClass(days: number) {
 export default function Deadlines() {
   const [load, setLoad] = useState<Load>({ phase: "loading" });
   const [today] = useState(() => new Date()); // "in N days" is relative to when the page was opened
+  const cloud = useCloud();
+  // No Firestore offline cache today: offline (or App Check stalled) before anything was loaded → explain instead
+  // of showing an empty list.
+  const offlineNoData = cloud !== "ready" && load.phase !== "ready";
 
+  // Subscribes while cloud is ready; re-subscribes when the browser comes back online (offline sign-in can't work).
   useEffect(() => {
+    if (cloud !== "ready") return;
     let unsubscribe: (() => void) | undefined;
     let alive = true;
     ensureSignedIn()
@@ -44,11 +51,41 @@ export default function Deadlines() {
       alive = false;
       unsubscribe?.();
     };
-  }, []);
+  }, [cloud]);
 
   return (
     <div className="max-w-3xl space-y-6">
       <h1 className="text-2xl font-bold tracking-tight">Deadlines</h1>
+      {offlineNoData ? (
+        // No Firestore offline cache: without this, an offline load would look like "No saved deadlines yet".
+        <Alert>
+          <WifiOff aria-hidden />
+          <AlertDescription>
+            {cloud === "offline"
+              ? "You're offline. Saved deadlines load when you're back online."
+              : "Reload the page to load your saved deadlines (it was opened offline)."}
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <DeadlineList load={load} today={today} online={cloud !== "offline"} />
+      )}
+      <p className="flex items-start gap-1.5 border-t pt-4 text-xs text-muted-foreground">
+        <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />
+        Saved anonymously in this browser. Only the date, title, sender and amount are stored — never the letter.
+      </p>
+    </div>
+  );
+}
+
+function DeadlineList({ load, today, online }: { load: Load; today: Date; online: boolean }) {
+  return (
+    <>
+      {!online && load.phase === "ready" && (
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <WifiOff className="size-3.5 shrink-0" aria-hidden />
+          You're offline. This list was loaded earlier; changes are sent when you're back online.
+        </p>
+      )}
       {load.phase === "loading" && (
         <div className="space-y-2" aria-busy="true" aria-label="Loading deadlines">
           {[0, 1, 2].map((i) => (
@@ -63,11 +100,7 @@ export default function Deadlines() {
         </Alert>
       )}
       {load.phase === "ready" && <DeadlineSections uid={load.uid} items={load.items} today={today} />}
-      <p className="flex items-start gap-1.5 border-t pt-4 text-xs text-muted-foreground">
-        <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />
-        Saved anonymously in this browser. Only the date, title, sender and amount are stored — never the letter.
-      </p>
-    </div>
+    </>
   );
 }
 

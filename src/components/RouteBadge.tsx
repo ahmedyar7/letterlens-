@@ -7,6 +7,8 @@ interface Props {
   source: AnalysisResult["source"];
   mismatch?: boolean;
   size?: "sm" | "md";
+  /** tooltip text instead of the default letter-reading explanation (e.g. for Explain more) */
+  help?: string;
 }
 
 const BADGE = {
@@ -24,7 +26,7 @@ const BADGE = {
   },
 } as const;
 
-export default function RouteBadge({ source, mismatch = false, size = "md" }: Props) {
+export default function RouteBadge({ source, mismatch = false, size = "md", help }: Props) {
   const pad = size === "sm" ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs";
   const b = mismatch
     ? {
@@ -46,7 +48,7 @@ export default function RouteBadge({ source, mismatch = false, size = "md" }: Pr
           {b.label}
         </button>
       </TooltipTrigger>
-      <TooltipContent>{b.help}</TooltipContent>
+      <TooltipContent>{mismatch ? b.help : (help ?? b.help)}</TooltipContent>
     </Tooltip>
   );
 }

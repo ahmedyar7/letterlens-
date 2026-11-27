@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { BookmarkPlus, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import NeedsInternet from "@/components/NeedsInternet";
+import { useCloud } from "@/hooks/useCloud";
 import { toUserError, type AnalysisResult } from "@/lib/analysis";
 import { saveDeadline, toDeadlineData } from "@/lib/deadlines";
 import { ensureSignedIn } from "@/lib/firebase";
@@ -23,6 +25,7 @@ function errorCode(e: unknown): string {
 export default function SaveDeadlineButton({ deadline, extraction, source, profile }: Props) {
   const [phase, setPhase] = useState<"idle" | "saving" | "saved">("idle");
   const navigate = useNavigate();
+  const cloud = useCloud();
   const unparseable = deadline.check.reasons.includes("date_unparseable");
 
   async function save() {
@@ -38,6 +41,18 @@ export default function SaveDeadlineButton({ deadline, extraction, source, profi
       setPhase("idle");
       toast.error(errorCode(e) === "permission-denied" ? "Couldn't save. Please reload the page." : toUserError(e).message);
     }
+  }
+
+  // Offline (or App Check stalled): saving needs Firestore (no offline cache), so the button is disabled with a hint.
+  if (cloud !== "ready" && phase !== "saved") {
+    return (
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <Button size="sm" disabled>
+          <BookmarkPlus aria-hidden /> Save deadline
+        </Button>
+        <NeedsInternet status={cloud} />
+      </span>
+    );
   }
 
   return (

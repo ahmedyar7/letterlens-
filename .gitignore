@@ -25,5 +25,9 @@ dist-ssr
 .env
 .firebase/
 
+# Tesseract worker + core, copied from node_modules by scripts/copy-tesseract.mjs (predev / prebuild).
+# The language data in public/tesseract/lang/ IS committed.
+public/tesseract/*.js
+
 # Claude Code (personal settings)
 .claude/settings.local.json

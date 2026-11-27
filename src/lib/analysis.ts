@@ -28,8 +28,8 @@ export interface AnalysisResult {
   sourceMismatch: boolean;
   ms: { ocr: number | null; model: number };
   extraction: ValidatedExtraction;
-  /** Route A only; memory only; used by redaction layer 2 on Day 3 */
-  piiSpans: { text: string; kind: string }[];
+  /** Route A only ([] on Route B); memory only; input to redactForCloud() (layer 2) in pii.ts */
+  piiSpans: Extraction["piiSpans"];
   /** Route B only */
   redactionCounts: Record<PiiKind, number> | null;
   truncated: boolean;
@@ -43,6 +43,8 @@ export type AnalysisState =
       phase: "needs_consent";
       runId: number;
       reason: ConsentReason;
+      /** sample letters use the fictional recipient, so the preview doesn't nag about Settings */
+      inputKind: AnalysisInput["kind"];
       text: string;
       redactedText: string;
       counts: Record<PiiKind, number>;
@@ -59,6 +61,7 @@ export type AnalysisAction =
       type: "needs_consent";
       runId: number;
       reason: ConsentReason;
+      inputKind: AnalysisInput["kind"];
       text: string;
       redactedText: string;
       counts: Record<PiiKind, number>;
@@ -124,6 +127,7 @@ export function analysisReducer(state: AnalysisState, action: AnalysisAction): A
         phase: "needs_consent",
         runId: action.runId,
         reason: action.reason,
+        inputKind: action.inputKind,
         text: action.text,
         redactedText: action.redactedText,
         counts: action.counts,

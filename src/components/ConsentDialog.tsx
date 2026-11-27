@@ -1,14 +1,17 @@
 import { useId, useRef, useState } from "react";
-import { ChevronDown, Download, ShieldCheck } from "lucide-react";
+import { ChevronDown, Download, ShieldCheck, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import RedactionPreview from "@/components/RedactionPreview";
 import { getNanoStatus, useNano } from "@/hooks/useNano";
+import { CLOUD_HINT, useCloud } from "@/hooks/useCloud";
 import type { AnalysisState, ConsentReason } from "@/lib/analysis";
 import { removedSummary } from "@/lib/labels";
+import { getProfile, isProfileSet } from "@/lib/profile";
 
 type ConsentState = Extract<AnalysisState, { phase: "needs_consent" }>;
 
@@ -26,41 +29,30 @@ const TITLE: Record<ConsentReason, string> = {
   device_error: "The private model ran into a problem",
 };
 
-const PLACEHOLDER_SPLIT = /(\[(?:NAME|ADDRESS|IBAN|ID|EMAIL|PHONE)_\d+\])/;
-
-function RedactedText({ text }: { text: string }) {
-  return (
-    <pre className="max-h-64 overflow-auto rounded-md bg-muted/50 p-3 font-sans text-xs leading-relaxed whitespace-pre-wrap">
-      {text.split(PLACEHOLDER_SPLIT).map((part, i) =>
-        i % 2 === 1 ? (
-          <mark key={i} className="rounded-sm bg-sky-100 px-0.5 font-mono font-semibold text-sky-900">
-            {part}
-          </mark>
-        ) : (
-          part
-        ),
-      )}
-    </pre>
-  );
-}
-
 export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDevice }: Props) {
   const [remember, setRemember] = useState(false);
   const [enabling, setEnabling] = useState(false);
   const primaryRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const checkboxId = useId();
   const nano = useNano();
+  const cloud = useCloud();
   const summary = removedSummary(state.counts);
+  // Open by default when nothing was found, so the user checks the text before sending.
+  const [showPreview, setShowPreview] = useState(!summary);
+  const [profileSet] = useState(() => isProfileSet(getProfile()));
 
   const downloadingNow = enabling && nano.status === "downloading";
 
   return (
     <Dialog open onOpenChange={(open) => !open && onCancel()}>
       <DialogContent
-        className="sm:max-w-lg"
+        // Wider while the side-by-side preview is open.
+        className={`max-h-[90svh] overflow-y-auto ${showPreview ? "sm:max-w-3xl" : "sm:max-w-lg"}`}
         onOpenAutoFocus={(e) => {
           e.preventDefault();
-          primaryRef.current?.focus();
+          // A disabled button can't take focus, so offline / stalled starts on Cancel.
+          (cloud === "ready" ? primaryRef : cancelRef).current?.focus();
         }}
       >
         <DialogHeader>
@@ -79,7 +71,7 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
           {summary ?? "We didn't find personal details to remove. Check the text below before sending."}
         </p>
 
-        <Collapsible defaultOpen={!summary}>
+        <Collapsible open={showPreview} onOpenChange={setShowPreview}>
           <CollapsibleTrigger asChild>
             <Button variant="ghost" size="sm" className="group -ml-2">
               <ChevronDown className="transition-transform group-data-[state=open]:rotate-180" aria-hidden />
@@ -87,7 +79,14 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className="pt-2">
-            <RedactedText text={state.redactedText} />
+            {/* Texts and counts only: the redaction map stays in useLetterAnalysis' ref. */}
+            <RedactionPreview
+              original={state.text}
+              redacted={state.redactedText}
+              counts={state.counts}
+              layers={{ route: "B", nanoSpans: 0, profileSet, isSample: state.inputKind === "sample" }}
+              showSummary={false}
+            />
           </CollapsibleContent>
         </Collapsible>
 
@@ -97,6 +96,15 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
             Don't ask again until I reload
           </Label>
         </div>
+
+        {cloud !== "ready" && (
+          <p role="status" className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm">
+            <WifiOff className="size-4 shrink-0" aria-hidden />
+            {cloud === "offline"
+              ? "You're offline. Cloud mode needs internet. Nothing will be sent."
+              : "Reload the page to use cloud mode (it was opened offline). Nothing will be sent."}
+          </p>
+        )}
 
         {downloadingNow && (
           <div className="space-y-1" role="status" aria-live="polite">
@@ -127,11 +135,21 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
             <span />
           )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button variant="outline" onClick={onCancel}>
+            <Button ref={cancelRef} variant="outline" onClick={onCancel}>
               Cancel
             </Button>
-            <Button ref={primaryRef} onClick={() => onApprove({ rememberForSession: remember })} disabled={downloadingNow}>
-              Remove details &amp; continue
+            <Button
+              ref={primaryRef}
+              onClick={() => onApprove({ rememberForSession: remember })}
+              disabled={downloadingNow || cloud !== "ready"}
+            >
+              {cloud === "ready" ? (
+                <>Remove details &amp; continue</>
+              ) : (
+                <>
+                  <WifiOff aria-hidden /> {CLOUD_HINT[cloud]}
+                </>
+              )}
             </Button>
           </div>
         </DialogFooter>
