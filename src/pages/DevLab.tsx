@@ -4,10 +4,14 @@ import { smokeCloud } from "@/lib/models";
 import { enablePrivateMode, hasPromptApi, nanoStatus, type NanoStatus } from "@/lib/nano";
 import { runOcr } from "@/lib/ocr";
 import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
+import { SAMPLE_RECIPIENT } from "@/lib/profile";
+import { redact } from "@/lib/redact";
 import type { ExtractionResult, SampleOracle } from "@/types";
+import { rulesSelfTest } from "@/lib/rulesSelfTest";
 
 // Day 1 test harness. Not the real UI — that starts on Day 2.
-// Route B here is for testing with the FAKE sample letters only (no redaction yet).
+// Route B here is for testing with the FAKE sample letters only; text is redacted with the fictional
+// SAMPLE_RECIPIENT profile before it is sent.
 
 type Row = {
   sample: SampleOracle;
@@ -30,6 +34,7 @@ export default function DevLab() {
   const [busy, setBusy] = useState(false);
   const [pasted, setPasted] = useState("");
   const [pastedOut, setPastedOut] = useState<string>();
+  const [rulesResult, setRulesResult] = useState<string>();
 
   useEffect(() => {
     ensureSignedIn().then((u) => setUid(u.uid)).catch((e) => setUid(`ERROR: ${e.message}`));
@@ -48,7 +53,8 @@ export default function DevLab() {
   }
 
   async function extract(text: string) {
-    return route === "A" ? extractOnDeviceRoute(text) : extractInCloudRoute(text);
+    // Route B only ever receives redacted text (CLAUDE.md privacy rules 1–2).
+    return route === "A" ? extractOnDeviceRoute(text) : extractInCloudRoute(redact(text, { profile: SAMPLE_RECIPIENT }).redacted);
   }
 
   async function runAll() {
@@ -73,8 +79,7 @@ export default function DevLab() {
         row.error = (e as Error).message;
       }
       out.push(row);
-      setRows([...out]);
-      console.log(sample.file, row);
+      setRows([...out]); // never console.log the row: it holds OCR text + the extraction
     }
     setBusy(false);
   }
@@ -159,7 +164,7 @@ export default function DevLab() {
             ))}
           </tbody>
         </table>
-        <p className="text-gray-500">Full OCR text + JSON for each sample is logged in the DevTools console.</p>
+        <p className="text-gray-500">OCR text and JSON are not logged to the console (privacy rule). Use the DEV JSON panel on the Home page to inspect a result.</p>
       </section>
 
       <section className="space-y-2 rounded border p-4">
@@ -169,6 +174,22 @@ export default function DevLab() {
         {blockedNote}
         {pastedOut && <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2">{pastedOut}</pre>}
       </section>
+      {import.meta.env.DEV && (
+        <section className="space-y-2 rounded border p-4">
+          <h2 className="font-semibold">4. Firestore rules self-test (DEV only)</h2>
+          <p className="text-gray-500">Writes one valid deadline (must succeed), then one with an extra ocrText field (must be rejected). Both test docs are deleted.</p>
+          <button
+            className="rounded border px-3 py-1"
+            onClick={() => {
+              setRulesResult("…");
+              rulesSelfTest().then(setRulesResult).catch((e: unknown) => setRulesResult(`ERROR: ${(e as Error).message}`));
+            }}
+          >
+            Run rules self-test
+          </button>
+          {rulesResult && <p className="font-mono">{rulesResult}</p>}
+        </section>
+      )}
     </main>
   );
 }

@@ -1,0 +1,179 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { AlertCircle, CalendarX2, Download, Lock, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
+import RouteBadge from "@/components/RouteBadge";
+import { toUserError } from "@/lib/analysis";
+import { daysUntil, formatDe, relativeLabel } from "@/lib/dates";
+import { deleteDeadline, restoreDeadline, setStatus, storedToEvent, watchDeadlines, type StoredDeadline } from "@/lib/deadlines";
+import { downloadIcs } from "@/lib/download";
+import { ensureSignedIn } from "@/lib/firebase";
+import { formatAmount, LETTER_TYPE_LABEL } from "@/lib/labels";
+
+type Load = { phase: "loading" } | { phase: "ready"; uid: string; items: StoredDeadline[] } | { phase: "error"; message: string };
+
+function dueClass(days: number) {
+  if (Number.isNaN(days)) return "text-muted-foreground";
+  if (days < 0) return "text-red-700 font-semibold";
+  if (days <= 7) return "text-amber-700 font-semibold";
+  return "text-muted-foreground";
+}
+
+export default function Deadlines() {
+  const [load, setLoad] = useState<Load>({ phase: "loading" });
+  const [today] = useState(() => new Date()); // "in N days" is relative to when the page was opened
+
+  useEffect(() => {
+    let unsubscribe: (() => void) | undefined;
+    let alive = true;
+    ensureSignedIn()
+      .then((user) => {
+        if (!alive) return;
+        unsubscribe = watchDeadlines(
+          user.uid,
+          (items) => setLoad({ phase: "ready", uid: user.uid, items }),
+          (e) => setLoad({ phase: "error", message: toUserError(e).message }),
+        );
+      })
+      .catch((e: unknown) => alive && setLoad({ phase: "error", message: toUserError(e).message }));
+    return () => {
+      alive = false;
+      unsubscribe?.();
+    };
+  }, []);
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight">Deadlines</h1>
+      {load.phase === "loading" && (
+        <div className="space-y-2" aria-busy="true" aria-label="Loading deadlines">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-20 w-full rounded-xl" />
+          ))}
+        </div>
+      )}
+      {load.phase === "error" && (
+        <Alert variant="destructive">
+          <AlertCircle aria-hidden />
+          <AlertDescription>{load.message}</AlertDescription>
+        </Alert>
+      )}
+      {load.phase === "ready" && <DeadlineSections uid={load.uid} items={load.items} today={today} />}
+      <p className="flex items-start gap-1.5 border-t pt-4 text-xs text-muted-foreground">
+        <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />
+        Saved anonymously in this browser. Only the date, title, sender and amount are stored — never the letter.
+      </p>
+    </div>
+  );
+}
+
+function DeadlineSections({ uid, items, today }: { uid: string; items: StoredDeadline[]; today: Date }) {
+  if (items.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center">
+        <CalendarX2 className="size-8 text-muted-foreground" aria-hidden />
+        <p className="font-medium">No saved deadlines yet</p>
+        <Button asChild variant="outline">
+          <Link to="/">Read a letter</Link>
+        </Button>
+      </div>
+    );
+  }
+  // watchDeadlines orders by dueDateIso, so both sections are already date-ascending.
+  const open = items.filter((d) => d.status === "open");
+  const done = items.filter((d) => d.status === "done");
+  return (
+    <>
+      <Section title="Open" uid={uid} items={open} today={today} empty="Nothing open. Nice." />
+      {done.length > 0 && <Section title="Done" uid={uid} items={done} today={today} />}
+    </>
+  );
+}
+
+function Section({ title, uid, items, today, empty }: { title: string; uid: string; items: StoredDeadline[]; today: Date; empty?: string }) {
+  return (
+    <section aria-labelledby={`section-${title}`} className="space-y-2">
+      <h2 id={`section-${title}`} className="text-sm font-semibold">
+        {title} <span className="font-normal text-muted-foreground">({items.length})</span>
+      </h2>
+      {items.length === 0 && empty ? (
+        <p className="text-sm text-muted-foreground">{empty}</p>
+      ) : (
+        <ul className="space-y-2">
+          {items.map((d) => (
+            <DeadlineItem key={d.id} uid={uid} d={d} today={today} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function DeadlineItem({ uid, d, today }: { uid: string; d: StoredDeadline; today: Date }) {
+  const days = daysUntil(d.dueDateIso, today);
+  const isDone = d.status === "done";
+  const checkboxId = `done-${d.id}`;
+
+  async function toggle(next: boolean) {
+    try {
+      await setStatus(uid, d.id, next ? "done" : "open");
+    } catch (e) {
+      toast.error(toUserError(e).message);
+    }
+  }
+
+  async function remove() {
+    try {
+      const data = await deleteDeadline(uid, d.id);
+      toast("Deadline deleted", {
+        action: data
+          ? {
+              label: "Undo",
+              onClick: () => void restoreDeadline(uid, d.id, data).catch((e: unknown) => toast.error(toUserError(e).message)),
+            }
+          : undefined,
+      });
+    } catch (e) {
+      toast.error(toUserError(e).message);
+    }
+  }
+
+  return (
+    <li className={`flex items-start gap-3 rounded-xl border p-3 ${isDone ? "opacity-70" : ""}`}>
+      <Checkbox
+        id={checkboxId}
+        checked={isDone}
+        onCheckedChange={(v) => void toggle(v === true)}
+        className="mt-1"
+        aria-label={isDone ? `Mark "${d.title}" as open` : `Mark "${d.title}" as done`}
+      />
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="font-semibold tabular-nums">{formatDe(d.dueDateIso)}</span>
+          {!isDone && !Number.isNaN(days) && <span className={`text-sm ${dueClass(days)}`}>{relativeLabel(days)}</span>}
+        </p>
+        <label htmlFor={checkboxId} className={`block text-sm ${isDone ? "line-through" : ""}`}>
+          {d.title}
+        </label>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {d.senderName && <span>{d.senderName}</span>}
+          {d.amount && <span className="font-medium text-foreground">{formatAmount(d.amount.value, d.amount.currency)}</span>}
+          <span className="rounded-full bg-muted px-2 py-0.5">{LETTER_TYPE_LABEL[d.letterType]}</span>
+          <RouteBadge source={d.inferenceSource} size="sm" />
+        </div>
+      </div>
+      <div className="flex shrink-0 gap-1">
+        <Button size="icon-sm" variant="ghost" aria-label={`Download calendar file for "${d.title}"`} onClick={() => downloadIcs(storedToEvent(d), d.letterType)}>
+          <Download aria-hidden />
+        </Button>
+        <Button size="icon-sm" variant="ghost" aria-label={`Delete "${d.title}"`} onClick={() => void remove()}>
+          <Trash2 aria-hidden />
+        </Button>
+      </div>
+    </li>
+  );
+}

@@ -2,6 +2,7 @@
   {
     "file": "01-rundfunkbeitrag.png",
     "label": "Rundfunkbeitrag reminder",
+    "description": "Payment reminder with an amount and a fixed date",
     "expectedLetterType": "broadcast_fee",
     "expectedDeadline": "2026-12-15",
     "expectedAmount": 55.08
@@ -9,6 +10,7 @@
   {
     "file": "02-auslaenderbehoerde.png",
     "label": "Residence permit appointment",
+    "description": "Appointment with a list of documents to bring",
     "expectedLetterType": "residence_permit",
     "expectedDeadline": "2026-12-09",
     "expectedAmount": null
@@ -16,6 +18,7 @@
   {
     "file": "03-krankenkasse.png",
     "label": "Health insurance – enrolment proof",
+    "description": "Proof needed \"within 14 days\" (a calculated date)",
     "expectedLetterType": "health_insurance",
     "expectedDeadline": "2026-12-04",
     "expectedAmount": null
@@ -23,6 +26,7 @@
   {
     "file": "04-finanzamt.png",
     "label": "Tax office – request for information",
+    "description": "Formal request for documents",
     "expectedLetterType": "tax",
     "expectedDeadline": "2026-12-31",
     "expectedAmount": null
@@ -30,8 +34,9 @@
   {
     "file": "05-mieterhoehung.png",
     "label": "Rent increase",
+    "description": "Reply date and a later effective date",
     "expectedLetterType": "rent",
     "expectedDeadline": "2027-01-31",
-    "expectedAmount": 40.0
+    "expectedAmount": 40
   }
 ]

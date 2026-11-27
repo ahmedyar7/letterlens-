@@ -1,0 +1,41 @@
+import type { AnalysisInput } from "./analysis";
+import type { UserProfile } from "./redact";
+
+// The user's own name + address, used ONLY for local redaction before anything goes to the cloud.
+// Stored in localStorage on this device only (never Firestore). The Settings UI arrives on Day 3 (D3.1).
+const PROFILE_KEY = "letterlens.profile.v1";
+
+/** The fictional recipient of all SAMPLE letters in public/samples. */
+export const SAMPLE_RECIPIENT: UserProfile = {
+  fullName: "Ayesha Khan",
+  address: "Leopoldstraße 112\n80802 München",
+};
+
+export function getProfile(): UserProfile {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return {};
+    const { fullName, address } = parsed as Record<string, unknown>;
+    const profile: UserProfile = {};
+    if (typeof fullName === "string") profile.fullName = fullName;
+    if (typeof address === "string") profile.address = address;
+    return profile;
+  } catch {
+    return {};
+  }
+}
+
+export function setProfile(p: UserProfile): void {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ fullName: p.fullName ?? "", address: p.address ?? "" }));
+  } catch {
+    // storage blocked or full: redaction still works with the remaining rules
+  }
+}
+
+/** Sample letters are addressed to the fictional SAMPLE_RECIPIENT; everything else uses the user's profile. */
+export function profileFor(input: { kind: AnalysisInput["kind"] }): UserProfile {
+  return input.kind === "sample" ? SAMPLE_RECIPIENT : getProfile();
+}

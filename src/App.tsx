@@ -1,12 +1,34 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import DevLab from "@/pages/DevLab";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import AppLayout from "@/components/AppLayout";
+import Deadlines from "@/pages/Deadlines";
+import Home from "@/pages/Home";
+
+// Day 1 test harness: DEV builds only (its Route B redacts but has no consent dialog), own chunk, not in the nav.
+const DevLab = import.meta.env.DEV ? lazy(() => import("@/pages/DevLab")) : null;
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<DevLab />} />
-      </Routes>
-    </BrowserRouter>
+    <TooltipProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/deadlines" element={<Deadlines />} />
+          </Route>
+          {DevLab && (
+            <Route
+              path="/dev"
+              element={
+                <Suspense fallback={<p className="p-6 text-sm">Loading Dev Lab…</p>}>
+                  <DevLab />
+                </Suspense>
+              }
+            />
+          )}
+        </Routes>
+      </BrowserRouter>
+    </TooltipProvider>
   );
 }

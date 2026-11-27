@@ -1,0 +1,128 @@
+import type { LetterType } from "@/types";
+import { parseIsoDate } from "./dates";
+import { formatAmount, LETTER_TYPE_LABEL } from "./labels";
+import { redact, type UserProfile } from "./redact";
+
+// Hand-written iCalendar (RFC 5545); no `ics` dependency (Part A, finding 13).
+// Privacy (finding 6): event text is built ONLY from metadata and redacted. A Google Calendar link sends
+// its text to Google, so sourceQuote, OCR text and the summary are never included.
+
+export interface CalendarEvent {
+  dateIso: string;
+  title: string;
+  description: string;
+}
+
+export const EVENT_FOOTER = "Created with LetterLens — check the original letter.";
+const TITLE_MAX = 120;
+
+function truncate(s: string, max: number): string {
+  if (s.length <= max) return s;
+  // Don't leave half a placeholder ("[IBA…") behind.
+  const cut = s.slice(0, max - 1).replace(/\[[A-Z_\d]*$/, "").trimEnd();
+  return `${cut}…`;
+}
+
+export function buildEventText(input: {
+  what: string;
+  senderName?: string;
+  letterType: string;
+  amount?: { value: number; currency: string } | null;
+  profile?: UserProfile;
+}): { title: string; description: string } {
+  const typeLabel = LETTER_TYPE_LABEL[input.letterType as LetterType] ?? LETTER_TYPE_LABEL.other;
+  const what = input.what.trim() || typeLabel;
+  const sender = input.senderName?.trim();
+  const clean = (s: string) => redact(s, { profile: input.profile }).redacted;
+
+  const title = truncate(clean(sender ? `${what} — ${sender}` : what), TITLE_MAX);
+  const lines = [`Letter: ${typeLabel}`];
+  if (sender) lines.push(`From: ${sender}`);
+  if (input.amount && input.amount.value > 0) {
+    lines.push(`Amount: ${formatAmount(input.amount.value, input.amount.currency)}`);
+  }
+  lines.push(`To do: ${what}`, "", EVENT_FOOTER);
+  return { title, description: clean(lines.join("\n")) };
+}
+
+const compactDate = (dateIso: string) => {
+  if (!parseIsoDate(dateIso)) throw new Error(`INVALID_DATE: ${dateIso}`);
+  return dateIso.replaceAll("-", "");
+};
+
+function utcStamp(d: Date): string {
+  return d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+
+/** RFC 5545 TEXT escaping: backslash, semicolon, comma, newline. */
+export function escapeIcsText(s: string): string {
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+}
+
+const utf8Bytes = (cp: number) => (cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4);
+
+/** Folds a content line at 75 octets (UTF-8 bytes) with CRLF + space; never splits a character. */
+export function foldLine(line: string): string {
+  const out: string[] = [];
+  let current = "";
+  let bytes = 0;
+  let limit = 75; // continuation lines start with a space, which counts toward their 75
+  for (const ch of line) {
+    const b = utf8Bytes(ch.codePointAt(0) ?? 0);
+    if (bytes + b > limit) {
+      out.push(current);
+      current = "";
+      bytes = 0;
+      limit = 74;
+    }
+    current += ch;
+    bytes += b;
+  }
+  out.push(current);
+  return out.join("\r\n ");
+}
+
+export function toIcs(e: CalendarEvent, now: Date = new Date(), uid: string = crypto.randomUUID()): string {
+  const day = compactDate(e.dateIso);
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//LetterLens//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${uid}@letterlens`,
+    `DTSTAMP:${utcStamp(now)}`,
+    // Floating local time (no Z, no TZID): 9:00 in the user's own calendar time zone.
+    `DTSTART:${day}T090000`,
+    `DTEND:${day}T093000`,
+    `SUMMARY:${escapeIcsText(e.title)}`,
+    `DESCRIPTION:${escapeIcsText(e.description)}`,
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    "DESCRIPTION:Reminder",
+    "TRIGGER:-P3D",
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return lines.map(foldLine).join("\r\n") + "\r\n";
+}
+
+/** Timed 9:00–9:30 (an all-day end date is exclusive, so dates=D/D would be zero-length; finding 5). No ctz → matches the floating .ics. */
+export function googleCalendarUrl(e: CalendarEvent): string {
+  const day = compactDate(e.dateIso);
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: e.title,
+    dates: `${day}T090000/${day}T093000`,
+    details: e.description,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+/** "letterlens-broadcast_fee-2026-12-15.ics" */
+export function icsFileName(dateIso: string, letterType: string): string {
+  const safeType = letterType.replace(/[^a-z0-9_]/gi, "") || "other";
+  return `letterlens-${safeType}-${dateIso}.ics`;
+}
