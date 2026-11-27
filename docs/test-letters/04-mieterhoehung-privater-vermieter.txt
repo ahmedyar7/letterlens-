@@ -1,0 +1,21 @@
+Klaus Beispiel
+Lindenallee 5
+12345 Musterstadt
+
+Frau
+Lena Hoffmann
+Musterstraße 12, Wohnung 3 links
+12345 Musterstadt
+
+Musterstadt, 20.11.2026
+
+Mieterhöhung nach § 558 BGB
+
+Sehr geehrte Frau Hoffmann,
+
+die Nettokaltmiete für Ihre Wohnung beträgt derzeit 580,00 Euro. Gemäß dem örtlichen Mietspiegel erhöhe ich die Miete ab dem 01.02.2027 auf 640,00 Euro monatlich.
+Bitte teilen Sie mir bis zum 31.01.2027 schriftlich mit, ob Sie der Mieterhöhung zustimmen.
+Die Miete überweisen Sie bitte wie bisher auf mein Konto IBAN DE00 9876 5432 1098 7654 32.
+
+Mit freundlichen Grüßen
+Klaus Beispiel

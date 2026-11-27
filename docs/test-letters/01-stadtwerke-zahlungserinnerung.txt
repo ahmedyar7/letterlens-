@@ -1,0 +1,23 @@
+Stadtwerke Musterstadt GmbH · Postfach 10 20 30 · 12345 Musterstadt
+
+Frau
+Lena Hoffmann
+Musterstraße 12
+12345 Musterstadt
+
+Kundennummer: 4711 0815 23
+Datum: 24.11.2026
+
+Zahlungserinnerung – Stromabrechnung 2026
+
+Sehr geehrte Frau Hoffmann,
+
+für Ihre Jahresabrechnung Strom ist noch ein Betrag von 84,50 Euro offen.
+Bitte überweisen Sie den Betrag bis zum 18.12.2026 auf unser Konto
+IBAN DE00 1234 5678 9012 3456 78 (Verwendungszweck: Kundennummer 4711 0815 23).
+Bei Zahlung nach diesem Termin berechnen wir eine Mahngebühr von 5,00 Euro.
+
+Fragen? Telefon 0123 4567890 oder E-Mail kundenservice@stadtwerke-musterstadt.example
+
+Mit freundlichen Grüßen
+Ihre Stadtwerke Musterstadt
