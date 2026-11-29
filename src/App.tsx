@@ -2,11 +2,14 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import AppLayout from "@/components/AppLayout";
-import Deadlines from "@/pages/Deadlines";
 import Home from "@/pages/Home";
-import HowItWorks from "@/pages/HowItWorks";
 import NotFound from "@/pages/NotFound";
-import Settings from "@/pages/Settings";
+
+// Secondary pages load on demand (Day 4 Part A, finding 16). Deadlines also pulls in the Firestore SDK.
+// The service worker precaches every chunk (globPatterns **/*.js), so these routes still open offline.
+const Deadlines = lazy(() => import("@/pages/Deadlines"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const HowItWorks = lazy(() => import("@/pages/HowItWorks"));
 
 // Day 1 test harness: DEV builds only (its Route B redacts but has no consent dialog), own chunk, not in the nav.
 const DevLab = import.meta.env.DEV ? lazy(() => import("@/pages/DevLab")) : null;

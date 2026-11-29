@@ -1,5 +1,6 @@
 import { deleteDoc, doc, serverTimestamp, setDoc, Timestamp } from "firebase/firestore";
-import { db, ensureSignedIn } from "./firebase";
+import { db } from "./db";
+import { ensureSignedIn } from "./firebase";
 
 // DEV-ONLY Firestore rules self-test (the only Firestore write outside deadlines.ts). Used from the Dev Lab.
 // 1. A VALID deadline must be accepted — otherwise the rules deny everything (e.g. not deployed, locked default).

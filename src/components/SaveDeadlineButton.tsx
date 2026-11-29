@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import NeedsInternet from "@/components/NeedsInternet";
 import { useCloud } from "@/hooks/useCloud";
 import { toUserError, type AnalysisResult } from "@/lib/analysis";
-import { saveDeadline, toDeadlineData } from "@/lib/deadlines";
+import { toDeadlineData } from "@/lib/deadlineModel";
 import { ensureSignedIn } from "@/lib/firebase";
 import type { UserProfile } from "@/lib/redact";
 import type { ValidatedDeadline, ValidatedExtraction } from "@/lib/validate";
@@ -32,6 +32,8 @@ export default function SaveDeadlineButton({ deadline, extraction, source, profi
     setPhase("saving");
     try {
       const user = await ensureSignedIn();
+      // Loaded on click: the Firestore SDK isn't part of the startup bundle (Day 4 Part A, finding 16).
+      const { saveDeadline } = await import("@/lib/deadlines");
       await saveDeadline(user.uid, toDeadlineData({ deadline, extraction, source, profile }));
       setPhase("saved");
       const view = { label: "View", onClick: () => navigate("/deadlines") };

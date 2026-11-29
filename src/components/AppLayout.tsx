@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { FlaskConical, RefreshCw, WifiOff } from "lucide-react";
 import { toast } from "sonner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import PrivateModeButton from "@/components/PrivateModeButton";
@@ -38,6 +39,17 @@ function useUpdateNotice() {
     sw.addEventListener("controllerchange", onChange);
     return () => sw.removeEventListener("controllerchange", onChange);
   }, []);
+}
+
+/** Shaped like a page (title + content blocks), so there's no layout jump when the page arrives. */
+function PageSkeleton() {
+  return (
+    <div className="max-w-3xl space-y-4" aria-busy="true" aria-label="Loading page">
+      <Skeleton className="h-8 w-48" />
+      <Skeleton className="h-24 w-full rounded-xl" />
+      <Skeleton className="h-24 w-full rounded-xl" />
+    </div>
+  );
 }
 
 export default function AppLayout() {
@@ -122,7 +134,10 @@ export default function AppLayout() {
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:py-8">
         {/* keyed by path: going to another page clears a crash */}
         <ErrorBoundary key={pathname}>
-          <Outlet />
+          {/* Lazy pages: a failed chunk load (e.g. old page after a deploy) is caught by the boundary above. */}
+          <Suspense fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
         </ErrorBoundary>
       </main>
       <footer className="border-t">
