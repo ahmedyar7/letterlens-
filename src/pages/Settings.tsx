@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import StateMessage from "@/components/StateMessage";
 import { clearProfile, getProfile, isProfileSet, setProfile } from "@/lib/profile";
 import type { UserProfile } from "@/lib/redact";
 
@@ -27,6 +28,7 @@ export default function Settings() {
   const [stored, setStored] = useState<UserProfile>(() => getProfile());
   const [fullName, setFullName] = useState(() => stored.fullName ?? "");
   const [address, setAddress] = useState(() => stored.address ?? "");
+  const [storageBlocked, setStorageBlocked] = useState(false);
 
   function fill(p: UserProfile) {
     setStored(p);
@@ -37,8 +39,16 @@ export default function Settings() {
   function save(e: FormEvent) {
     e.preventDefault();
     const next: UserProfile = { fullName: cleanName(fullName), address: cleanAddress(address) };
-    if (isProfileSet(next)) setProfile(next);
-    else clearProfile();
+    if (isProfileSet(next)) {
+      if (!setProfile(next)) {
+        // Keep what was typed in the form; nothing was stored (D4.2).
+        setStorageBlocked(true);
+        return;
+      }
+    } else {
+      clearProfile();
+    }
+    setStorageBlocked(false);
     fill(next);
     toast.success("Saved on this device");
   }
@@ -77,6 +87,14 @@ export default function Settings() {
             uploaded.
           </p>
         </div>
+
+        {storageBlocked && (
+          <StateMessage
+            variant="warning"
+            title="This browser didn't let LetterLens save your details."
+            body="This can happen in a private window. Redaction still removes IBANs, reference numbers, phone numbers, emails and names after Frau or Herr."
+          />
+        )}
 
         <form onSubmit={save} className="space-y-4">
           <div className="space-y-2">

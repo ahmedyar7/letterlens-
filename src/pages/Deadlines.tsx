@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { AlertCircle, CalendarX2, Download, Lock, Trash2, WifiOff } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { CalendarX2, Download, Lock, Trash2, WifiOff } from "lucide-react";
 import { toast } from "sonner";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import RouteBadge from "@/components/RouteBadge";
+import StateMessage from "@/components/StateMessage";
 import { useCloud } from "@/hooks/useCloud";
 import { toUserError } from "@/lib/analysis";
 import { daysUntil, formatDe, relativeLabel } from "@/lib/dates";
@@ -58,14 +58,17 @@ export default function Deadlines() {
       <h1 className="text-2xl font-bold tracking-tight">Deadlines</h1>
       {offlineNoData ? (
         // No Firestore offline cache: without this, an offline load would look like "No saved deadlines yet".
-        <Alert>
-          <WifiOff aria-hidden />
-          <AlertDescription>
-            {cloud === "offline"
-              ? "You're offline. Saved deadlines load when you're back online."
-              : "Reload the page to load your saved deadlines (it was opened offline)."}
-          </AlertDescription>
-        </Alert>
+        <StateMessage
+          variant="info"
+          icon={WifiOff}
+          title={cloud === "offline" ? "You're offline." : "Reload to load your deadlines."}
+          body={
+            cloud === "offline"
+              ? "Saved deadlines load when you're back online. Letters can still be read on this device."
+              : "This page was opened offline, so it needs a reload before it can load your saved deadlines."
+          }
+          primary={cloud === "reload" ? { label: "Reload", onClick: () => window.location.reload() } : undefined}
+        />
       ) : (
         <DeadlineList load={load} today={today} online={cloud !== "offline"} />
       )}
@@ -94,27 +97,34 @@ function DeadlineList({ load, today, online }: { load: Load; today: Date; online
         </div>
       )}
       {load.phase === "error" && (
-        <Alert variant="destructive">
-          <AlertCircle aria-hidden />
-          <AlertDescription>{load.message}</AlertDescription>
-        </Alert>
+        <StateMessage
+          variant="error"
+          title="Couldn't load your saved deadlines."
+          body={load.message}
+          primary={{ label: "Reload", onClick: () => window.location.reload() }}
+        />
       )}
       {load.phase === "ready" && <DeadlineSections uid={load.uid} items={load.items} today={today} />}
     </>
   );
 }
 
+function EmptyList() {
+  const navigate = useNavigate();
+  return (
+    <StateMessage
+      variant="empty"
+      icon={CalendarX2}
+      title="No saved deadlines yet."
+      body="Read a letter, then use “Save deadline” to keep its date here."
+      primary={{ label: "Read a letter", onClick: () => navigate("/") }}
+    />
+  );
+}
+
 function DeadlineSections({ uid, items, today }: { uid: string; items: StoredDeadline[]; today: Date }) {
   if (items.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center">
-        <CalendarX2 className="size-8 text-muted-foreground" aria-hidden />
-        <p className="font-medium">No saved deadlines yet</p>
-        <Button asChild variant="outline">
-          <Link to="/">Read a letter</Link>
-        </Button>
-      </div>
-    );
+    return <EmptyList />;
   }
   // watchDeadlines orders by dueDateIso, so both sections are already date-ascending.
   const open = items.filter((d) => d.status === "open");

@@ -1,6 +1,7 @@
 import type { GenerativeModel } from "firebase/ai";
 import type { Extraction, ExtractionResult } from "@/types";
 import { getExtractInCloud, getExtractOnDevice } from "./models";
+import { EXTRACT_BAD_JSON } from "./analysis";
 import { assertOnDeviceReady } from "./nano";
 
 async function run(model: GenerativeModel, letterText: string, mustBeOnDevice: boolean): Promise<ExtractionResult> {
@@ -15,7 +16,8 @@ async function run(model: GenerativeModel, letterText: string, mustBeOnDevice: b
   try {
     data = JSON.parse(raw) as Extraction;
   } catch {
-    throw new Error(`Model did not return valid JSON:\n${raw.slice(0, 500)}`);
+    // Deliberately carries NO model output (it can quote the letter). The UI maps the code to a fixed message.
+    throw new Error(EXTRACT_BAD_JSON);
   }
   return {
     data,

@@ -95,7 +95,9 @@ function PhotoTab({ onSubmit, disabled }: Props) {
   );
 
   // Ctrl+V an image from the clipboard (e.g. a screenshot).
+  // Not while disabled: the panel stays mounted (hidden) while a result is shown.
   useEffect(() => {
+    if (disabled) return;
     const onPaste = (e: ClipboardEvent) => {
       const item = [...(e.clipboardData?.items ?? [])].find((i) => i.kind === "file" && i.type.startsWith("image/"));
       const f = item?.getAsFile();
@@ -106,7 +108,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [choose]);
+  }, [choose, disabled]);
 
   async function submit() {
     if (!file) return;

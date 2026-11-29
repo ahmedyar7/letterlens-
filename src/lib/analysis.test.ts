@@ -4,6 +4,8 @@ import {
   analysisReducer,
   decideRoute,
   restoreExtraction,
+  EXTRACT_BAD_JSON,
+  toOcrError,
   toUserError,
   type AnalysisResult,
   type AnalysisState,
@@ -143,5 +145,19 @@ describe("toUserError", () => {
     expect(r).toEqual({ message: "Something went wrong.", retryable: true });
     expect(toUserError("weird").message).toBe("Something went wrong.");
     expect(toUserError(null).message).toBe("Something went wrong.");
+  });
+});
+
+// Day 4 (D4.2): fixed, specific messages; never the model output or the letter.
+describe("error messages (Day 4)", () => {
+  it("maps an unreadable model answer to a retryable message without echoing it", () => {
+    const r = toUserError(new Error(EXTRACT_BAD_JSON));
+    expect(r).toEqual({ message: "The answer came back in a format we couldn't read. Try again.", retryable: true });
+  });
+
+  it("never calls an OCR failure a cloud problem", () => {
+    expect(toOcrError(true).message).not.toMatch(/cloud/i);
+    expect(toOcrError(false).message).toMatch(/first time/);
+    expect(toOcrError(false).retryable).toBe(true);
   });
 });

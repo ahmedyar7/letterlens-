@@ -5,6 +5,7 @@ import {
   MAX_DEVICE_CHARS,
   MIN_TEXT_CHARS,
   restoreExtraction,
+  toOcrError,
   toUserError,
   visibleChars,
   type AnalysisInput,
@@ -177,8 +178,9 @@ export function useLetterAnalysis() {
             ocrConfidence = ocr.confidence;
             ocrMs = ocr.ms;
           }
-        } catch (e) {
-          if (isCurrent(runId)) dispatch({ type: "error", runId, ...toUserError(e) });
+        } catch {
+          // OCR is on-device: never show a cloud message for it, and no error details.
+          if (isCurrent(runId)) dispatch({ type: "error", runId, ...toOcrError(navigator.onLine !== false) });
           return;
         }
         if (!isCurrent(runId)) return;
