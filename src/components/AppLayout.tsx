@@ -59,7 +59,13 @@ export default function AppLayout() {
   }, [cloud]);
 
   return (
-    <div className="min-h-svh bg-background">
+    <div className="flex min-h-svh flex-col bg-background">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        Skip to content
+      </a>
       {cloud === "offline" && (
         <div role="status" className="flex items-center justify-center gap-2 bg-muted px-4 py-1 text-center text-xs text-foreground">
           <WifiOff className="size-3.5 shrink-0" aria-hidden />
@@ -113,12 +119,21 @@ export default function AppLayout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:py-8">
         {/* keyed by path: going to another page clears a crash */}
         <ErrorBoundary key={pathname}>
           <Outlet />
         </ErrorBoundary>
       </main>
+      <footer className="border-t">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-4 text-xs text-muted-foreground">
+          <span>LetterLens · #BuildHybridAI</span>
+          <span>Sample letters are fictional.</span>
+          <NavLink to="/how-it-works" className="rounded underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            How LetterLens keeps your letter private
+          </NavLink>
+        </div>
+      </footer>
       <Toaster richColors closeButton />
     </div>
   );

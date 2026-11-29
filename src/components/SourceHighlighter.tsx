@@ -21,7 +21,7 @@ export default function SourceHighlighter({ text, activeSpan }: Props) {
 
   return (
     <section aria-labelledby="letter-text-heading" className="space-y-2 rounded-xl border p-4">
-      <h2 id="letter-text-heading" className="flex flex-wrap items-baseline gap-x-2 font-semibold">
+      <h2 id="letter-text-heading" className="flex flex-wrap items-baseline gap-x-2 text-base font-semibold">
         Letter text
         <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
           <Lock className="size-3" aria-hidden /> stays on this device

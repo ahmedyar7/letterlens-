@@ -14,6 +14,7 @@ import { deleteDeadline, restoreDeadline, setStatus, storedToEvent, watchDeadlin
 import { downloadIcs } from "@/lib/download";
 import { ensureSignedIn } from "@/lib/firebase";
 import { formatAmount, LETTER_TYPE_LABEL } from "@/lib/labels";
+import { chipClass } from "@/lib/chip";
 
 type Load = { phase: "loading" } | { phase: "ready"; uid: string; items: StoredDeadline[] } | { phase: "error"; message: string };
 
@@ -74,7 +75,7 @@ export default function Deadlines() {
       )}
       <p className="flex items-start gap-1.5 border-t pt-4 text-xs text-muted-foreground">
         <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />
-        Saved anonymously in this browser. Only the date, title, sender and amount are stored — never the letter.
+        Saved anonymously in this browser. Only the date, title, sender, amount and letter type are stored — never the letter.
       </p>
     </div>
   );
@@ -140,7 +141,7 @@ function DeadlineSections({ uid, items, today }: { uid: string; items: StoredDea
 function Section({ title, uid, items, today, empty }: { title: string; uid: string; items: StoredDeadline[]; today: Date; empty?: string }) {
   return (
     <section aria-labelledby={`section-${title}`} className="space-y-2">
-      <h2 id={`section-${title}`} className="text-sm font-semibold">
+      <h2 id={`section-${title}`} className="text-lg font-semibold">
         {title} <span className="font-normal text-muted-foreground">({items.length})</span>
       </h2>
       {items.length === 0 && empty ? (
@@ -205,7 +206,7 @@ function DeadlineItem({ uid, d, today }: { uid: string; d: StoredDeadline; today
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {d.senderName && <span>{d.senderName}</span>}
           {d.amount && <span className="font-medium text-foreground">{formatAmount(d.amount.value, d.amount.currency)}</span>}
-          <span className="rounded-full bg-muted px-2 py-0.5">{LETTER_TYPE_LABEL[d.letterType]}</span>
+          <span className={chipClass("neutral", "sm")}>{LETTER_TYPE_LABEL[d.letterType]}</span>
           <RouteBadge source={d.inferenceSource} size="sm" />
         </div>
       </div>

@@ -57,7 +57,10 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
               key={l.code}
               type="button"
               size="sm"
-              variant={l.code === lang ? "default" : "outline"}
+              // A toggle, not a call to action: selected = secondary + accent border (and aria-pressed), so the
+              // result view keeps one primary button (Save deadline).
+              variant={l.code === lang ? "secondary" : "outline"}
+              className={l.code === lang ? "border-primary font-semibold" : undefined}
               aria-pressed={l.code === lang}
               disabled={sending}
               onClick={() => setLang(l.code)}
@@ -72,7 +75,7 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
 
         {!shown && (
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => request(lang)} disabled={sending || !cloudReady}>
+            <Button variant="outline" onClick={() => request(lang)} disabled={sending || !cloudReady}>
               <Cloud aria-hidden /> Explain in {language.name}
             </Button>
             {cloud !== "ready" && <NeedsInternet status={cloud} />}

@@ -12,6 +12,7 @@ import { useCloud } from "@/hooks/useCloud";
 import { getNanoStatus, useNano } from "@/hooks/useNano";
 import { toUserError, type AnalysisResult } from "@/lib/analysis";
 import { CHECKLIST_BAD_JSON } from "@/lib/checklist";
+import { chipClass } from "@/lib/chip";
 
 // Checklist (D3.4), the "automatic hybrid" moment: the SDK runs it on Gemini Nano when it can, otherwise in the
 // cloud. Only extracted facts are sent (buildChecklistInput), never the letter text. Runs on an explicit click.
@@ -65,7 +66,7 @@ export default function ChecklistCard({ result }: { result: AnalysisResult }) {
       <CardContent className="space-y-4">
         {state.phase !== "done" && (
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={make} disabled={state.phase === "running" || nothingToUse || blocked !== null}>
+            <Button variant="outline" onClick={make} disabled={state.phase === "running" || nothingToUse || blocked !== null}>
               {state.phase === "running" ? (
                 <>
                   <Loader2 className="animate-spin" aria-hidden /> Making the checklist…
@@ -91,7 +92,7 @@ export default function ChecklistCard({ result }: { result: AnalysisResult }) {
               {state.source ? (
                 <RouteBadge source={state.source} size="sm" help={HELP[state.source]} />
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium">
+                <span className={chipClass("neutral", "sm")}>
                   <CircleHelp className="size-3.5" aria-hidden /> Source unknown
                 </span>
               )}

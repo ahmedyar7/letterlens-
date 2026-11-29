@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- LetterLens Open Graph image (1200×630). Render to public/og-image.png (see the Day 4 Phase 5 report).
+       All content is fictional; the letter-like card is marked SAMPLE. No third-party logos. -->
+  <defs>
+    <style>
+      .sans { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+    </style>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#0f1f3d" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="630" fill="#f5f7fb"/>
+  <rect x="0" y="0" width="1200" height="10" fill="#26529c"/>
+
+  <!-- Logo mark (same as favicon) -->
+  <g transform="translate(80 92) scale(2.6)">
+    <rect x="2" y="6" width="22" height="16" rx="2.5" fill="#ffffff" stroke="#26529c" stroke-width="2.5"/>
+    <path d="M3.5 8 13 15l9.5-7" fill="none" stroke="#26529c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="21.5" cy="20.5" r="6" fill="#ffffff" stroke="#26529c" stroke-width="3"/>
+    <path d="m26 25 4 4" stroke="#26529c" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <text x="178" y="150" class="sans" font-size="56" font-weight="700" fill="#14213d">LetterLens</text>
+
+  <!-- Tagline -->
+  <text class="sans" font-size="44" font-weight="600" fill="#14213d">
+    <tspan x="80" y="270">Don't just translate the letter.</tspan>
+    <tspan x="80" y="328" fill="#26529c">Know what to do.</tspan>
+  </text>
+  <text class="sans" font-size="26" fill="#4b5563">
+    <tspan x="80" y="400">Official German letters, explained privately.</tspan>
+    <tspan x="80" y="438">Read on your device with Gemini Nano in Chrome.</tspan>
+  </text>
+
+  <!-- Chips row -->
+  <g class="sans" font-size="20" font-weight="600">
+    <rect x="80" y="490" width="186" height="44" rx="22" fill="#d0fae5"/>
+    <text x="173" y="519" text-anchor="middle" fill="#004f3b">🔒 On-device</text>
+    <rect x="282" y="490" width="214" height="44" rx="22" fill="#dff2fe"/>
+    <text x="389" y="519" text-anchor="middle" fill="#024a70">Details removed first</text>
+  </g>
+
+  <!-- Mock result card -->
+  <g filter="url(#shadow)">
+    <rect x="720" y="110" width="400" height="420" rx="22" fill="#ffffff"/>
+  </g>
+  <g class="sans">
+    <!-- SAMPLE mark -->
+    <rect x="1010" y="130" width="92" height="30" rx="6" fill="#dc2626"/>
+    <text x="1056" y="151" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff" letter-spacing="1.5">SAMPLE</text>
+
+    <rect x="746" y="134" width="214" height="30" rx="15" fill="#f1f2f4"/>
+    <text x="853" y="155" text-anchor="middle" font-size="15" font-weight="600" fill="#14213d">Broadcast fee</text>
+
+    <rect x="746" y="176" width="140" height="30" rx="15" fill="#d0fae5"/>
+    <text x="816" y="197" text-anchor="middle" font-size="15" font-weight="600" fill="#004f3b">🔒 On-device</text>
+
+    <text x="746" y="250" font-size="17" font-weight="600" fill="#4b5563">Deadline</text>
+    <text x="746" y="292" font-size="38" font-weight="700" fill="#14213d">15.12.2026</text>
+    <text x="746" y="322" font-size="18" fill="#4b5563">Tue, 15 Dec 2026</text>
+
+    <rect x="746" y="340" width="166" height="30" rx="15" fill="#d0fae5"/>
+    <text x="829" y="361" text-anchor="middle" font-size="15" font-weight="600" fill="#004f3b">✓ Found in letter</text>
+
+    <text x="746" y="414" font-size="17" font-weight="600" fill="#4b5563">Amount</text>
+    <text x="746" y="450" font-size="30" font-weight="700" fill="#14213d">55,08 €</text>
+
+    <!-- Highlighted source line, as in the app -->
+    <rect x="746" y="474" width="348" height="34" rx="6" fill="#fff085"/>
+    <text x="758" y="497" font-size="16" fill="#14213d">„… bis zum 15.12.2026 …“</text>
+  </g>
+</svg>

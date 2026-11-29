@@ -127,6 +127,8 @@ function ResultView({ result }: { result: AnalysisResult }) {
 
   return (
     <div className="space-y-3">
+      {/* The visible page title sits in the hidden upload section, so the result view gets its own h1. */}
+      <h1 className="sr-only">What this letter wants from you</h1>
       {result.ocrConfidence !== null && result.ocrConfidence < LOW_OCR_CONFIDENCE && (
         <StateMessage
           variant="warning"
