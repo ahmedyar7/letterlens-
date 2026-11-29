@@ -11,7 +11,7 @@ import { ensureSignedIn } from "@/lib/firebase";
 import { isNanoOverridden } from "@/lib/nano";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-1.5 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+  `rounded-md px-2.5 py-1.5 text-sm sm:px-3 font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
     isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
   }`;
 
@@ -66,7 +66,8 @@ export default function AppLayout() {
             </NavLink>
             <p className="text-xs text-muted-foreground">Don't just translate the letter. Know what to do.</p>
           </div>
-          <nav aria-label="Main" className="flex gap-1">
+          {/* Below sm the nav gets its own full-width row under the logo, so 4 links fit at 375 px. */}
+          <nav aria-label="Main" className="order-last flex w-full flex-wrap gap-1 sm:order-none sm:w-auto">
             <NavLink to="/" end className={navClass}>
               Home
             </NavLink>
@@ -75,6 +76,9 @@ export default function AppLayout() {
             </NavLink>
             <NavLink to="/settings" className={navClass}>
               Settings
+            </NavLink>
+            <NavLink to="/how-it-works" className={navClass}>
+              How it works
             </NavLink>
           </nav>
           <div className="ml-auto">

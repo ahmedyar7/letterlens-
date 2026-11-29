@@ -72,9 +72,13 @@ describe("privacy invariants (tripwires)", () => {
   // updates the allow-list. PREFER_* can silently send text to the cloud, so it is only allowed for the checklist,
   // whose input contains no letter text.
   it("R1: PREFER_ON_DEVICE / PREFER_IN_CLOUD only inside getChecklistModel() in src/lib/models.ts", () => {
+    // Pages that EXPLAIN the modes to users may name them in text, but never use InferenceMode.PREFER_*.
+    const textOnly = ["src/pages/HowItWorks.tsx"];
     const violations: string[] = [];
     for (const f of files) {
-      for (const h of hits(f, /PREFER_(?:ON_DEVICE|IN_CLOUD)/)) {
+      // Also the SDK's raw values ("prefer_on_device"), so `mode: "prefer_on_device"` can't slip past.
+      for (const h of hits(f, /PREFER_(?:ON_DEVICE|IN_CLOUD)|["'`]prefer_(?:on_device|in_cloud)["'`]/)) {
+        if (textOnly.includes(f.path) && !/InferenceMode\s*\.\s*PREFER_|["'`]prefer_(?:on_device|in_cloud)["'`]/.test(h.text)) continue;
         if (f.path !== "src/lib/models.ts") {
           violations.push(`R1 PREFER_* outside models.ts → ${where(f, h)}`);
           continue;
@@ -101,11 +105,10 @@ describe("privacy invariants (tripwires)", () => {
   });
 
   // R3 (CLAUDE.md rule 5). Tripwire, not proof. If this fails, a human decides whether the new code is safe and
-  // updates the allow-list. Browser storage may only hold the profile and the ?nano=off switch.
+  // updates the allow-list. Browser storage may only hold the profile, the ?nano=off switch and the welcome flag.
   it("R3: localStorage / sessionStorage only in allowed files, with allowed keys", () => {
-    const allowedFiles = ["src/lib/profile.ts", "src/lib/nano.ts"];
-    // TODO (Day 4 Phase 3): add "letterlens.onboarded.v1" for the onboarding screen.
-    const allowedKeys = ["letterlens.profile.v1", "letterlens.nanoOverride"];
+    const allowedFiles = ["src/lib/profile.ts", "src/lib/nano.ts", "src/lib/onboarding.ts"];
+    const allowedKeys = ["letterlens.profile.v1", "letterlens.nanoOverride", "letterlens.onboarded.v1"];
     const violations: string[] = [];
     for (const f of files) {
       const uses = hits(f, /\b(?:localStorage|sessionStorage)\b/);

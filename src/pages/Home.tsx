@@ -11,25 +11,54 @@ import SaveDeadlineButton from "@/components/SaveDeadlineButton";
 import SourceHighlighter from "@/components/SourceHighlighter";
 import StatusPanel from "@/components/StatusPanel";
 import UploadPanel from "@/components/UploadPanel";
+import Welcome from "@/components/Welcome";
 import { useLetterAnalysis } from "@/hooks/useLetterAnalysis";
-import type { AnalysisResult } from "@/lib/analysis";
+import type { AnalysisInput, AnalysisResult } from "@/lib/analysis";
+import { hasOnboarded, setOnboarded } from "@/lib/onboarding";
 import { profileFor } from "@/lib/profile";
 
 const LOW_OCR_CONFIDENCE = 60;
+
+/** "Try a sample letter" on the welcome card: sample 01 (fictional), one click, no extra choice. */
+const FIRST_SAMPLE: AnalysisInput = {
+  kind: "sample",
+  sampleId: "01-rundfunkbeitrag.png",
+  imageUrl: "/samples/01-rundfunkbeitrag.png",
+};
 
 export default function Home() {
   const { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice } = useLetterAnalysis();
   const busy = state.phase === "reading" || state.phase === "extracting";
   // Back at the upload panel while the dialog is open: nothing has been sent yet.
   const showUpload = state.phase === "idle" || state.phase === "needs_consent";
+  const [showWelcome, setShowWelcome] = useState(() => !hasOnboarded());
+  const uploadRef = useRef<HTMLElement>(null);
+
+  function finishWelcome() {
+    setOnboarded();
+    setShowWelcome(false);
+  }
 
   return (
     <div className="space-y-6">
       {showUpload ? (
-        <section aria-labelledby="upload-heading" className="max-w-2xl space-y-3">
+        <section ref={uploadRef} tabIndex={-1} aria-labelledby="upload-heading" className="max-w-2xl space-y-3 outline-none">
           <h1 id="upload-heading" className="text-2xl font-bold tracking-tight">
             What does this letter want from me?
           </h1>
+          {showWelcome && state.phase === "idle" && (
+            <Welcome
+              onTrySample={() => {
+                finishWelcome();
+                analyze(FIRST_SAMPLE);
+              }}
+              onUseOwn={() => {
+                finishWelcome();
+                uploadRef.current?.focus();
+              }}
+              onSkip={finishWelcome}
+            />
+          )}
           <UploadPanel onSubmit={analyze} disabled={busy || state.phase === "needs_consent"} />
         </section>
       ) : (

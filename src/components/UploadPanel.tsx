@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { FileImage, Lock, Upload } from "lucide-react";
+import { Camera, FileImage, FolderOpen, Lock, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -74,7 +74,9 @@ export default function UploadPanel({ onSubmit, disabled }: Props) {
 
 function PhotoTab({ onSubmit, disabled }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
+  const cameraId = useId();
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -135,6 +137,31 @@ function PhotoTab({ onSubmit, disabled }: Props) {
           e.target.value = ""; // allow picking the same file again
         }}
       />
+      {/* Phones: opens the back camera directly (Day 4 Part A, finding 12). Desktops show the file picker. */}
+      <label htmlFor={cameraId} className="sr-only">
+        Take a photo of the letter
+      </label>
+      <input
+        ref={cameraRef}
+        id={cameraId}
+        type="file"
+        accept="image/jpeg,image/png"
+        capture="environment"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(e) => {
+          choose(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" onClick={() => cameraRef.current?.click()}>
+          <Camera aria-hidden /> Take a photo
+        </Button>
+        <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}>
+          <FolderOpen aria-hidden /> Choose a file
+        </Button>
+      </div>
       <div
         role="button"
         tabIndex={0}
