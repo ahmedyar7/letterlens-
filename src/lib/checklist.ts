@@ -1,7 +1,7 @@
 import type { Extraction } from "@/types";
 import { LETTER_TYPE_LABEL } from "./labels";
 import { layer2Spans } from "./pii";
-import { redact, type UserProfile } from "./redact";
+import { PLACEHOLDER_PATTERN, redact, restore, type RedactionMap, type UserProfile } from "./redact";
 import type { ValidatedExtraction } from "./validate";
 
 // Checklist (D3.4): the "automatic hybrid" call. Its model uses PREFER_ON_DEVICE, so the SDK may send the input to
@@ -27,10 +27,26 @@ const CURRENCY_RE = /^[A-Z€$£]{1,4}$/;
 /** One line, length-capped. */
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, MAX_FIELD_CHARS);
 
+export interface ChecklistRequest {
+  /** the only thing sent to the checklist model */
+  input: ChecklistInput;
+  /** placeholder → original; memory only, held in useChecklist's ref for one run (CLAUDE.md rule 5) */
+  map: RedactionMap;
+}
+
+/** buildChecklistRequest() without the map: the exact string the model receives. */
 export function buildChecklistInput(
   x: ValidatedExtraction,
   opts: { profile: UserProfile; piiSpans: Extraction["piiSpans"]; text: string },
 ): ChecklistInput {
+  return buildChecklistRequest(x, opts).input;
+}
+
+/** Builds the checklist input from the allow-list (see top of file) and keeps the redaction map for restoring. */
+export function buildChecklistRequest(
+  x: ValidatedExtraction,
+  opts: { profile: UserProfile; piiSpans: Extraction["piiSpans"]; text: string },
+): ChecklistRequest {
   const lines: string[] = [`Letter type: ${LETTER_TYPE_LABEL[x.letterType] ?? LETTER_TYPE_LABEL.other}`];
 
   const deadlines = x.deadlines.slice(0, MAX_DEADLINES);
@@ -60,7 +76,19 @@ export function buildChecklistInput(
 
   // The OCR text is used ONLY to validate the layer-2 spans locally; it is never part of the result.
   const extraSpans = layer2Spans(opts.piiSpans, opts.text).spans;
-  return redact(lines.join("\n"), { profile: opts.profile, extraSpans }).redacted as ChecklistInput;
+  const { redacted, map } = redact(lines.join("\n"), { profile: opts.profile, extraSpans });
+  return { input: redacted as ChecklistInput, map };
+}
+
+const PLACEHOLDER_RE = new RegExp(PLACEHOLDER_PATTERN);
+
+/**
+ * Puts the real details back into the checklist items, on the device (Day 4 Part A, finding 8). Placeholders the
+ * map doesn't know (e.g. the model changed one) stay as they are and are reported, so the card can say so.
+ */
+export function restoreChecklistItems(items: string[], map: RedactionMap): { items: string[]; leftoverPlaceholders: boolean } {
+  const restored = items.map((item) => restore(item, map));
+  return { items: restored, leftoverPlaceholders: restored.some((item) => PLACEHOLDER_RE.test(item)) };
 }
 
 /** Thrown when the model's answer isn't the expected JSON. Deliberately carries NO model output. */

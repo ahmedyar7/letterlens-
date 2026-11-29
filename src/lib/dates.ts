@@ -36,6 +36,14 @@ const WRITTEN_RE = new RegExp(
   "giu",
 );
 
+/**
+ * Regex source (no capture groups) for ONE date in a format findGermanDates() recognises, e.g. for "geb. <date>".
+ * Use with the "iu" flags. Matches are not checked for validity: confirm with findGermanDates().
+ */
+export const GERMAN_DATE_PATTERN =
+  String.raw`(?:\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})(?!\d)(?!\.\d)` +
+  String.raw`|\d{1,2}\.?\s*(?:${MONTH_NAMES})(?![\p{L}])\s*\d{4}(?!\d))`;
+
 function monthNumber(name: string): number {
   const n = name.toLowerCase();
   return MONTHS.find(([re]) => re.test(n))?.[1] ?? 0;

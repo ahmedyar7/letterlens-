@@ -109,3 +109,49 @@ describe("splitPlaceholders", () => {
     expect(splitPlaceholders("[FOO_1] [NAME_x]")).toEqual(["[FOO_1] [NAME_x]"]);
   });
 });
+
+// Day 4 Part A, finding 7: dates of birth (and maiden names) after "geb." etc. are personal data.
+describe("redact — date of birth and maiden name", () => {
+  it.each([
+    ["geb. 12.03.2001", "geb. [DOB_1]"],
+    ["Geburtsdatum: 12. März 2001", "Geburtsdatum: [DOB_1]"],
+    ["geboren am 1.2.01", "geboren am [DOB_1]"],
+    ["geb. am 12.03.2001", "geb. am [DOB_1]"],
+    ["Geb.-Datum: 05.11.1999", "Geb.-Datum: [DOB_1]"],
+    ["GEBURTSTAG 3. Jan. 2000", "GEBURTSTAG [DOB_1]"],
+  ])("%s → %s", (text, expected) => {
+    const r = redact(text);
+    expect(r.redacted).toBe(expected);
+    expect(r.counts.dob).toBe(1);
+  });
+
+  it("replaces the full name and the maiden name", () => {
+    const r = redact("Ayesha Khan geb. Malik", { profile });
+    expect(r.redacted).toMatch(/^\[NAME_\d+\] geb\. \[NAME_\d+\]$/);
+    expect(r.redacted).not.toContain("Malik");
+    expect(r.redacted).not.toContain("Khan");
+  });
+
+  it("never touches deadlines, letter dates or periods", () => {
+    const text = "Datum: 20.11.2026\nbis zum 15.12.2026 für den Zeitraum 01.10.2026 bis 31.12.2026";
+    const r = redact(text);
+    expect(r.redacted).toBe(text);
+    expect(r.counts.dob).toBe(0);
+  });
+
+  it("ignores an invalid date after the trigger", () => {
+    expect(redact("geb. 31.02.2001").redacted).toBe("geb. 31.02.2001");
+  });
+
+  it("gives the same date of birth the same placeholder and restores exactly", () => {
+    const text = "Frau X, geb. 12.03.2001 … Ihr Geburtsdatum 12.03.2001 bitte bis 15.12.2026 bestätigen.";
+    const r = redact(text);
+    expect(r.redacted.match(/\[DOB_1\]/g)).toHaveLength(2);
+    expect(r.counts.dob).toBe(1);
+    expect(restore(r.redacted, r.map)).toBe(text);
+  });
+
+  it("splitPlaceholders knows [DOB_n]", () => {
+    expect(splitPlaceholders("a [DOB_1] b")).toEqual(["a ", "[DOB_1]", " b"]);
+  });
+});

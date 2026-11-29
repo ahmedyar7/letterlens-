@@ -76,7 +76,7 @@ describe("analysisReducer", () => {
     inputKind: "text",
     text: "t",
     redactedText: "t",
-    counts: { name: 0, address: 0, iban: 0, id: 0, email: 0, phone: 0 },
+    counts: { name: 0, address: 0, iban: 0, id: 0, email: 0, phone: 0, dob: 0 },
   };
 
   it("start → reading with the new runId", () => {
