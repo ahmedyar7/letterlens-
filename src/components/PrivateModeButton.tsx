@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useNano } from "@/hooks/useNano";
+import { chipClass } from "@/lib/chip";
 
 export const UNAVAILABLE_HELP =
   "Needs Chrome 149+ on desktop, ≥ 22 GB free disk, and a GPU with > 4 GB VRAM or 16 GB RAM with 4+ CPU cores. LetterLens will ask before using the cloud.";
@@ -15,7 +16,7 @@ export default function PrivateModeButton() {
       return <span className="text-xs text-muted-foreground">Checking private mode…</span>;
     case "available":
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-900">
+        <span className={chipClass("success")}>
           <Lock className="size-3.5" aria-hidden /> Private mode on
         </span>
       );

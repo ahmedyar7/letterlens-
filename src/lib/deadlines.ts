@@ -15,7 +15,7 @@ import {
   type FirestoreError,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
-import { db } from "./firebase";
+import { db } from "./db";
 import { deadlineId, noonUtcMillis, type DeadlineData, type DeadlineStatus } from "./deadlineModel";
 
 // The ONLY module that writes deadlines to Firestore (plus the DEV-only rules self-test in the Dev Lab).

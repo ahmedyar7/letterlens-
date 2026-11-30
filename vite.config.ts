@@ -17,6 +17,8 @@ export default defineConfig({
       devOptions: { enabled: false },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,json,woff2,gz}"],
+        // Only for link previews on social sites; never needed by the app or offline.
+        globIgnores: ["**/og-image.png"],
         // The Tesseract core files are ~3.9 MB each (WASM embedded in JS); Workbox's default limit is 2 MiB.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: "/index.html",

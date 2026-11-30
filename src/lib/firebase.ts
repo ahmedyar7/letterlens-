@@ -3,7 +3,6 @@ import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-ch
 import { getAI, GoogleAIBackend } from "firebase/ai";
 import { getAuth, signInAnonymously } from "firebase/auth";
 import type { User } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
 
 // Every VITE_* key from .env.example. Each is read explicitly so Vite inlines it.
 // Checked before initializeApp, so a missing .env.local shows a clear message, not a cryptic Firebase error.
@@ -76,7 +75,7 @@ export function subscribeAppCheckStalled(listener: () => void): () => void {
 
 export const ai = getAI(app, { backend: new GoogleAIBackend() });
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+// Firestore lives in db.ts, loaded only when deadlines are used (keeps ~700 kB out of startup).
 
 // Shared by all callers, so StrictMode's double effect can't create two anonymous accounts.
 let signInPromise: Promise<User> | null = null;

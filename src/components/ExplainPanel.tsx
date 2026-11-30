@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { AlertCircle, Cloud, Copy, Languages, Loader2 } from "lucide-react";
+import { Cloud, Copy, Languages, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import NeedsInternet from "@/components/NeedsInternet";
+import StateMessage from "@/components/StateMessage";
 import RedactionPreviewDialog from "@/components/RedactionPreviewDialog";
 import RouteBadge from "@/components/RouteBadge";
 import { useExplain } from "@/hooks/useExplain";
@@ -57,7 +57,10 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
               key={l.code}
               type="button"
               size="sm"
-              variant={l.code === lang ? "default" : "outline"}
+              // A toggle, not a call to action: selected = secondary + accent border (and aria-pressed), so the
+              // result view keeps one primary button (Save deadline).
+              variant={l.code === lang ? "secondary" : "outline"}
+              className={l.code === lang ? "border-primary font-semibold" : undefined}
               aria-pressed={l.code === lang}
               disabled={sending}
               onClick={() => setLang(l.code)}
@@ -72,7 +75,7 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
 
         {!shown && (
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => request(lang)} disabled={sending || !cloudReady}>
+            <Button variant="outline" onClick={() => request(lang)} disabled={sending || !cloudReady}>
               <Cloud aria-hidden /> Explain in {language.name}
             </Button>
             {cloud !== "ready" && <NeedsInternet status={cloud} />}
@@ -87,17 +90,12 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
         )}
 
         {state.phase === "error" && state.lang === lang && (
-          <Alert variant="destructive">
-            <AlertCircle aria-hidden />
-            <AlertDescription className="space-y-3">
-              <p>{state.message}</p>
-              {state.retryable && (
-                <Button variant="outline" size="sm" onClick={() => request(lang)} disabled={!cloudReady}>
-                  Try again
-                </Button>
-              )}
-            </AlertDescription>
-          </Alert>
+          <StateMessage
+            variant="error"
+            title="The explanation didn't work."
+            body={state.message}
+            primary={state.retryable ? { label: "Try again", onClick: () => request(lang), disabled: !cloudReady } : undefined}
+          />
         )}
 
         {shown && (

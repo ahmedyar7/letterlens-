@@ -9,6 +9,7 @@ import { formatDe, formatLong, relativeLabel } from "@/lib/dates";
 import { formatAmount, LETTER_TYPE_LABEL, URGENCY_LABEL } from "@/lib/labels";
 import { REASON_TEXT, type FieldCheck, type ValidatedDeadline } from "@/lib/validate";
 import type { Urgency } from "@/types";
+import { chipClass, type ChipTone } from "@/lib/chip";
 
 export type FieldRef = { kind: "deadline" | "amount"; index: number };
 
@@ -20,16 +21,16 @@ interface Props {
   deadlineActions?: (deadline: ValidatedDeadline) => ReactNode;
 }
 
-const URGENCY_STYLE: Record<Urgency, { icon: typeof Minus; className: string }> = {
-  low: { icon: ArrowDown, className: "bg-slate-100 text-slate-800" },
-  medium: { icon: Minus, className: "bg-amber-100 text-amber-900" },
-  high: { icon: ArrowUp, className: "bg-red-100 text-red-900" },
+const URGENCY_STYLE: Record<Urgency, { icon: typeof Minus; tone: ChipTone }> = {
+  low: { icon: ArrowDown, tone: "neutral" },
+  medium: { icon: Minus, tone: "warning" },
+  high: { icon: ArrowUp, tone: "danger" },
 };
 
 function CheckTag({ check }: { check: FieldCheck }) {
   if (check.ok) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900">
+      <span className={chipClass("success")}>
         <Check className="size-3" aria-hidden /> Found in letter
       </span>
     );
@@ -39,7 +40,7 @@ function CheckTag({ check }: { check: FieldCheck }) {
       <TooltipTrigger asChild>
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className={chipClass("warning", "md", true)}
         >
           <AlertTriangle className="size-3" aria-hidden /> Please verify
         </button>
@@ -113,10 +114,10 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
     <Card>
       <CardHeader className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">
+          <span className={chipClass("neutral")}>
             {LETTER_TYPE_LABEL[x.letterType] ?? LETTER_TYPE_LABEL.other}
           </span>
-          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${urgency.className}`}>
+          <span className={chipClass(urgency.tone)}>
             <UrgencyIcon className="size-3.5" aria-hidden />
             {URGENCY_LABEL[x.urgency] ?? x.urgency}
           </span>
@@ -134,9 +135,9 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
         {x.summaryEn && <p className="text-base leading-relaxed">{x.summaryEn}</p>}
 
         <section aria-labelledby="deadlines-heading" className="space-y-2">
-          <h3 id="deadlines-heading" className="text-sm font-semibold">
+          <h2 id="deadlines-heading" className="text-sm font-semibold">
             Deadlines
-          </h3>
+          </h2>
           {x.noDeadlineFound ? (
             <Alert>
               <Info aria-hidden />
@@ -172,9 +173,9 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
 
         {x.amounts.length > 0 && (
           <section aria-labelledby="amounts-heading" className="space-y-2">
-            <h3 id="amounts-heading" className="text-sm font-semibold">
+            <h2 id="amounts-heading" className="text-sm font-semibold">
               Amounts
-            </h3>
+            </h2>
             <ul className="space-y-2">
               {x.amounts.map((a, i) => (
                 <FieldRow
@@ -194,9 +195,9 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
 
         {x.actions.length > 0 && (
           <section aria-labelledby="actions-heading" className="space-y-2">
-            <h3 id="actions-heading" className="text-sm font-semibold">
+            <h2 id="actions-heading" className="text-sm font-semibold">
               What to do
-            </h3>
+            </h2>
             <ol className="list-decimal space-y-1 pl-5 text-sm">
               {x.actions.map((a, i) => (
                 <li key={i}>{a}</li>

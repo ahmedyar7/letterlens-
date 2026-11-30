@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildChecklistInput, CHECKLIST_BAD_JSON, parseChecklist, type ChecklistInput } from "./checklist";
+import {
+  buildChecklistInput,
+  buildChecklistRequest,
+  CHECKLIST_BAD_JSON,
+  parseChecklist,
+  restoreChecklistItems,
+  type ChecklistInput,
+} from "./checklist";
 import { TEST_PROFILE } from "./testLetter";
 import type { ValidatedExtraction } from "./validate";
 
@@ -140,5 +147,40 @@ describe("parseChecklist", () => {
       expect((err as Error).message).toBe(CHECKLIST_BAD_JSON);
       expect((err as Error).message).not.toContain("Ayesha");
     }
+  });
+});
+
+// Day 4 Part A, finding 8: checklist items are restored on the device instead of showing [ID_1].
+describe("buildChecklistRequest + restoreChecklistItems", () => {
+  const x = extraction({
+    deadlines: [{ dateIso: "2026-12-15", what: "Pay to IBAN DE00 1234 5678 9012 3456 78", sourceQuote: "q", check: ok, daysLeft: 18 }],
+    actions: ["Quote Beitragsnummer 512 345 678 when paying", "Sign as Ayesha Khan"],
+  });
+  const opts = { profile: TEST_PROFILE, piiSpans: [], text: "" };
+
+  it("sends exactly the same input as buildChecklistInput", () => {
+    expect(buildChecklistRequest(x, opts).input).toBe(buildChecklistInput(x, opts));
+  });
+
+  it("restores [ID_1], [IBAN_1] and [NAME_1] in the model's items", () => {
+    const { input, map } = buildChecklistRequest(x, opts);
+    expect(input).toContain("[ID_1]");
+    expect(input).toContain("[NAME_1]");
+    const modelItems = ["Transfer to [IBAN_1] by 15 Dec", "Write [ID_1] on the transfer", "Sign as [NAME_1]"];
+    const r = restoreChecklistItems(modelItems, map);
+    expect(r.items).toEqual([
+      "Transfer to DE00 1234 5678 9012 3456 78 by 15 Dec",
+      "Write 512 345 678 on the transfer",
+      "Sign as Ayesha Khan",
+    ]);
+    expect(r.leftoverPlaceholders).toBe(false);
+  });
+
+  it("leaves unknown placeholders and reports them", () => {
+    const { map } = buildChecklistRequest(x, opts);
+    const r = restoreChecklistItems(["Call [PHONE_7]", "Pay [IBAN_1]"], map);
+    expect(r.items[0]).toBe("Call [PHONE_7]");
+    expect(r.items[1]).not.toContain("[IBAN_1]");
+    expect(r.leftoverPlaceholders).toBe(true);
   });
 });

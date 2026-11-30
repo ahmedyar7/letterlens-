@@ -33,8 +33,9 @@ const KIND_LABEL: Record<PiiKind, [string, string]> = {
   id: ["reference number", "reference numbers"],
   email: ["email address", "email addresses"],
   phone: ["phone number", "phone numbers"],
+  dob: ["date of birth", "dates of birth"],
 };
-const KIND_ORDER: PiiKind[] = ["name", "address", "iban", "id", "email", "phone"];
+const KIND_ORDER: PiiKind[] = ["name", "address", "dob", "iban", "id", "email", "phone"];
 
 /** "Removed: 1 name, 2 address lines, …" — zero counts hidden; null if nothing was found. */
 export function removedSummary(counts: Record<PiiKind, number>): string | null {

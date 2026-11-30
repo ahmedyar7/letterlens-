@@ -146,6 +146,9 @@ export function analysisReducer(state: AnalysisState, action: AnalysisAction): A
   }
 }
 
+/** Thrown by extract.ts when the model's answer isn't valid JSON. Carries no model output. */
+export const EXTRACT_BAD_JSON = "EXTRACT_BAD_JSON";
+
 /** Friendly message from error codes / names / messages only. Never returns the error's own text (it may quote model output). */
 export function toUserError(err: unknown): { message: string; retryable: boolean } {
   const e = (typeof err === "object" && err !== null ? err : {}) as Record<string, unknown>;
@@ -157,6 +160,9 @@ export function toUserError(err: unknown): { message: string; retryable: boolean
     .toLowerCase();
   const offline = typeof navigator !== "undefined" && navigator.onLine === false;
 
+  if (haystack.includes(EXTRACT_BAD_JSON.toLowerCase())) {
+    return { message: "The answer came back in a format we couldn't read. Try again.", retryable: true };
+  }
   if (/\b429\b|quota|resource[_-]exhausted|rate.?limit/.test(haystack)) {
     return { message: "The cloud model is busy. Try again in a minute.", retryable: true };
   }
@@ -173,4 +179,17 @@ export function toUserError(err: unknown): { message: string; retryable: boolean
     return { message: "The private model isn't ready on this device.", retryable: false };
   }
   return { message: "Something went wrong.", retryable: true };
+}
+
+/**
+ * OCR runs on the device, so "Cloud mode needs internet" would be wrong here (D4.2).
+ * The reader's files come from the server on the very first visit; after that the service worker has them.
+ */
+export function toOcrError(online: boolean): { message: string; retryable: boolean } {
+  return online
+    ? { message: "We couldn't read this image. Try a flatter, brighter photo, or paste the text.", retryable: true }
+    : {
+        message: "The letter reader needs internet the first time it starts. Connect once, then it also works offline.",
+        retryable: true,
+      };
 }

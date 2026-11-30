@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
-import { AlertTriangle, RotateCcw } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FileQuestion, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CalendarButtons from "@/components/CalendarButtons";
 import ChecklistCard from "@/components/ChecklistCard";
@@ -9,34 +8,71 @@ import ExplainPanel from "@/components/ExplainPanel";
 import ResultCard, { type FieldRef } from "@/components/ResultCard";
 import SaveDeadlineButton from "@/components/SaveDeadlineButton";
 import SourceHighlighter from "@/components/SourceHighlighter";
+import StateMessage from "@/components/StateMessage";
 import StatusPanel from "@/components/StatusPanel";
 import UploadPanel from "@/components/UploadPanel";
+import Welcome from "@/components/Welcome";
 import { useLetterAnalysis } from "@/hooks/useLetterAnalysis";
-import type { AnalysisResult } from "@/lib/analysis";
+import type { AnalysisInput, AnalysisResult } from "@/lib/analysis";
+import { hasOnboarded, setOnboarded } from "@/lib/onboarding";
 import { profileFor } from "@/lib/profile";
 
 const LOW_OCR_CONFIDENCE = 60;
 
+/** "Try a sample letter" on the welcome card: sample 01 (fictional), one click, no extra choice. */
+const FIRST_SAMPLE: AnalysisInput = {
+  kind: "sample",
+  sampleId: "01-rundfunkbeitrag.png",
+  imageUrl: "/samples/01-rundfunkbeitrag.png",
+};
+
 export default function Home() {
   const { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice } = useLetterAnalysis();
-  const busy = state.phase === "reading" || state.phase === "extracting";
   // Back at the upload panel while the dialog is open: nothing has been sent yet.
   const showUpload = state.phase === "idle" || state.phase === "needs_consent";
+  const [showWelcome, setShowWelcome] = useState(() => !hasOnboarded());
+  const uploadRef = useRef<HTMLElement>(null);
+
+  function finishWelcome() {
+    setOnboarded();
+    setShowWelcome(false);
+  }
 
   return (
     <div className="space-y-6">
-      {showUpload ? (
-        <section aria-labelledby="upload-heading" className="max-w-2xl space-y-3">
+      {/* Always mounted, only hidden while a letter is being read or shown: the chosen photo / pasted text / sample
+          stays selected, so after an error "Change the letter" or "Try again" never needs re-uploading (D4.2). */}
+      <section
+        ref={uploadRef}
+        tabIndex={-1}
+        hidden={!showUpload}
+        aria-labelledby="upload-heading"
+        className="max-w-2xl space-y-3 outline-none"
+      >
           <h1 id="upload-heading" className="text-2xl font-bold tracking-tight">
             What does this letter want from me?
           </h1>
-          <UploadPanel onSubmit={analyze} disabled={busy || state.phase === "needs_consent"} />
-        </section>
-      ) : (
+          {showWelcome && state.phase === "idle" && (
+            <Welcome
+              onTrySample={() => {
+                finishWelcome();
+                analyze(FIRST_SAMPLE);
+              }}
+              onUseOwn={() => {
+                finishWelcome();
+                uploadRef.current?.focus();
+              }}
+              onSkip={finishWelcome}
+            />
+          )}
+          <UploadPanel onSubmit={analyze} disabled={!showUpload || state.phase === "needs_consent"} />
+      </section>
+
+      {!showUpload && (
         <>
-          <StatusPanel state={state} onRetry={retry} />
+          <StatusPanel state={state} onRetry={retry} onEdit={reset} onCancel={reset} />
           {state.phase === "done" && <ResultView key={state.runId} result={state.result} />}
-          {!busy && (
+          {state.phase === "done" && (
             <Button variant="outline" onClick={reset}>
               <RotateCcw aria-hidden /> Read another letter
             </Button>
@@ -85,13 +121,28 @@ function ResultView({ result }: { result: AnalysisResult }) {
     }
   }
 
+  const x = result.extraction;
+  // No type, no deadline, no amount: probably not one of the official letters LetterLens knows (D4.2).
+  const notOfficial = x.letterType === "other" && x.deadlines.length === 0 && x.amounts.length === 0;
+
   return (
     <div className="space-y-3">
+      {/* The visible page title sits in the hidden upload section, so the result view gets its own h1. */}
+      <h1 className="sr-only">What this letter wants from you</h1>
       {result.ocrConfidence !== null && result.ocrConfidence < LOW_OCR_CONFIDENCE && (
-        <Alert>
-          <AlertTriangle aria-hidden />
-          <AlertDescription>This photo is hard to read. Retake it flat and bright, or paste the text.</AlertDescription>
-        </Alert>
+        <StateMessage
+          variant="warning"
+          title="This photo is hard to read."
+          body="Some words may be wrong. Retake it flat and bright, or paste the text."
+        />
+      )}
+      {notOfficial && (
+        <StateMessage
+          variant="info"
+          icon={FileQuestion}
+          title="This doesn't look like an official letter we know."
+          body="We found no deadline and no amount. If it is an official letter, check it yourself or try a clearer photo."
+        />
       )}
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="min-w-0 space-y-4">

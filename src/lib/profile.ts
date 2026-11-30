@@ -27,11 +27,14 @@ export function getProfile(): UserProfile {
   }
 }
 
-export function setProfile(p: UserProfile): void {
+/** false if this browser blocked storage (e.g. some private windows): the caller must say it wasn't saved. */
+export function setProfile(p: UserProfile): boolean {
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ fullName: p.fullName ?? "", address: p.address ?? "" }));
+    return true;
   } catch {
     // storage blocked or full: redaction still works with the remaining rules
+    return false;
   }
 }
 

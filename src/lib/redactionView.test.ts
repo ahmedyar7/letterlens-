@@ -67,3 +67,17 @@ describe("alignRedaction", () => {
     ]);
   });
 });
+
+describe("alignRedaction — date of birth (Day 4)", () => {
+  it("round-trips a letter with a date of birth and marks only the birth date as removed", () => {
+    const original = "Frau Ayesha Khan, geb. 12.03.2001\nBitte kommen Sie am 09.12.2026 zur Ausländerbehörde.";
+    const { redacted } = redact(original, { profile: TEST_PROFILE });
+    expect(redacted).toContain("[DOB_1]");
+    const segments = alignRedaction(original, redacted);
+    expect(segments).not.toBeNull();
+    expect(join(segments ?? [])).toBe(original);
+    const removed = removedText(segments ?? []);
+    expect(removed).toContain("12.03.2001");
+    expect(removed).not.toContain("09.12.2026");
+  });
+});
