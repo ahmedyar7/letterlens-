@@ -233,7 +233,9 @@ Layer 1 — deterministic (always runs):
 | User's own name + address | from Settings (`localStorage` only), case-insensitive |
 
 Layer 2 — model `piiSpans` from Route A (when available).
-Placeholders: `[NAME_1]`, `[ADDRESS_1]`, `[IBAN_1]`, `[ID_1]`, `[EMAIL_1]`, `[PHONE_1]`.
+Dates of birth after `geb.` / `geboren am` / `Geburtsdatum` / `Geburtstag` become `[DOB_n]`; a maiden name after `geb.` becomes
+`[NAME_n]`. No other date is redacted. The IBAN rule also accepts OCR-confused characters (Day 5).
+Placeholders: `[NAME_1]`, `[ADDRESS_1]`, `[IBAN_1]`, `[ID_1]`, `[EMAIL_1]`, `[PHONE_1]`, `[DOB_1]`.
 `map` kept **in memory only**; `restore(text, map)` runs on the cloud answer.
 
 ### 4.6 Firestore
@@ -379,9 +381,9 @@ Letter (redacted):
 
 **Goal:** it feels like a product, not a prototype.
 
-- [ ] **D4.1** (60 m) Onboarding: 3-step first-run screen (1. Snap a letter → 2. See what to do → 3. Private by default) + "Try a sample" CTA.
-- [ ] **D4.2** (90 m) Error/empty states: OCR low confidence ("retake photo, flat and bright"), no deadline found, quota error (toast + retry), model downloading, offline + Explain more.
-- [ ] **D4.3** (60 m) Visual polish: consistent spacing, mobile-width layout still readable (judges may open on a phone → cloud path), favicon, page title, Open Graph image.
+- [x] **D4.1** (60 m) Onboarding: 3-step first-run screen (1. Snap a letter → 2. See what to do → 3. Private by default) + "Try a sample" CTA.
+- [x] **D4.2** (90 m) Error/empty states: OCR low confidence ("retake photo, flat and bright"), no deadline found, quota error (toast + retry), model downloading, offline + Explain more.
+- [x] **D4.3** (60 m) Visual polish: consistent spacing, mobile-width layout still readable (judges may open on a phone → cloud path), favicon, page title, Open Graph image.
 - [ ] **D4.4** (60 m) Test matrix — record pass/fail:
 
   | Case | Route A | Route B |
@@ -405,7 +407,7 @@ Letter (redacted):
 
 **Goal:** submitted at least 3 hours before the deadline. ⚠️ Confirm the exact deadline on Devpost: ________
 
-- [ ] **D5.1** (90 m) README (§12 outline) with screenshots + architecture diagram.
+- [ ] **D5.1** (90 m) README (§12 outline) with screenshots + architecture diagram. _Written; open: result + Explain screenshots from real runs, video link._
 - [ ] **D5.2** (150 m) Record video (OBS Studio, 1080p, mic close). Edit (CapCut / DaVinci Resolve). Add English subtitles. Upload to **YouTube, Public**. Check length **≤ 3:00**.
 - [ ] **D5.3** (60 m) Devpost form: title, tagline, description (§13), platform = **Web**, repo URL, hosted URL, video URL, screenshots, built-with tags.
 - [ ] **D5.4** (30 m) Final checklist (§14). Submit. Screenshot the confirmation.
@@ -413,6 +415,8 @@ Letter (redacted):
 ---
 
 ## 11. Demo video script (≤ 3:00)
+
+> Replaced by `docs/VIDEO-SCRIPT.md` (Day 4). The table below is the original outline.
 
 | Time | Visual | Voice-over (gist) |
 |---|---|---|
@@ -479,13 +483,25 @@ Letter (redacted):
 | 25 Nov | LetterLens, Web only, audience = international students in Germany | 4–5 days; hosted URL for judges; specific audience |
 | 25 Nov | Extraction uses explicit routing, not PREFER_ON_DEVICE | Avoid silent unredacted cloud fallback |
 | 25 Nov | Tesseract OCR before the model (image-to-Nano behind a flag) | Deterministic text for highlights + redaction |
-| | | |
+| 29 Nov | Dates of birth redacted after `geb.` / `geboren am` / `Geburtsdatum`; maiden name after `geb.` | Common in Ausländerbehörde / Krankenkasse letters; no other dates touched |
+| 29 Nov | Checklist map kept in a hook ref; items restored locally | Users saw raw placeholders on Route B |
+| 29 Nov | Privacy audit rules turned into invariant tests | Polish and the final rush can't break them silently |
+| 29 Nov | Onboarding is an inline card, one click to a sample; privacy text depends on the device | Judges have ~60 s; claims must be true on every device |
+| 29 Nov | "How it works" page with plain-language routes + "Under the hood" | Makes hybrid inference visible to users and judges |
+| 29 Nov | Service-worker update never reloads a page with a result on screen | Avoid losing the user's letter |
+| 29 Nov | `npm audit fix` not run; advisories documented | They're in build-time / Node-only code; a forced fix could change the `firebase` version |
+| 30 Nov | Error messages come from the HTTP status, not the SDK's error code | The SDK calls every failed answer `fetch-error` |
+| 30 Nov | IBAN rule accepts OCR-confused characters | Sample 01's own IBAN was misread |
+| 30 Nov | Spaced numbers isolated left-to-right in RTL text | A reversed reference number is a wrong number |
+| 30 Nov | Nano check times out after 8 s to the cautious path | Never block reading a letter |
+| 30 Nov | The checklist stops with a message if Chrome doesn't answer; it isn't sent to the cloud instead | The route stays the SDK's choice; the rest of the page works |
+| 30 Nov | README screenshots show only real app screens | Canned answers must never look like results |
 
 ## 17. Open questions
 - [ ] RAM / Nano availability on my laptop (D0)
-- [ ] Exact object holding `inferenceSource` (D1.6)
+- [x] Exact object holding `inferenceSource` (D1.6): `result.response.inferenceSource`
 - [ ] Exact Devpost submission deadline (D5)
-- [ ] Current Rundfunkbeitrag amount for the story (verify before using a number)
+- [x] Current Rundfunkbeitrag amount for the story: not said in the video (the sample's amount is fictional)
 
 ---
 
@@ -493,14 +509,19 @@ Letter (redacted):
 | Day | Status | Notes |
 |---|---|---|
 | D0 | ⬜ | |
-| D1 | ⬜ | |
-| D2 | ⬜ | |
-| D3 | ⬜ | |
-| D4 | ⬜ | |
-| D5 | ⬜ | |
+| D1 | ✅ | |
+| D2 | ✅ | Built; hosted check open |
+| D3 | ✅ | Built; hosted check open |
+| D4 | 🟨 | P0 tests, user sessions, rehearsal and deploy open (`docs/LetterLens-Day4-Report.md`) |
+| D5 | 🟨 | D5.1 mostly done; D5.2–D5.4 open |
 
 (⬜ not started · 🟨 in progress · ✅ done · 🟥 blocked)
 
 ## 19. Progress log
 <!-- One entry per evening: what's done, what broke, what's next. -->
 - **25 Nov:** Plan written.
+- **30 Nov (Day 5, morning):** Found that every cloud call fails because the App Check debug token isn't registered, not
+  because of Explain. Fixed six bugs found by running the app for the first time: server errors shown as "offline", an
+  IBAN rule that missed OCR errors, reversed reference numbers in Urdu/Arabic, two endless waits when Chrome doesn't
+  answer the Nano check (reading, then the checklist), and a result page that hid its own title. Redesigned the UI, added the license, link-preview image,
+  screenshots and a full README, and finished the Day 4 audit. Next: register the token, deploy, run P0 on hosted.

@@ -68,6 +68,10 @@ function literalRe(value: string): RegExp | null {
 }
 
 const IBAN_RE = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/g;
+// The same IBAN as OCR may read it: "DEOO 1234 …", "DE89 37O4 …" (O/Q/D for 0, I/l/| for 1, S for 5, B for 8, Z for 2).
+// Found on Day 5 with sample 01. Needs ≥ 10 real digits, so ordinary words never match.
+const IBAN_OCR_RE =
+  /(?<![\p{L}\p{N}])[A-Z]{2}[\dOoQDIl|SBZ]{2}(?:[ \t]?[\dOoQDIl|SBZ]{4}){3,7}(?:[ \t]?[\dOoQDIl|SBZ]{1,3})?(?![\p{L}\p{N}])/gu;
 const EMAIL_RE = /\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g;
 // Spaces/tabs only (not newlines), so a phone number can't swallow the next line's postcode.
 const PHONE_RE = /(?:\+49|\b0)[\d \t/()-]{7,}\d/g;
@@ -155,6 +159,7 @@ export function redact(text: string, opts: RedactOptions = {}): RedactResult {
 
   // c–f. Pattern rules, longest / most specific first.
   r.replace(IBAN_RE, "iban");
+  r.replace(IBAN_OCR_RE, "iban", (m) => (m.match(/\d/g)?.length ?? 0) >= 10);
   r.replace(EMAIL_RE, "email");
   r.replace(PHONE_RE, "phone");
   r.replace(ID_DIGITS_RE, "id");

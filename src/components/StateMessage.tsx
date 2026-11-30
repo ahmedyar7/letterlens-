@@ -18,8 +18,8 @@ export interface StateAction {
 
 const STYLE: Record<StateVariant, { icon: LucideIcon; box: string; iconClass: string }> = {
   info: { icon: Info, box: "border bg-card", iconClass: "text-sky-700" },
-  warning: { icon: AlertTriangle, box: "border border-amber-300 bg-amber-50", iconClass: "text-amber-700" },
-  error: { icon: AlertCircle, box: "border border-red-300 bg-red-50", iconClass: "text-red-700" },
+  warning: { icon: AlertTriangle, box: "border border-amber-200 bg-amber-50", iconClass: "text-amber-700" },
+  error: { icon: AlertCircle, box: "border border-red-200 bg-red-50", iconClass: "text-red-700" },
   empty: { icon: Inbox, box: "border border-dashed bg-card", iconClass: "text-muted-foreground" },
 };
 
@@ -45,7 +45,7 @@ export default function StateMessage({ variant, title, body, icon, primary, seco
         <Icon className={`mt-0.5 size-5 shrink-0 ${s.iconClass}`} aria-hidden />
         <div className="min-w-0 flex-1 space-y-2">
           <p className="font-medium">{title}</p>
-          {body && <p className="text-sm text-muted-foreground">{body}</p>}
+          {body && <p className="max-w-prose text-sm text-foreground/80">{body}</p>}
           {children}
           {(primary || secondary) && (
             <div className="flex flex-wrap gap-2 pt-1">

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import Logo from "@/components/Logo";
 import PrivateModeButton from "@/components/PrivateModeButton";
 import { useCloud } from "@/hooks/useCloud";
 import { toUserError } from "@/lib/analysis";
@@ -13,9 +14,12 @@ import { ensureSignedIn } from "@/lib/firebase";
 import { isNanoOverridden } from "@/lib/nano";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-2.5 py-1.5 text-sm sm:px-3 font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
-    isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
+  `rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap sm:px-3 font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 ${
+    isActive ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:text-foreground"
   }`;
+
+const footerLink =
+  "rounded underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-white/50";
 
 /**
  * Service-worker update notice (Day 4 Part A, finding 15). vite-plugin-pwa's plain registerSW.js never reloads the
@@ -44,7 +48,7 @@ function useUpdateNotice() {
 /** Shaped like a page (title + content blocks), so there's no layout jump when the page arrives. */
 function PageSkeleton() {
   return (
-    <div className="max-w-3xl space-y-4" aria-busy="true" aria-label="Loading page">
+    <div className="mx-auto max-w-4xl space-y-4" aria-busy="true" aria-label="Loading page">
       <Skeleton className="h-8 w-48" />
       <Skeleton className="h-24 w-full rounded-xl" />
       <Skeleton className="h-24 w-full rounded-xl" />
@@ -103,16 +107,18 @@ export default function AppLayout() {
           Test mode: simulating a device without Gemini Nano (?nano=on to turn off)
         </div>
       )}
-      <header className="border-b">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <div className="min-w-0">
-            <NavLink to="/" className="text-lg font-bold tracking-tight">
-              LetterLens
-            </NavLink>
-            <p className="text-xs text-muted-foreground">Don't just translate the letter. Know what to do.</p>
-          </div>
+      <header className="border-b bg-card sm:sticky sm:top-0 sm:z-40">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:gap-x-8 sm:px-6">
+          <NavLink
+            to="/"
+            aria-label="LetterLens home"
+            className="flex items-center gap-2 rounded-md text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Logo />
+            <span className="text-lg font-semibold tracking-tight text-foreground">LetterLens</span>
+          </NavLink>
           {/* Below sm the nav gets its own full-width row under the logo, so 4 links fit at 375 px. */}
-          <nav aria-label="Main" className="order-last flex w-full flex-wrap gap-1 sm:order-none sm:w-auto">
+          <nav aria-label="Main" className="order-last -mx-2 flex w-full flex-wrap gap-1 sm:order-none sm:mx-0 sm:w-auto">
             <NavLink to="/" end className={navClass}>
               Home
             </NavLink>
@@ -131,7 +137,7 @@ export default function AppLayout() {
           </div>
         </div>
       </header>
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:py-8">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-6 sm:py-12">
         {/* keyed by path: going to another page clears a crash */}
         <ErrorBoundary key={pathname}>
           {/* Lazy pages: a failed chunk load (e.g. old page after a deploy) is caught by the boundary above. */}
@@ -140,13 +146,21 @@ export default function AppLayout() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-4 text-xs text-muted-foreground">
-          <span>LetterLens · #BuildHybridAI</span>
-          <span>Sample letters are fictional.</span>
-          <NavLink to="/how-it-works" className="rounded underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-            How LetterLens keeps your letter private
-          </NavLink>
+      <footer className="bg-brand-ink text-white">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex items-center gap-3">
+            <Logo className="size-9" />
+            <div>
+              <p className="font-semibold">LetterLens</p>
+              <p className="text-white/80">Private by default. Powerful when you need it.</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-1 text-white/80 sm:items-end">
+            <NavLink to="/how-it-works" className={footerLink}>
+              How LetterLens keeps your letter private
+            </NavLink>
+            <p>Sample letters are fictional. Not legal advice. Made for #BuildHybridAI.</p>
+          </div>
         </div>
       </footer>
       <Toaster richColors closeButton />

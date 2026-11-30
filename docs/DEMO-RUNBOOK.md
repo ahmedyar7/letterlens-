@@ -35,12 +35,13 @@ For recording `docs/VIDEO-SCRIPT.md`. Record **scene by scene**, then edit. All 
 | # | Scene | Setup before the take | Reset after the take |
 |---|---|---|---|
 | 1 | 0:00 Story (paper letter) | Desk, printed SAMPLE letter, soft light | — |
-| 2 | 0:25 On-device | Clear site data → reload online → wait 5 s. DevTools Network open + cleared | Deadlines: delete the saved entry if you retake |
-| 3 | 1:10 Offline | Result from take 2 can stay; DevTools closed | Wi-Fi **on** again; wait until the offline banner is gone |
-| 4 | 1:30 Explain more | A result on screen (sample 01), Wi-Fi on, DevTools Network open + cleared | Reload the page to clear the cached Urdu answer before a retake (otherwise no new request is made) |
-| 5 | 2:12 No Nano | Open `<hosted>/?nano=off` → amber test banner visible | Open `<hosted>/?nano=on` afterwards (the switch lasts for the tab session) |
-| 6 | 2:35 How it works | Nav **How it works**, scroll to top, "Under the hood" closed | — |
-| 7 | End card | Logo + tagline slide | — |
+| 2 | 0:24 On-device | Clear site data → reload online → wait 5 s. DevTools Network open + cleared | Deadlines: delete the saved entry if you retake |
+| 3 | 1:03 Offline | Result from take 2 stays (you click **Read another letter**); DevTools closed. Sample 03 shows **Please verify** (T03) | Wi-Fi **on** again; wait until the offline banner is gone |
+| 4 | 1:22 Explain more | A result on screen (sample 01), Wi-Fi on, DevTools Network open + cleared | Reload the page to clear the cached Urdu answer before a retake (otherwise no new request is made) |
+| 5 | 1:59 Checklist | The result from take 4, header **Private mode on**, no `?nano=off` | **Read another letter** and read sample 01 again before a retake |
+| 6 | 2:13 No Nano | Open `<hosted>/?nano=off` → amber test banner visible. Don't open the checklist here: its badge would say **On-device** | Open `<hosted>/?nano=on` afterwards (the switch lasts for the tab session) |
+| 7 | 2:31 How it works | Nav **How it works**, scroll to top (diagram in view), "Under the hood" closed | — |
+| 8 | End card | Logo + tagline slide | — |
 
 Record 2–3 takes of each scene; keep the best. Read the voice-over separately if the clicks make you rush.
 
@@ -48,15 +49,17 @@ Record 2–3 takes of each scene; keep the best. Read the voice-over separately 
 
 | Problem | What to do |
 |---|---|
-| **Nano slow** (> 20 s, "Still working…" appears) | Keep recording and cut the wait in the edit (show the timer briefly, then jump). Warm up again before the next take. If it fails, the app opens the consent dialog: **Cancel** and retake. |
+| **Nano slow** (on Asjad's laptop a sample was still running after 70 s on 30 Nov; "Still working…" appears at 30 s) | Plan for it: keep recording and cut the wait in the edit (show the timer briefly, then jump). Warm up again before the next take. If it fails, the app opens the consent dialog: **Cancel** and retake. |
 | **Nano "available" disappears** | Check `chrome://on-device-internals`; restart Chrome; re-run a warm-up sample. Worst case: record scene 2 on the second (Nano) machine. |
 | **Cloud 429** (*"The cloud model is busy. Try again in a minute."*) | Wait a minute and retake. If it repeats: Firebase console → Remote Config → change `explain_model` (or `extract_cloud_model`) to another current `gemini-*` model → **Publish**. Production fetches Remote Config at most once per hour, so then **Clear site data** in the recording profile (or use a fresh profile) and reload. Revert after recording. |
-| **App Check error** (*"Security check failed. Reload the page."*) | Reload. If it repeats on hosted: check the reCAPTCHA key's allowed domains. |
+| **App Check error** (*"Security check failed…"*) | Localhost: register this profile's debug token (Clear site data creates a new one). Hosted: reload; if it repeats, check the reCAPTCHA key's allowed domains. **Run Explain once before recording.** |
 | **Wi-Fi off breaks the page** | You probably opened it offline: turn Wi-Fi on, reload, wait until fully loaded, then turn Wi-Fi off **without reloading**. If the reader still fails offline, record scene 3 with DevTools → Network → **Offline** instead and say "no internet" (don't show the DevTools setting). |
 | **"Reload the page to use cloud features"** after Wi-Fi on | The page was opened offline. Reload once online, then redo the scene. |
+| **Sample 03 shows no deadline or no Please verify** | Retake once. If it stays, drop the sentence "And when a date was calculated…" and the caption's second half. |
+| **Checklist badge isn't On-device** | Don't say "Here, it ran on my laptop". Check `chrome://on-device-internals` and retake, or read the badge out as it is. |
 | **Explain answer shows placeholders** | Fine on camera (the app says so). Prefer a retake. |
 | **Wrong badge / "Route mismatch — please report"** | Stop. Don't record it. Report with the bug template. |
-| **Video longer than 3:00** | Cut in this order: the Copy click in scene 4, the "Arabic, Turkish and English work too" sentence, the phone sentence in scene 5, the Remote Config clause in scene 6. |
+| **Video longer than 3:00** | Cut in this order: the Copy click in scene 4, the "Arabic, Turkish and English work too" sentence, the amount-row click in scene 2, the Remote Config clause in scene 7. |
 
 ## After recording
 

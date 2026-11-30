@@ -4,7 +4,13 @@ Replaces the Day 2 Part E table, the Day 3 Part C tables (main + offline) and th
 All sample letters are fictional (recipient "Ayesha Khan", Leopoldstraße 112, 80802 München, fake IBAN and numbers).
 
 **Results summary (fill in):** Date ____ · Tester ____ · Chrome ____ · Hosted URL ____ ·
-P0: ___ / 30 pass (26 main + 4 offline) · P1: ___ / 30 (26 + 4) · P2: ___ / 6 (5 + 1) · Blocking bugs: ____
+P0: ___ / 33 pass (29 main + 4 offline) · P1: ___ / 32 (28 + 4) · P2: ___ / 6 (5 + 1) · Blocking bugs: ____
+
+**Pre-check on 30 Nov (localhost, built-in browser; doesn't replace any row):** T13, T14 and T22 behaved as expected with real OCR
+and redaction of sample 01. With a canned model reply, the payloads of T16, T23 and T29 contained nothing from the NEVER list,
+and T25's Urdu text was right-to-left with names restored. 375 px (T53): Home, result, How it works, Settings, empty Deadlines: no
+horizontal scroll. **Cloud calls failed with App Check 403/401 in both tested browsers: register the debug token first.**
+T38: Firestore App Check was **not** enforced.
 
 ---
 
@@ -16,6 +22,7 @@ P0: ___ / 30 pass (26 main + 4 offline) · P1: ___ / 30 (26 + 4) · P2: ___ / 6 
      **Private mode on** (green).
    - **Route B on the same machine:** add `?nano=off` to the URL. An amber banner says
      *"Test mode: simulating a device without Gemini Nano (?nano=on to turn off)"*. `?nano=on` turns it off.
+     It doesn't affect the **checklist** (T28–T30): there the SDK asks Chrome itself.
    - **Fresh profile (judge view):** a new Chrome profile with no flags (Chrome menu → Profiles → Add). The header
      shows **Private mode not available** or **Enable private mode**.
    - **Phone:** any phone browser on the hosted URL (there is no Nano on phones → cloud path).
@@ -87,9 +94,9 @@ Columns: **A** = Hosted · Nano (Route A) · **B** = Hosted · `?nano=off` · **
 
 | ID | P | Area | Steps | Expected | A | B | F | Ph | Notes |
 |---|---|---|---|---|---|---|---|---|---|
-| T28 | P1 | Checklist badge | Card **Checklist** → **Make a checklist** | A: badge **On-device**, no `generateContent`. B: badge **Cloud · details removed** | | | | | |
-| T29 | P0 | Checklist payload | B: Payload of the checklist request | Starts `Letter type:`; only `Deadlines:` / `Amounts:` / `Actions:` lines; **no** letter sentences, summary or sender | n/a | | | | |
-| T30 | P1 | Checklist restored | B with sample 01 | Items show real numbers / IBAN, not `[ID_1]` / `[IBAN_1]` | n/a | | | | |
+| T28 | P1 | Checklist badge | Card **Checklist** → **Make a checklist** | A: badge **On-device**, no `generateContent`. B on a Nano machine: **also On-device**, because the SDK asks Chrome itself and `?nano=off` doesn't reach it. Ph, or a computer without Gemini Nano: badge **Cloud · details removed** | | | | | F has the same result as A on a Nano machine |
+| T29 | P0 | Checklist payload | **Ph, or a computer without Gemini Nano** (not `?nano=off` on a Nano machine: no request is made there): Payload of the checklist request | Starts `Letter type:`; only `Deadlines:` / `Amounts:` / `Actions:` lines; **no** letter sentences, summary or sender | n/a | n/a | | | On a phone, inspect from a computer with `chrome://inspect` |
+| T30 | P1 | Checklist restored | Sample 01: **Make a checklist** on A, and on Ph or a computer without Gemini Nano | Items show real numbers / IBAN, not `[ID_1]` / `[IBAN_1]`, on both routes | | | | | |
 
 ### Saving and calendar
 
@@ -132,6 +139,18 @@ Columns: **A** = Hosted · Nano (Route A) · **B** = Hosted · `?nano=off` · **
 | T55 | P2 | Link preview | Share the hosted URL in a chat app / opengraph.xyz | OG image with "Don't just translate the letter. Know what to do." | | | | | Needs VITE_PUBLIC_URL + og-image.png |
 | T56 | P2 | Favicon + title | Look at the tab | Envelope-with-lens icon; title starts "LetterLens —" | | | | | |
 | T57 | P2 | Lazy pages | Network → reload `/` | `deadlines-*.js` is **not** loaded until Deadlines or **Save deadline** | | | | | |
+
+---
+
+### Added on Day 5
+
+| ID | P | Area | Steps | Expected | A | B | F | Ph | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| T58 | P0 | RTL numbers | Sample 01 → Explain in Urdu and Arabic | The Beitragsnummer reads **512 345 678**, never 678 345 512 | | | | | |
+| T59 | P0 | IBAN with OCR errors | B: sample 01 → consent dialog | *"Removed: 2 names, 2 address lines, 1 IBAN, 2 reference numbers"*; the line shows `IBAN: [IBAN_1]` | n/a | | | | |
+| T60 | P0 | Security check message | Localhost with an unregistered debug token → approve | *"Security check failed: this browser's App Check debug token isn't registered…"* with **Try again**; after registering, it works without a reload | local | local | n/a | n/a | |
+| T61 | P1 | Result position | Scroll down on Home, read a sample | The result opens at the top with its title visible | | | | | |
+| T62 | P1 | Checklist Cancel | **Make a checklist** → **Cancel** while it runs; then make it again | Cancel returns to **Make a checklist** and no late answer appears; the second run works. If Chrome never answers: after about 8 s *"Chrome's built-in AI isn't answering…"* with **Try again** | | | | | |
 
 ---
 

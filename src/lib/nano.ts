@@ -43,15 +43,45 @@ export function isNanoOverridden(): boolean {
   }
 }
 
+/** Chrome normally answers within a second. If it can't reach its model service it may never answer (found on Day 5). */
+export const AVAILABILITY_TIMEOUT_MS = 8_000;
+
+/** Chrome's answer, or "no_answer" after the time limit. A failed check counts as "unavailable". */
+async function askChrome(LM: LanguageModelGlobal): Promise<NanoStatus | "no_answer"> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<"no_answer">((resolve) => {
+    timer = setTimeout(() => resolve("no_answer"), AVAILABILITY_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([LM.availability(deviceCreate), timeout]);
+  } catch {
+    return "unavailable";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** No answer in time counts as "unavailable": only ever the MORE cautious path (consent + redaction). */
 export async function nanoStatus(): Promise<NanoStatus> {
   if (isNanoOverridden()) return "unavailable"; // don't touch LanguageModel at all
   const LM = getLanguageModel();
   if (!LM) return "unavailable";
-  try {
-    return await LM.availability(deviceCreate);
-  } catch {
-    return "unavailable";
-  }
+  const answer = await askChrome(LM);
+  return answer === "no_answer" ? "unavailable" : answer;
+}
+
+/** Thrown when Chrome has the Prompt API but doesn't answer. Carries no letter content. */
+export const PROMPT_API_NO_ANSWER = "PROMPT_API_NO_ANSWER";
+
+/**
+ * Call it before a PREFER_ON_DEVICE request (the checklist). There the SDK asks Chrome itself, without a time limit, so
+ * it would wait forever if Chrome never answers. Only checks THAT Chrome answers: which route runs stays the SDK's
+ * choice, and a model that has started is never cut off. Without the Prompt API the SDK doesn't ask, so there is nothing
+ * to wait for. Ignores "?nano=off" on purpose: that switch doesn't reach the SDK.
+ */
+export async function assertPromptApiAnswers(): Promise<void> {
+  const LM = getLanguageModel();
+  if (LM && (await askChrome(LM)) === "no_answer") throw new Error(PROMPT_API_NO_ANSWER);
 }
 
 /**

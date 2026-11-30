@@ -1,15 +1,25 @@
 import { useId, useState, type FormEvent } from "react";
-import { ShieldCheck } from "lucide-react";
+import { Check, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import PageHeader from "@/components/PageHeader";
 import StateMessage from "@/components/StateMessage";
 import { clearProfile, getProfile, isProfileSet, setProfile } from "@/lib/profile";
 import type { UserProfile } from "@/lib/redact";
 
 // The user's own name + address for local redaction (D3.1). localStorage only (profile.ts), never uploaded.
+
+// What redact.ts (layer 1) removes. Keep in step with the rules there.
+const REMOVED = [
+  "Your name and address from this page",
+  "Names after Frau or Herr",
+  "IBANs and reference numbers",
+  "Email addresses and phone numbers",
+  "Dates of birth after “geb.” or “geboren am”",
+];
 
 const NAME_MAX = 100;
 const ADDRESS_MAX = 300;
@@ -73,10 +83,13 @@ export default function Settings() {
   const nothingToClear = !isProfileSet(stored) && !fullName.trim() && !address.trim();
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
+    <div className="mx-auto max-w-4xl space-y-8">
+      <PageHeader title="Settings">
+        Add your name and address once, so LetterLens can take them out of every letter before you send anything.
+      </PageHeader>
 
-      <section aria-labelledby="profile-heading" className="space-y-4 rounded-xl border p-4 sm:p-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">
+      <section aria-labelledby="profile-heading" className="space-y-5 rounded-xl border bg-card p-5 shadow-soft sm:p-6">
         <div className="space-y-2">
           <h2 id="profile-heading" className="text-lg font-semibold">
             Your details
@@ -136,6 +149,24 @@ export default function Settings() {
           Sample letters use a fictional recipient, so this doesn't change them. Try it with pasted text.
         </p>
       </section>
+
+      <aside aria-labelledby="removed-heading" className="space-y-3 text-sm">
+        <h2 id="removed-heading" className="text-base font-semibold">
+          What gets removed before sending
+        </h2>
+        <ul className="space-y-2 text-muted-foreground">
+          {REMOVED.map((r) => (
+            <li key={r} className="flex items-start gap-2">
+              <Check className="mt-0.5 size-4 shrink-0 text-emerald-700" aria-hidden />
+              {r}
+            </li>
+          ))}
+        </ul>
+        <p className="border-t pt-3 text-muted-foreground">
+          Deadlines and amounts stay in the text. These rules can miss a detail, so check the preview before you approve it.
+        </p>
+      </aside>
+      </div>
     </div>
   );
 }

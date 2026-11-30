@@ -10,6 +10,7 @@ import RouteBadge from "@/components/RouteBadge";
 import { useExplain } from "@/hooks/useExplain";
 import { useCloud } from "@/hooks/useCloud";
 import type { AnalysisResult } from "@/lib/analysis";
+import { splitLtrRuns } from "@/lib/bidi";
 import { getConfig } from "@/lib/config";
 import { LANGUAGE_BY_CODE, type ExplainLang } from "@/lib/languages";
 
@@ -40,8 +41,8 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
   return (
     <Card>
       <CardHeader className="space-y-1">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Languages className="size-4" aria-hidden />
+        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+          <Languages className="size-5 text-primary" aria-hidden />
           Explain more
         </CardTitle>
         <p className="text-sm text-muted-foreground">
@@ -60,7 +61,7 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
               // A toggle, not a call to action: selected = secondary + accent border (and aria-pressed), so the
               // result view keeps one primary button (Save deadline).
               variant={l.code === lang ? "secondary" : "outline"}
-              className={l.code === lang ? "border-primary font-semibold" : undefined}
+              className={l.code === lang ? "border-primary bg-card font-semibold text-primary hover:bg-card" : undefined}
               aria-pressed={l.code === lang}
               disabled={sending}
               onClick={() => setLang(l.code)}
@@ -75,7 +76,7 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
 
         {!shown && (
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="outline" onClick={() => request(lang)} disabled={sending || !cloudReady}>
+            <Button variant="secondary" onClick={() => request(lang)} disabled={sending || !cloudReady}>
               <Cloud aria-hidden /> Explain in {language.name}
             </Button>
             {cloud !== "ready" && <NeedsInternet status={cloud} />}
@@ -94,7 +95,11 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
             variant="error"
             title="The explanation didn't work."
             body={state.message}
-            primary={state.retryable ? { label: "Try again", onClick: () => request(lang), disabled: !cloudReady } : undefined}
+            primary={
+              state.retryable
+                ? { label: "Try again", onClick: () => request(lang), disabled: !cloudReady }
+                : { label: "Reload page", onClick: () => window.location.reload() }
+            }
           />
         )}
 
@@ -110,8 +115,19 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
                 Explanation ({language.name})
               </h3>
               {/* Plain text only: React escapes it, nothing is parsed as HTML or Markdown. */}
-              <div dir={language.dir} lang={language.code} className="text-base leading-relaxed whitespace-pre-wrap">
-                {shown.explanation}
+              <div dir={language.dir} lang={language.code} className="text-base leading-loose whitespace-pre-wrap">
+                {language.dir === "rtl"
+                  ? splitLtrRuns(shown.explanation).map((part, i) =>
+                      // Spaced numbers (reference, IBAN, phone) would show their groups in reverse order (bidi.ts).
+                      i % 2 === 1 ? (
+                        <bdi key={i} dir="ltr">
+                          {part}
+                        </bdi>
+                      ) : (
+                        part
+                      ),
+                    )
+                  : shown.explanation}
               </div>
             </section>
 
@@ -127,7 +143,7 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
               <div
                 dir="ltr"
                 lang="de"
-                className="rounded-md border bg-muted/40 p-3 text-sm leading-relaxed whitespace-pre-wrap"
+                className="rounded-lg border bg-background p-4 text-[15px] leading-relaxed whitespace-pre-wrap"
               >
                 {shown.replyDe}
               </div>

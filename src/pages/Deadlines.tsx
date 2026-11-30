@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import DateTile, { type DateTone } from "@/components/DateTile";
+import PageHeader from "@/components/PageHeader";
 import RouteBadge from "@/components/RouteBadge";
 import StateMessage from "@/components/StateMessage";
 import { useCloud } from "@/hooks/useCloud";
@@ -21,8 +23,14 @@ type Load = { phase: "loading" } | { phase: "ready"; uid: string; items: StoredD
 function dueClass(days: number) {
   if (Number.isNaN(days)) return "text-muted-foreground";
   if (days < 0) return "text-red-700 font-semibold";
-  if (days <= 7) return "text-amber-700 font-semibold";
+  if (days <= 7) return "text-amber-800 font-semibold";
   return "text-muted-foreground";
+}
+
+function dateTone(days: number, done: boolean): DateTone {
+  if (done || Number.isNaN(days)) return "muted";
+  if (days < 0) return "past";
+  return days <= 7 ? "soon" : "normal";
 }
 
 export default function Deadlines() {
@@ -55,8 +63,10 @@ export default function Deadlines() {
   }, [cloud]);
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Deadlines</h1>
+    <div className="mx-auto max-w-4xl space-y-8">
+      <PageHeader title="Deadlines">
+        The dates you saved from your letters. Add them to your calendar, and tick them off when they're done.
+      </PageHeader>
       {offlineNoData ? (
         // No Firestore offline cache: without this, an offline load would look like "No saved deadlines yet".
         <StateMessage
@@ -130,8 +140,22 @@ function DeadlineSections({ uid, items, today }: { uid: string; items: StoredDea
   // watchDeadlines orders by dueDateIso, so both sections are already date-ascending.
   const open = items.filter((d) => d.status === "open");
   const done = items.filter((d) => d.status === "done");
+  const days = open.map((d) => daysUntil(d.dueDateIso, today));
+  const stats = [
+    { label: "Open", value: open.length },
+    { label: "Due in 7 days", value: days.filter((n) => n >= 0 && n <= 7).length },
+    { label: "Overdue", value: days.filter((n) => n < 0).length },
+  ];
   return (
     <>
+      <dl className="grid grid-cols-3 divide-x rounded-xl border bg-card shadow-soft">
+        {stats.map((s) => (
+          <div key={s.label} className="flex flex-col-reverse px-4 py-4 sm:px-6">
+            <dt className="text-sm text-muted-foreground">{s.label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
       <Section title="Open" uid={uid} items={open} today={today} empty="Nothing open. Nice." />
       {done.length > 0 && <Section title="Done" uid={uid} items={done} today={today} />}
     </>
@@ -187,7 +211,7 @@ function DeadlineItem({ uid, d, today }: { uid: string; d: StoredDeadline; today
   }
 
   return (
-    <li className={`flex items-start gap-3 rounded-xl border p-3 ${isDone ? "opacity-70" : ""}`}>
+    <li className={`flex items-start gap-3 rounded-xl border bg-card p-4 shadow-soft sm:gap-4 ${isDone ? "opacity-75" : ""}`}>
       <Checkbox
         id={checkboxId}
         checked={isDone}
@@ -195,6 +219,7 @@ function DeadlineItem({ uid, d, today }: { uid: string; d: StoredDeadline; today
         className="mt-1"
         aria-label={isDone ? `Mark "${d.title}" as open` : `Mark "${d.title}" as done`}
       />
+      <DateTile dateIso={d.dueDateIso} tone={dateTone(days, isDone)} />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-semibold tabular-nums">{formatDe(d.dueDateIso)}</span>

@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { Camera, ListChecks, Lock, LockOpen, Play, ShieldCheck, Upload } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { useNano } from "@/hooks/useNano";
 import type { NanoStatus } from "@/lib/nano";
 
@@ -59,49 +58,45 @@ export default function Welcome({ onTrySample, onUseOwn, onSkip }: Props) {
   ];
 
   return (
-    <Card role="region" aria-labelledby="welcome-heading" className="border-primary/20 bg-muted/30">
-      <CardContent className="space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <h2 id="welcome-heading" className="text-lg font-semibold">
-            Welcome to LetterLens
-          </h2>
-          <button
-            type="button"
-            onClick={onSkip}
-            className="shrink-0 rounded text-sm text-muted-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            Skip
-          </button>
-        </div>
-        <ol className="grid gap-3 sm:grid-cols-3">
-          {steps.map((s, i) => (
-            <li key={s.title} className="flex gap-3 rounded-lg bg-background p-3">
-              <s.icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
-              <div className="space-y-0.5">
-                <p className="text-sm font-medium">
-                  <span className="sr-only">Step {i + 1}: </span>
-                  {s.title}
-                </p>
-                <p className="text-sm text-muted-foreground">{s.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={onTrySample}>
-            <Play aria-hidden /> Try a sample letter
-          </Button>
-          <Button variant="outline" onClick={onUseOwn}>
-            <Upload aria-hidden /> Use my own letter
-          </Button>
-          <Link
-            to="/how-it-works"
-            className="rounded text-sm underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            How LetterLens keeps your letter private
-          </Link>
-        </div>
-      </CardContent>
-    </Card>
+    <section aria-labelledby="welcome-heading" className="space-y-5 rounded-xl border border-primary/25 bg-secondary/60 p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <h2 id="welcome-heading" className="text-lg font-semibold">
+          Welcome to LetterLens
+        </h2>
+        <button
+          type="button"
+          onClick={onSkip}
+          className="shrink-0 rounded text-sm text-muted-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          Skip
+        </button>
+      </div>
+      <ol className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
+        {steps.map((s, i) => (
+          <li key={s.title} className="space-y-1">
+            <s.icon className="mb-2 size-5 text-primary" aria-hidden />
+            <p className="text-sm font-semibold">
+              <span className="sr-only">Step {i + 1}: </span>
+              {s.title}
+            </p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <Button size="lg" onClick={onTrySample}>
+          <Play aria-hidden /> Try a sample letter
+        </Button>
+        <Button size="lg" variant="outline" onClick={onUseOwn}>
+          <Upload aria-hidden /> Use my own letter
+        </Button>
+        <Link
+          to="/how-it-works"
+          className="rounded text-sm underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          How LetterLens keeps your letter private
+        </Link>
+      </div>
+    </section>
   );
 }

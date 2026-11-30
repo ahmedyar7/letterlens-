@@ -39,6 +39,11 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-brand-ink: var(--brand-ink);
+    --color-marker: var(--marker);
+    --color-marker-strong: var(--marker-strong);
+    --shadow-soft: 0 1px 2px oklch(0.26 0.065 262 / 0.05), 0 6px 20px -12px oklch(0.26 0.065 262 / 0.14);
+    --shadow-lift: 0 2px 4px oklch(0.26 0.065 262 / 0.05), 0 22px 48px -22px oklch(0.26 0.065 262 / 0.32);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -49,23 +54,23 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --background: oklch(0.985 0.003 255);
+    --foreground: oklch(0.21 0.03 262);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.21 0.03 262);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
+    --popover-foreground: oklch(0.21 0.03 262);
     --primary: oklch(0.45 0.13 260); /* LetterLens accent #26529c: calm deep blue, 7.6:1 with white text */
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.5 0 0); /* #636363: ≥ 5.5:1 on white and on --muted */
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.95 0.015 258);
+    --secondary-foreground: oklch(0.3 0.07 262);
+    --muted: oklch(0.963 0.006 258);
+    --muted-foreground: oklch(0.46 0.022 260); /* >= 5.5:1 on --background, --card and --muted */
+    --accent: oklch(0.95 0.015 258);
+    --accent-foreground: oklch(0.25 0.05 262);
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
+    --border: oklch(0.905 0.01 258);
+    --input: oklch(0.86 0.014 258);
     --ring: oklch(0.62 0.12 260);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
@@ -73,6 +78,9 @@
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
     --radius: 0.625rem;
+    --brand-ink: oklch(0.26 0.065 262); /* footer; 80 % white text is 10:1 */
+    --marker: oklch(0.93 0.135 100); /* the text-marker yellow: logo lens, highlighted sentences */
+    --marker-strong: oklch(0.82 0.16 92);
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
@@ -128,3 +136,24 @@
     @apply font-sans;
     }
 }
+
+@layer components {
+  /* A text marker drawn across a sentence: LetterLens's one visual signature (hero, letter panel). */
+  .marker {
+    border-radius: 2px;
+    background: linear-gradient(var(--marker), var(--marker)) 0 0 / 100% 100% no-repeat;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0.05em 0.15em;
+    margin: 0 -0.15em;
+  }
+}
+
+/* Hero: the marker sweeps once, then the answer arrives. Off when the user prefers reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .marker { animation: marker-sweep 700ms 500ms cubic-bezier(0.3, 0, 0.2, 1) both; }
+  .marker-late { animation-delay: 1000ms; }
+  .hero-answer { animation: hero-answer 500ms 1300ms cubic-bezier(0.2, 0, 0, 1) both; }
+}
+@keyframes marker-sweep { from { background-size: 0% 100%; } }
+@keyframes hero-answer { from { transform: translateY(12px); } }
