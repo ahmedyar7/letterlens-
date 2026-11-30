@@ -29,5 +29,8 @@ dist-ssr
 # The language data in public/tesseract/lang/ IS committed.
 public/tesseract/*.js
 
-# Claude Code (personal settings)
-.claude/settings.local.json
+# Claude Code: local config, project rules and prompt packs. Kept on each developer's machine, not published.
+.claude/
+CLAUDE.md
+docs/LetterLens-ClaudeCode-Prompts-*.md
+docs/LetterLens-Day*-Prompts.md
