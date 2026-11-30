@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { CircleHelp, ListChecks, Loader2 } from "lucide-react";
+import { CircleHelp, ListChecks, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,6 +13,7 @@ import { getNanoStatus, useNano } from "@/hooks/useNano";
 import { toUserError, type AnalysisResult } from "@/lib/analysis";
 import { CHECKLIST_BAD_JSON } from "@/lib/checklist";
 import { chipClass } from "@/lib/chip";
+import { PROMPT_API_NO_ANSWER } from "@/lib/nano";
 
 // Checklist (D3.4), the "automatic hybrid" moment: the SDK runs it on Gemini Nano when it can, otherwise in the
 // cloud. Only extracted facts are sent (buildChecklistInput), never the letter text. Runs on an explicit click.
@@ -26,6 +27,9 @@ const HELP = {
 
 function checklistError(e: unknown, onDevice: boolean): string {
   if (e instanceof Error && e.message === CHECKLIST_BAD_JSON) return "The checklist came back in a format we couldn't read. Try again.";
+  if (e instanceof Error && e.message === PROMPT_API_NO_ANSWER) {
+    return "Chrome's built-in AI isn't answering. Restart Chrome and try again. The rest of this page still works.";
+  }
   // An on-device failure never falls back to the cloud (SDK behaviour, and we don't retry there either).
   if (onDevice) return "Couldn't make the checklist on this device. Try again.";
   return toUserError(e).message;
@@ -34,7 +38,7 @@ function checklistError(e: unknown, onDevice: boolean): string {
 export default function ChecklistCard({ result }: { result: AnalysisResult }) {
   const nano = useNano();
   const cloud = useCloud();
-  const { state, make: runMake } = useChecklist(result);
+  const { state, make: runMake, cancel } = useChecklist(result);
   const [checked, setChecked] = useState<boolean[]>([]);
   // Where the run started: an on-device failure gets its own message (it never falls back to the cloud).
   const [startedOnDevice, setStartedOnDevice] = useState(false);
@@ -54,8 +58,8 @@ export default function ChecklistCard({ result }: { result: AnalysisResult }) {
   return (
     <Card>
       <CardHeader className="space-y-1">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <ListChecks className="size-4" aria-hidden />
+        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+          <ListChecks className="size-5 text-primary" aria-hidden />
           Checklist
         </CardTitle>
         <p className="text-sm text-muted-foreground">
@@ -66,7 +70,7 @@ export default function ChecklistCard({ result }: { result: AnalysisResult }) {
       <CardContent className="space-y-4">
         {state.phase !== "done" && (
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="outline" onClick={make} disabled={state.phase === "running" || nothingToUse || blocked !== null}>
+            <Button variant="secondary" onClick={make} disabled={state.phase === "running" || nothingToUse || blocked !== null}>
               {state.phase === "running" ? (
                 <>
                   <Loader2 className="animate-spin" aria-hidden /> Making the checklist…
@@ -77,6 +81,14 @@ export default function ChecklistCard({ result }: { result: AnalysisResult }) {
                 </>
               )}
             </Button>
+            {state.phase === "running" && (
+              <Button variant="outline" onClick={cancel}>
+                <X aria-hidden /> Cancel
+              </Button>
+            )}
+            {state.phase === "running" && startedOnDevice && (
+              <span className="text-xs text-muted-foreground">Can take a minute or more on laptops without a GPU.</span>
+            )}
             {blocked && <NeedsInternet status={blocked} />}
             {nothingToUse && <span className="text-xs text-muted-foreground">No dates, amounts or actions to build from.</span>}
           </div>

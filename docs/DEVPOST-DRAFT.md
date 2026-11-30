@@ -6,14 +6,15 @@
 **Built with:** firebase-ai-logic, gemini-nano, gemini, chrome-built-in-ai, firebase-app-check, firebase-auth,
 cloud-firestore, firebase-remote-config, firebase-hosting, react, typescript, vite, tailwindcss, shadcn-ui, tesseract.js
 
-> Fill in before submitting: [QUOTE 1], [QUOTE 2] (real user quotes from today's sessions, with permission),
-> hosted URL, video URL, repo URL, screenshots (list in the Day 4 Phase 5 report).
+> Before submitting: hosted URL, video URL, repo URL, screenshots (`docs/screenshots/` + result and Explain from real runs).
+> [QUOTE 1] and [QUOTE 2] only if sessions were really held, with permission; **otherwise delete those lines**.
+> Claims that must be seen working on the hosted site first: offline reading (O3, O5), Explain (T22–T25), the badge (T07–T08).
 
 ---
 
 ## Inspiration
 
-Ayesha (our persona, based on what international students told us) moved from Lahore to Munich to study. Official
+Ayesha, our illustrative persona, moved from Lahore to Munich to study. Official
 letters arrive in German: the broadcast fee office, the Ausländerbehörde, the health insurance, the landlord. One
 looked like advertising, so she ignored it, and later paid a late fee. Translating it wasn't the problem. Knowing
 **what it wanted from her, and by when**, was. And she didn't want to paste her name, address, date of birth and
@@ -66,7 +67,7 @@ the original text for highlighting), the date must appear inside its quote, and 
 quote in German or English notation. Failed fields are never hidden; they're marked **Please verify**.
 
 **Two-layer redaction, on the device.** Layer 1 is deterministic: the user's own name and address from Settings
-(stored only in this browser), every part of the name on its own, names after Frau/Herr/Herrn, IBANs, emails, phone
+(stored only in this browser), every part of the name on its own, names after Frau/Herr/Herrn, IBANs (also with OCR errors), emails, phone
 numbers, reference numbers, and dates of birth after "geb." / "geboren am" / "Geburtsdatum" (plus maiden names after
 "geb."). No other date is ever removed, so deadlines survive. Layer 2 uses the personal details Gemini Nano found,
 each checked against the OCR text first. Placeholders like `[NAME_1]` are filled back in locally; the redaction map
@@ -81,7 +82,7 @@ database data.
 **Privacy invariants as tests.** The privacy audit runs as automated tests that scan the source: `PREFER_*` only in the
 checklist model, no runtime caching, an allow-list of storage keys, Firestore writes only in one module, no
 `console.log`, no raw HTML, cloud calls only from their consent-holding hooks, and redaction maps never passed to state,
-storage or logs. 200 unit tests in total.
+storage or logs. 217 unit tests in total.
 
 ## Challenges we ran into
 
@@ -94,6 +95,10 @@ storage or logs. 200 unit tests in total.
   we restored placeholders before validating.
 - **Offline is tricky with App Check:** opened offline, its token requests hang for the whole page load, so cloud
   features ask for a reload instead of hanging.
+- **Right-to-left text reverses spaced numbers.** In Urdu and Arabic, "512 345 678" was displayed as "678 345 512", a wrong
+  payment reference. We isolate those numbers left to right.
+- **OCR breaks patterns.** Our own sample's IBAN was read as "DEOO …" and slipped past the IBAN rule, so it now accepts
+  the characters OCR confuses.
 - **Redaction edge cases:** surnames without a local model, dates of birth that look like deadlines, and making sure the
   side-by-side preview works without ever handing the redaction map to the UI.
 

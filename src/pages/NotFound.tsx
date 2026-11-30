@@ -1,12 +1,13 @@
 import { useNavigate } from "react-router-dom";
 import { Compass } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import StateMessage from "@/components/StateMessage";
 
 export default function NotFound() {
   const navigate = useNavigate();
   return (
-    <div className="max-w-2xl space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Page not found</h1>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageHeader title="Page not found" />
       <StateMessage
         variant="empty"
         icon={Compass}

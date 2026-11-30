@@ -3,6 +3,6 @@
   <rect x="2" y="6" width="22" height="16" rx="2.5" fill="#ffffff" stroke="#26529c" stroke-width="2.5"/>
   <path d="M3.5 8 13 15l9.5-7" fill="none" stroke="#26529c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- Lens -->
-  <circle cx="21.5" cy="20.5" r="6" fill="#ffffff" stroke="#26529c" stroke-width="3"/>
+  <circle cx="21.5" cy="20.5" r="6" fill="#fdea79" stroke="#26529c" stroke-width="3"/>
   <path d="m26 25 4 4" stroke="#26529c" stroke-width="3.5" stroke-linecap="round"/>
 </svg>

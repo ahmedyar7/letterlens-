@@ -1,15 +1,17 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FileQuestion, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CalendarButtons from "@/components/CalendarButtons";
 import ChecklistCard from "@/components/ChecklistCard";
 import ConsentDialog from "@/components/ConsentDialog";
 import ExplainPanel from "@/components/ExplainPanel";
+import HeroPreview from "@/components/HeroPreview";
 import ResultCard, { type FieldRef } from "@/components/ResultCard";
 import SaveDeadlineButton from "@/components/SaveDeadlineButton";
 import SourceHighlighter from "@/components/SourceHighlighter";
 import StateMessage from "@/components/StateMessage";
 import StatusPanel from "@/components/StatusPanel";
+import TrustStrip from "@/components/TrustStrip";
 import UploadPanel from "@/components/UploadPanel";
 import Welcome from "@/components/Welcome";
 import { useLetterAnalysis } from "@/hooks/useLetterAnalysis";
@@ -33,6 +35,11 @@ export default function Home() {
   const [showWelcome, setShowWelcome] = useState(() => !hasOnboarded());
   const uploadRef = useRef<HTMLElement>(null);
 
+  // The upload panel can be far down the page (phones): a new run starts at the top, where its progress is shown.
+  useEffect(() => {
+    if (!showUpload) window.scrollTo({ top: 0 });
+  }, [showUpload]);
+
   function finishWelcome() {
     setOnboarded();
     setShowWelcome(false);
@@ -42,41 +49,56 @@ export default function Home() {
     <div className="space-y-6">
       {/* Always mounted, only hidden while a letter is being read or shown: the chosen photo / pasted text / sample
           stays selected, so after an error "Change the letter" or "Try again" never needs re-uploading (D4.2). */}
-      <section
-        ref={uploadRef}
-        tabIndex={-1}
-        hidden={!showUpload}
-        aria-labelledby="upload-heading"
-        className="max-w-2xl space-y-3 outline-none"
-      >
-          <h1 id="upload-heading" className="text-2xl font-bold tracking-tight">
-            What does this letter want from me?
-          </h1>
-          {showWelcome && state.phase === "idle" && (
-            <Welcome
-              onTrySample={() => {
-                finishWelcome();
-                analyze(FIRST_SAMPLE);
-              }}
-              onUseOwn={() => {
-                finishWelcome();
-                uploadRef.current?.focus();
-              }}
-              onSkip={finishWelcome}
-            />
-          )}
-          <UploadPanel onSubmit={analyze} disabled={!showUpload || state.phase === "needs_consent"} />
-      </section>
+      <div hidden={!showUpload} className="space-y-12">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-16">
+          <div className="min-w-0 space-y-6">
+            <header className="space-y-3">
+              <h1 className="text-4xl leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl">
+                Don't just translate the letter. <span className="text-primary">Know what to do.</span>
+              </h1>
+              <p className="max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
+                LetterLens reads official German letters and shows you the deadline, the amount and the next step. Private
+                by default.
+              </p>
+            </header>
+            {showWelcome && state.phase === "idle" && (
+              <Welcome
+                onTrySample={() => {
+                  finishWelcome();
+                  analyze(FIRST_SAMPLE);
+                }}
+                onUseOwn={() => {
+                  finishWelcome();
+                  uploadRef.current?.focus();
+                }}
+                onSkip={finishWelcome}
+              />
+            )}
+            <section
+              ref={uploadRef}
+              tabIndex={-1}
+              aria-labelledby="upload-heading"
+              className="scroll-mt-24 space-y-4 rounded-xl border bg-card p-5 shadow-soft outline-none sm:p-6"
+            >
+              <h2 id="upload-heading" className="text-lg font-semibold">
+                What does this letter want from me?
+              </h2>
+              <UploadPanel onSubmit={analyze} disabled={!showUpload || state.phase === "needs_consent"} />
+            </section>
+          </div>
+          <div className="hidden lg:block lg:pt-2">
+            <div className="sticky top-24">
+              <HeroPreview />
+            </div>
+          </div>
+        </div>
+        <TrustStrip />
+      </div>
 
       {!showUpload && (
         <>
           <StatusPanel state={state} onRetry={retry} onEdit={reset} onCancel={reset} />
-          {state.phase === "done" && <ResultView key={state.runId} result={state.result} />}
-          {state.phase === "done" && (
-            <Button variant="outline" onClick={reset}>
-              <RotateCcw aria-hidden /> Read another letter
-            </Button>
-          )}
+          {state.phase === "done" && <ResultView key={state.runId} result={state.result} onReset={reset} />}
         </>
       )}
 
@@ -100,7 +122,7 @@ function firstField(result: AnalysisResult): FieldRef | null {
 }
 
 /** Keyed by runId in Home, so the selected field resets for every new letter. */
-function ResultView({ result }: { result: AnalysisResult }) {
+function ResultView({ result, onReset }: { result: AnalysisResult; onReset: () => void }) {
   const [active, setActive] = useState<FieldRef | null>(() => firstField(result));
   const letterRef = useRef<HTMLDivElement>(null);
   const [profile] = useState(() => profileFor(result.input));
@@ -126,9 +148,13 @@ function ResultView({ result }: { result: AnalysisResult }) {
   const notOfficial = x.letterType === "other" && x.deadlines.length === 0 && x.amounts.length === 0;
 
   return (
-    <div className="space-y-3">
-      {/* The visible page title sits in the hidden upload section, so the result view gets its own h1. */}
-      <h1 className="sr-only">What this letter wants from you</h1>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold tracking-tight">What this letter wants from you</h1>
+        <Button variant="outline" onClick={onReset}>
+          <RotateCcw aria-hidden /> Read another letter
+        </Button>
+      </div>
       {result.ocrConfidence !== null && result.ocrConfidence < LOW_OCR_CONFIDENCE && (
         <StateMessage
           variant="warning"
@@ -144,8 +170,8 @@ function ResultView({ result }: { result: AnalysisResult }) {
           body="We found no deadline and no amount. If it is an official letter, check it yourself or try a clearer photo."
         />
       )}
-      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-        <div className="min-w-0 space-y-4">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
+        <div className="min-w-0 space-y-6">
           <ResultCard
             result={result}
             activeField={active}
@@ -162,13 +188,13 @@ function ResultView({ result }: { result: AnalysisResult }) {
           {/* New cloud call (Route C): its own preview + approval every time; cache lives in this ResultView only. */}
           <ExplainPanel result={result} />
         </div>
-        <div ref={letterRef} className="scroll-mt-4 lg:sticky lg:top-4">
+        <div ref={letterRef} className="scroll-mt-4 lg:sticky lg:top-24">
           <SourceHighlighter text={result.text} activeSpan={activeSpan} />
         </div>
       </div>
       {/* DEV only: shown on screen (never logged to the console). */}
       {import.meta.env.DEV && (
-        <details className="rounded-xl border p-4 text-sm">
+        <details className="rounded-xl border bg-card p-4 text-sm">
           <summary className="cursor-pointer font-medium">Validated extraction (DEV)</summary>
           <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap">{JSON.stringify(result.extraction, null, 2)}</pre>
         </details>

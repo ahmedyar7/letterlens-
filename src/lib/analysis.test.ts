@@ -126,8 +126,46 @@ describe("toUserError", () => {
     expect(toUserError(e)).toEqual({ message: "The cloud model is busy. Try again in a minute.", retryable: true });
   });
 
-  it("maps App Check / 403", () => {
-    expect(toUserError({ code: "appCheck/fetch-status-error", message: "403" }).message).toBe("Security check failed. Reload the page.");
+  it("maps App Check / 403: names the debug token on the dev server, reload in production", () => {
+    const e = { code: "appCheck/fetch-status-error", message: "403" };
+    expect(toUserError(e, false).message).toMatch(/^Security check failed\. Reload the page/);
+    expect(toUserError(e, false).retryable).toBe(false);
+    expect(toUserError(e, true).message).toMatch(/debug token isn't registered/);
+    expect(toUserError(e, true).retryable).toBe(true);
+  });
+
+  // The AI SDK reports EVERY failed HTTP answer with the code "fetch-error" (Day 5: it was shown as "You're offline").
+  const aiError = (status: number) =>
+    Object.assign(new Error(`AI: Error fetching from https://example.test/m:generateContent: [${status} X] … (AI/fetch-error)`), {
+      code: "fetch-error",
+      customErrorData: { status },
+    });
+
+  it("never calls a server answer offline", () => {
+    for (const status of [400, 401, 403, 404, 429, 500, 503]) {
+      expect(toUserError(aiError(status), false).message, String(status)).not.toMatch(/offline/i);
+    }
+    expect(toUserError(aiError(401), false).message).toMatch(/^Security check failed/);
+    expect(toUserError(aiError(404)).message).toBe("This Gemini model isn't available right now. Try again later.");
+    expect(toUserError(aiError(429)).message).toBe("The cloud model is busy. Try again in a minute.");
+    expect(toUserError(aiError(503))).toEqual({ message: "Gemini is overloaded right now. Try again in a moment.", retryable: true });
+  });
+
+  it("treats App Check's own network failure as a connection problem", () => {
+    expect(toUserError({ code: "appCheck/fetch-network-error", message: "AppCheck: Fetch failed to connect to a network." }, false).message).toBe(
+      "You're offline. Cloud mode needs internet.",
+    );
+  });
+
+  it("matches status numbers in the text as whole words only", () => {
+    expect(toUserError(new Error("failed with 429"), false).message).toMatch(/busy/);
+    expect(toUserError(new Error("failed with 403"), false).message).toMatch(/^Security check failed/);
+    expect(toUserError(new Error("project 94031 and 14290"), false).message).toBe("Something went wrong.");
+  });
+
+  it("maps a timeout and a blocked answer", () => {
+    expect(toUserError(Object.assign(new Error("Timeout has expired."), { name: "AbortError" })).message).toMatch(/took too long/);
+    expect(toUserError(Object.assign(new Error("Text not available. Candidate was blocked"), { code: "response-error" })).message).toMatch(/couldn't answer/);
   });
 
   it("maps NotSupportedError", () => {

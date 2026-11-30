@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
-import { ChevronDown, Lock } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import PageHeader from "@/components/PageHeader";
+import RouteDiagram from "@/components/RouteDiagram";
 
 // "How it works" (Day 4 Part A, finding 13). Every claim here must match CLAUDE.md and the code:
 // extraction ONLY_ON_DEVICE / ONLY_IN_CLOUD (models.ts), consent + redaction (useLetterAnalysis, useExplain),
@@ -63,36 +65,39 @@ const UNDER_THE_HOOD: { title: string; text: string }[] = [
 
 export default function HowItWorks() {
   return (
-    <article className="max-w-3xl space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">How it works</h1>
-        <p className="flex items-start gap-2 text-muted-foreground">
-          <Lock className="mt-1 size-4 shrink-0" aria-hidden />
-          LetterLens reads your letter on your device whenever it can. Your letter never leaves your device without your
-          approval, and when it does, your personal details are removed first.
-        </p>
-      </header>
+    <article className="mx-auto max-w-5xl space-y-10">
+      <PageHeader title="How it works">
+        LetterLens reads your letter on your device whenever it can. Your letter never leaves your device without your
+        approval, and when it does, your personal details are removed first.
+      </PageHeader>
 
-      <section aria-labelledby="steps-heading" className="space-y-3">
-        <h2 id="steps-heading" className="text-lg font-semibold">
+      <section aria-labelledby="diagram-heading" className="space-y-4">
+        <h2 id="diagram-heading" className="text-xl font-semibold">
+          One letter, two places, one gate
+        </h2>
+        <RouteDiagram />
+      </section>
+
+      <section aria-labelledby="steps-heading" className="space-y-4">
+        <h2 id="steps-heading" className="text-xl font-semibold">
           What happens to your letter
         </h2>
         {/* Table on wide screens; stacked cards below sm so it stays readable at 375 px. */}
-        <div className="hidden overflow-hidden rounded-xl border sm:block">
+        <div className="hidden overflow-hidden rounded-xl border bg-card shadow-soft sm:block">
           <table className="w-full text-left text-sm">
             <thead className="bg-muted">
               <tr>
-                <th scope="col" className="p-3 font-semibold">What happens</th>
-                <th scope="col" className="p-3 font-semibold">Where</th>
-                <th scope="col" className="p-3 font-semibold">What's sent</th>
+                <th scope="col" className="px-4 py-3 font-semibold">What happens</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Where</th>
+                <th scope="col" className="px-4 py-3 font-semibold">What's sent</th>
               </tr>
             </thead>
             <tbody>
               {ROWS.map((r) => (
                 <tr key={r.what} className="border-t align-top">
-                  <th scope="row" className="p-3 font-medium">{r.what}</th>
-                  <td className="p-3">{r.where}</td>
-                  <td className="p-3">{r.sent}</td>
+                  <th scope="row" className="w-1/4 p-4 font-semibold">{r.what}</th>
+                  <td className="p-4">{r.where}</td>
+                  <td className="p-4">{r.sent}</td>
                 </tr>
               ))}
             </tbody>
@@ -100,7 +105,7 @@ export default function HowItWorks() {
         </div>
         <ul className="space-y-2 sm:hidden">
           {ROWS.map((r) => (
-            <li key={r.what} className="space-y-1 rounded-xl border p-3 text-sm">
+            <li key={r.what} className="space-y-1 rounded-xl border bg-card p-4 text-sm">
               <p className="font-medium">{r.what}</p>
               <p>
                 <span className="text-muted-foreground">Where: </span>
@@ -125,9 +130,9 @@ export default function HowItWorks() {
             Under the hood (for developers and judges)
           </Button>
         </CollapsibleTrigger>
-        <CollapsibleContent className="space-y-4 pt-4">
+        <CollapsibleContent className="grid gap-x-10 gap-y-6 pt-6 md:grid-cols-2">
           {UNDER_THE_HOOD.map((s) => (
-            <section key={s.title} className="space-y-1">
+            <section key={s.title} className="space-y-1.5">
               <h3 className="font-semibold">{s.title}</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">{s.text}</p>
             </section>

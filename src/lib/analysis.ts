@@ -149,13 +149,25 @@ export function analysisReducer(state: AnalysisState, action: AnalysisAction): A
 /** Thrown by extract.ts when the model's answer isn't valid JSON. Carries no model output. */
 export const EXTRACT_BAD_JSON = "EXTRACT_BAD_JSON";
 
-/** Friendly message from error codes / names / messages only. Never returns the error's own text (it may quote model output). */
-export function toUserError(err: unknown): { message: string; retryable: boolean } {
+/** The HTTP status of a failed request: customErrorData.status (Firebase), or the "[404 ...]" the AI SDK puts in the message. */
+function httpStatus(e: Record<string, unknown>): number | undefined {
+  const status = (e.customErrorData as Record<string, unknown> | undefined)?.status;
+  if (typeof status === "number") return status;
+  const m = typeof e.message === "string" ? /\[(\d{3})\b/.exec(e.message) : null;
+  return m ? Number(m[1]) : undefined;
+}
+
+/**
+ * Friendly message from error codes / names / messages only. Never returns the error's own text (it may quote model output).
+ * `dev`: on the dev server App Check uses a debug token per browser profile. It is new after "Clear site data", and every
+ * cloud call fails until it is registered, so the message says what to do instead of only "Reload".
+ */
+export function toUserError(err: unknown, dev: boolean = import.meta.env.DEV): { message: string; retryable: boolean } {
   const e = (typeof err === "object" && err !== null ? err : {}) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
-  const customStatus = (e.customErrorData as Record<string, unknown> | undefined)?.status;
+  const http = httpStatus(e);
   const name = str(e.name);
-  const haystack = [name, str(e.code), str(e.status), str(customStatus), err instanceof Error ? err.message : str(err)]
+  const haystack = [name, str(e.code), str(e.status), str(http), err instanceof Error ? err.message : str(err)]
     .join(" ")
     .toLowerCase();
   const offline = typeof navigator !== "undefined" && navigator.onLine === false;
@@ -163,13 +175,37 @@ export function toUserError(err: unknown): { message: string; retryable: boolean
   if (haystack.includes(EXTRACT_BAD_JSON.toLowerCase())) {
     return { message: "The answer came back in a format we couldn't read. Try again.", retryable: true };
   }
-  if (/\b429\b|quota|resource[_-]exhausted|rate.?limit/.test(haystack)) {
+  // Before App Check: its own network failures ("appCheck/fetch-network-error") are a connection problem.
+  if (offline || /fetch-network-error/.test(haystack)) {
+    return { message: "You're offline. Cloud mode needs internet.", retryable: true };
+  }
+  if (http === 429 || /\b429\b|quota|resource[_-]exhausted|rate.?limit/.test(haystack)) {
     return { message: "The cloud model is busy. Try again in a minute.", retryable: true };
   }
-  if (/app.?check|\b403\b|permission[_-]denied/.test(haystack)) {
-    return { message: "Security check failed. Reload the page.", retryable: false };
+  if (http === 401 || http === 403 || /app.?check|\b403\b|permission[_-]denied|unauthenticated/.test(haystack)) {
+    return dev
+      ? {
+          message:
+            "Security check failed: this browser's App Check debug token isn't registered. Register it in Firebase console → App Check → Apps → Manage debug tokens, then try again.",
+          retryable: true, // the debug token is exchanged again on the next call, so no reload is needed
+        }
+      : {
+          message: "Security check failed. Reload the page, and turn off ad or script blockers for this site.",
+          retryable: false,
+        };
   }
-  if (offline || /offline|network|failed to fetch|fetch-error/.test(haystack)) {
+  // A real HTTP answer from the server is never "offline", although the AI SDK's code for it is "fetch-error".
+  if (http === 404) return { message: "This Gemini model isn't available right now. Try again later.", retryable: true };
+  if (http !== undefined && http >= 500) {
+    return { message: "Gemini is overloaded right now. Try again in a moment.", retryable: true };
+  }
+  if (name === "AbortError" || /timeout|timed out/.test(haystack)) {
+    return { message: "Gemini took too long to answer. Try again.", retryable: true };
+  }
+  if (/response-error/.test(haystack)) {
+    return { message: "Gemini couldn't answer for this letter. Try again.", retryable: true };
+  }
+  if (http === undefined && /offline|network|failed to fetch/.test(haystack)) {
     return { message: "You're offline. Cloud mode needs internet.", retryable: true };
   }
   if (name === "NotSupportedError" || /notsupported/.test(haystack)) {

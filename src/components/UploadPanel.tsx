@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Camera, FileImage, FolderOpen, Lock, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { MIN_TEXT_CHARS, visibleChars, type AnalysisInput } from "@/lib/analysis";
@@ -47,9 +46,9 @@ interface Props {
 
 export default function UploadPanel({ onSubmit, disabled }: Props) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <Tabs defaultValue="photo" className="w-full">
-        <TabsList className="w-full sm:w-auto">
+        <TabsList className="w-full">
           <TabsTrigger value="photo">Photo</TabsTrigger>
           <TabsTrigger value="text">Paste text</TabsTrigger>
           <TabsTrigger value="sample">Try a sample</TabsTrigger>
@@ -64,8 +63,8 @@ export default function UploadPanel({ onSubmit, disabled }: Props) {
           <SampleTab onSubmit={onSubmit} disabled={disabled} />
         </TabsContent>
       </Tabs>
-      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        <Lock className="size-3.5 shrink-0" aria-hidden />
+      <p className="flex items-center gap-2 border-t pt-4 text-sm text-muted-foreground">
+        <Lock className="size-4 shrink-0" aria-hidden />
         Your letter is read on this device. Nothing is sent unless you approve it.
       </p>
     </div>
@@ -185,15 +184,15 @@ function PhotoTab({ onSubmit, disabled }: Props) {
           setDragging(false);
           choose(e.dataTransfer.files[0]);
         }}
-        className={`flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 ${
-          dragging ? "border-primary bg-muted" : "border-border hover:bg-muted/50"
+        className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 ${
+          dragging ? "border-primary bg-secondary" : "border-input bg-muted/40 hover:border-primary/60 hover:bg-secondary/60"
         }`}
       >
         {preview ? (
           <img src={preview} alt="Selected letter" className="max-h-56 rounded-md border object-contain" />
         ) : (
           <>
-            <Upload className="size-6 text-muted-foreground" aria-hidden />
+            <Upload className="size-7 text-primary" aria-hidden />
             <span className="font-medium">Drop a photo here, or click to choose</span>
             <span className="text-sm text-muted-foreground">JPEG or PNG, up to 15 MB. You can also paste with Ctrl+V.</span>
           </>
@@ -209,7 +208,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
           {problem}
         </p>
       )}
-      <Button onClick={submit} disabled={!file || disabled || preparing}>
+      <Button size="lg" onClick={submit} disabled={!file || disabled || preparing}>
         {preparing ? "Preparing…" : "Read letter"}
       </Button>
     </div>
@@ -234,7 +233,7 @@ function TextTab({ onSubmit, disabled }: Props) {
       <p id={`${id}-count`} className="text-sm text-muted-foreground">
         {text.length} characters{!enough && ` · at least ${MIN_TEXT_CHARS} needed`}
       </p>
-      <Button onClick={() => onSubmit({ kind: "text", text })} disabled={!enough || disabled}>
+      <Button size="lg" onClick={() => onSubmit({ kind: "text", text })} disabled={!enough || disabled}>
         Read letter
       </Button>
     </div>
@@ -245,7 +244,7 @@ function SampleTab({ onSubmit, disabled }: Props) {
   const [samples, setSamples] = useState<SampleOracle[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [file, setFile] = useState<string>("");
-  const labelId = useId();
+  const groupName = useId();
 
   useEffect(() => {
     let alive = true;
@@ -266,34 +265,45 @@ function SampleTab({ onSubmit, disabled }: Props) {
   if (loadError) return <p className="text-sm text-destructive">Couldn't load the sample letters.</p>;
 
   return (
-    <div className="space-y-3">
-      <Label id={labelId}>Sample letter (fictional)</Label>
-      <Select value={file} onValueChange={setFile}>
-        <SelectTrigger aria-labelledby={labelId} className="w-full sm:w-96">
-          <SelectValue placeholder="Choose a sample letter" />
-        </SelectTrigger>
-        <SelectContent>
+    <div className="space-y-4">
+      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_9.5rem] sm:items-start">
+        <fieldset className="min-w-0 space-y-2">
+          <legend className="mb-2 text-sm font-medium">Sample letter (fictional)</legend>
           {samples.map((s) => (
-            <SelectItem key={s.file} value={s.file}>
-              {s.label}
-            </SelectItem>
+            <label
+              key={s.file}
+              className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50 ${
+                s.file === file ? "border-primary bg-secondary/70" : "hover:bg-muted/60"
+              }`}
+            >
+              <input
+                type="radio"
+                name={groupName}
+                value={s.file}
+                checked={s.file === file}
+                onChange={() => setFile(s.file)}
+                className="mt-1 size-4 shrink-0 accent-primary outline-none"
+              />
+              <span className="min-w-0">
+                <span className="block font-medium">{s.label}</span>
+                {s.description && <span className="block text-sm text-muted-foreground">{s.description}</span>}
+              </span>
+            </label>
           ))}
-        </SelectContent>
-      </Select>
-      {selected?.description && <p className="text-sm text-muted-foreground">{selected.description}</p>}
-      {selected && (
-        <div className="relative w-fit">
-          <img
-            src={`/samples/${selected.file}`}
-            alt={`Sample letter: ${selected.label}`}
-            className="max-h-64 rounded-md border object-contain"
-          />
-          <span className="absolute top-2 left-2 rounded bg-red-600 px-2 py-0.5 text-xs font-bold tracking-wide text-white">
-            SAMPLE
-          </span>
-        </div>
-      )}
+        </fieldset>
+        {selected && (
+          <div className="relative w-fit sm:mt-7">
+            <img
+              src={`/samples/${selected.file}`}
+              alt={`Sample letter: ${selected.label}`}
+              className="max-h-56 rounded-md border object-contain shadow-soft"
+            />
+            <span className="absolute top-2 left-2 rounded bg-red-700 px-1.5 py-0.5 text-[11px] font-bold text-white">SAMPLE</span>
+          </div>
+        )}
+      </div>
       <Button
+        size="lg"
         disabled={!selected || disabled}
         onClick={() => selected && onSubmit({ kind: "sample", sampleId: selected.file, imageUrl: `/samples/${selected.file}` })}
       >

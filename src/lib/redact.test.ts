@@ -9,6 +9,27 @@ describe("redact — layer 1 patterns", () => {
     expect(restore(redacted, map)).toBe("IBAN DE00 1234 5678 9012 3456 78 bitte");
   });
 
+  // Day 5: OCR read sample 01's "DE00" as "DEOO". The IBAN rule missed it; with one more misread character a whole
+  // group of the account number would have been sent.
+  it("replaces an IBAN with OCR-confused characters", () => {
+    for (const iban of [
+      "DEOO 1234 5678 9012 3456 78",
+      "DE89 37O4 0044 0532 0130 00",
+      "DE8S 3704 OO44 0532 O130 00",
+      "DEl2 l234 5678 90l2 3456 78",
+      "DEOO123456789012345678",
+    ]) {
+      const { redacted, map } = redact(`IBAN: ${iban}\nVerwendungszweck`);
+      expect(redacted, iban).toBe("IBAN: [IBAN_1]\nVerwendungszweck");
+      expect(restore(redacted, map)).toContain(iban);
+    }
+  });
+
+  it("doesn't take capital words, dates or amounts for an IBAN", () => {
+    const text = "WICHTIG: BIS ZUM 15.12.2026 SIND 55,08 EURO ZU ZAHLEN. DIE ZOLL BOSS LOS";
+    expect(redact(text).redacted).toBe(text);
+  });
+
   it("replaces a spaced reference number", () => {
     expect(redact("Beitragsnummer 512 345 678").redacted).toBe("Beitragsnummer [ID_1]");
   });

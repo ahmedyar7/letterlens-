@@ -25,8 +25,9 @@ export default function CalendarButtons({ deadline, extraction, profile }: Props
   });
 
   return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap gap-2">
+    // "contents": the buttons line up with Save deadline in the parent row; the note gets its own line below.
+    <div className="contents">
+      <div className="contents">
         <Button size="sm" variant="outline" disabled={disabled} onClick={() => downloadIcs(event(), extraction.letterType)}>
           <Download aria-hidden /> Download .ics
         </Button>
@@ -40,7 +41,7 @@ export default function CalendarButtons({ deadline, extraction, profile }: Props
         </Button>
       </div>
       {online ? (
-        <p className="text-xs text-muted-foreground">Google Calendar link: sends only the title and date to Google.</p>
+        <p className="basis-full text-xs text-muted-foreground">Google Calendar link: sends only the title and date to Google.</p>
       ) : (
         <NeedsInternet text="Google Calendar needs internet. The .ics download works offline." />
       )}

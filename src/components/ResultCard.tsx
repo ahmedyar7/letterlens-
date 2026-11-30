@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowDown, ArrowUp, Check, Info, Minus } from "lucide-re
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import DateTile, { type DateTone } from "@/components/DateTile";
 import RouteBadge from "@/components/RouteBadge";
 import type { AnalysisResult } from "@/lib/analysis";
 import { formatDe, formatLong, relativeLabel } from "@/lib/dates";
@@ -62,10 +63,16 @@ function Reasons({ check }: { check: FieldCheck }) {
   return <p className="text-xs text-amber-800">{check.reasons.map((r) => REASON_TEXT[r]).join(" ")}</p>;
 }
 
+function dateTone(days: number | null): DateTone {
+  if (days === null) return "muted";
+  if (days < 0) return "past";
+  return days <= 7 ? "soon" : "normal";
+}
+
 function dueClass(days: number | null) {
   if (days === null) return "text-muted-foreground";
   if (days < 0) return "text-red-700 font-semibold";
-  if (days <= 7) return "text-amber-700 font-semibold";
+  if (days <= 7) return "text-amber-800 font-semibold";
   return "text-muted-foreground";
 }
 
@@ -85,14 +92,14 @@ function FieldRow({
   footer?: ReactNode;
 }) {
   return (
-    <li className={`rounded-lg border p-3 transition-colors ${active ? "border-yellow-400 bg-yellow-50" : ""}`}>
-      <div className="flex items-start justify-between gap-3">
+    <li className={`rounded-lg border p-4 transition-colors ${active ? "border-marker-strong bg-marker/25" : "hover:border-input"}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <button
           type="button"
           aria-pressed={active}
           aria-label={label}
           onClick={onSelect}
-          className="min-w-0 flex-1 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="min-w-48 flex-1 cursor-pointer rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {children}
         </button>
@@ -124,18 +131,22 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
           <RouteBadge source={result.source} mismatch={result.sourceMismatch} />
           <span className="text-xs text-muted-foreground">read in {(totalMs / 1000).toFixed(1)} s</span>
         </div>
-        {x.senderName && (
-          <p className="text-sm text-muted-foreground">
-            From <span className="font-medium text-foreground">{x.senderName}</span>
-          </p>
-        )}
       </CardHeader>
 
-      <CardContent className="space-y-5">
-        {x.summaryEn && <p className="text-base leading-relaxed">{x.summaryEn}</p>}
+      <CardContent className="space-y-6">
+        {(x.senderName || x.summaryEn) && (
+          <div className="space-y-1.5">
+            {x.senderName && (
+              <p className="text-sm text-muted-foreground">
+                From <span className="font-medium text-foreground">{x.senderName}</span>
+              </p>
+            )}
+            {x.summaryEn && <p className="text-lg leading-relaxed text-pretty">{x.summaryEn}</p>}
+          </div>
+        )}
 
         <section aria-labelledby="deadlines-heading" className="space-y-2">
-          <h2 id="deadlines-heading" className="text-sm font-semibold">
+          <h2 id="deadlines-heading" className="text-base font-semibold">
             Deadlines
           </h2>
           {x.noDeadlineFound ? (
@@ -153,18 +164,23 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
                   label={`Deadline ${formatDe(d.dateIso)}: ${d.what}. Show in letter`}
                   tag={<CheckTag check={d.check} />}
                   footer={
-                    <div className="mt-2 space-y-2">
+                    <div className="mt-3 space-y-3 border-t pt-3">
                       <Reasons check={d.check} />
                       {deadlineActions?.(d)}
                     </div>
                   }
                 >
-                  <p className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-lg font-semibold tabular-nums">{formatDe(d.dateIso)}</span>
-                    <span className="text-sm text-muted-foreground">{formatLong(d.dateIso)}</span>
-                    {d.daysLeft !== null && <span className={`text-sm ${dueClass(d.daysLeft)}`}>{relativeLabel(d.daysLeft)}</span>}
-                  </p>
-                  {d.what && <p className="text-sm">{d.what}</p>}
+                  <span className="flex items-start gap-3">
+                    <DateTile dateIso={d.dateIso} tone={dateTone(d.daysLeft)} />
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-xl font-semibold tabular-nums">{formatDe(d.dateIso)}</span>
+                        {d.daysLeft !== null && <span className={`text-sm ${dueClass(d.daysLeft)}`}>{relativeLabel(d.daysLeft)}</span>}
+                      </span>
+                      <span className="block text-sm text-muted-foreground">{formatLong(d.dateIso)}</span>
+                      {d.what && <span className="mt-1 block text-sm">{d.what}</span>}
+                    </span>
+                  </span>
                 </FieldRow>
               ))}
             </ul>
@@ -173,7 +189,7 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
 
         {x.amounts.length > 0 && (
           <section aria-labelledby="amounts-heading" className="space-y-2">
-            <h2 id="amounts-heading" className="text-sm font-semibold">
+            <h2 id="amounts-heading" className="text-base font-semibold">
               Amounts
             </h2>
             <ul className="space-y-2">
@@ -184,9 +200,9 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
                   onSelect={() => onSelectField({ kind: "amount", index: i })}
                   label={`Amount ${formatAmount(a.value, a.currency)}. Show in letter`}
                   tag={<CheckTag check={a.check} />}
-                  footer={<div className="mt-2"><Reasons check={a.check} /></div>}
+                  footer={a.check.ok ? undefined : <div className="mt-2"><Reasons check={a.check} /></div>}
                 >
-                  <span className="text-lg font-semibold tabular-nums">{formatAmount(a.value, a.currency)}</span>
+                  <span className="text-xl font-semibold tabular-nums">{formatAmount(a.value, a.currency)}</span>
                 </FieldRow>
               ))}
             </ul>
@@ -195,12 +211,20 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
 
         {x.actions.length > 0 && (
           <section aria-labelledby="actions-heading" className="space-y-2">
-            <h2 id="actions-heading" className="text-sm font-semibold">
+            <h2 id="actions-heading" className="text-base font-semibold">
               What to do
             </h2>
-            <ol className="list-decimal space-y-1 pl-5 text-sm">
+            <ol className="space-y-2.5">
               {x.actions.map((a, i) => (
-                <li key={i}>{a}</li>
+                <li key={i} className="flex items-start gap-3 text-base">
+                  <span
+                    aria-hidden
+                    className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground tabular-nums"
+                  >
+                    {i + 1}
+                  </span>
+                  {a}
+                </li>
               ))}
             </ol>
           </section>

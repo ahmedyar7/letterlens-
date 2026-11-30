@@ -1,55 +1,174 @@
 # LetterLens
 
-Turns confusing official German letters into one clear next step — privately.
-Built with Firebase AI Logic hybrid inference (Gemini Nano in Chrome on-device, Gemini in the cloud).
+**Don't just translate the letter. Know what to do.**
 
-> Work in progress for #BuildHybridAI. Day 1: Dev Lab test harness at `/`.
+LetterLens turns an official German letter into a deadline, an amount and a next step. Gemini Nano in Chrome reads the
+letter on your device. The cloud is used only after your personal details are removed and you approve what is sent.
 
-## Run locally
-1. `npm install`
-2. Copy `.env.example` to `.env.local` and fill in your Firebase web config + reCAPTCHA Enterprise site key.
-3. `npm run dev` → open http://localhost:5173 in Chrome 149+.
-4. Copy the App Check debug token printed in the DevTools console and register it in
-   Firebase console → Security → App Check → Apps → Manage debug tokens.
+Built for #BuildHybridAI with **Firebase AI Logic hybrid inference** · Category: Best Web/Chrome App
 
-### Enable Gemini Nano (on-device)
-- Chrome 149+ on desktop, `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` → Enabled, restart.
-- Needs ≥ 22 GB free disk and either a GPU with > 4 GB VRAM or ≥ 16 GB RAM + 4 CPU cores.
+**Live demo:** https://letterlens-1d31c.web.app · **Video:** _link added at submission_
 
-### Testing on one machine
-Chrome flags and the downloaded Gemini Nano model are shared by every Chrome profile, so a Nano machine can't
-show the "no Nano" path on its own. Use the URL switch instead:
-- `?nano=off` (e.g. `http://localhost:5173/?nano=off`) makes LetterLens behave as if Gemini Nano were unavailable
-  for this tab: the consent dialog, redaction and the cloud route (Route B) run. A banner shows that test mode is on.
-- `?nano=on` turns the switch off again.
+![LetterLens home page with a fictional sample letter and the deadline found in it](docs/screenshots/01-home.png)
 
-The switch can only force the more cautious path. Consent and redaction always still apply.
+## The problem
 
-### Offline mode
-After one visit with internet, LetterLens reads letters with Wi-Fi off: a service worker caches the app, the
-sample letters and the OCR engine (Tesseract worker, core and German language data, all self-hosted under
-`/tesseract`), and Gemini Nano runs on the device. Cloud features (consent → cloud, Explain more, saving
-deadlines, Google Calendar) show "Needs internet" instead. The service worker caches only LetterLens's own files,
-never AI responses, Firestore or sign-in traffic.
+Ayesha (an illustrative persona) moves from Lahore to Munich to study. Official letters arrive in German. One looks like
+advertising, so she ignores it and later pays a late fee. Translating it isn't enough: she needs to know **what it wants
+from her, and by when**, without pasting her name, address and bank details into a chatbot.
 
-If the page itself was opened offline, App Check can't start (its reCAPTCHA script needs the network), so after
-reconnecting LetterLens asks you to reload before using cloud features. Reading letters keeps working.
+LetterLens is for **international students in Germany**.
 
-**Test it** (Chrome on the Gemini Nano machine, private mode on):
-1. The service worker only exists in production builds: `npm run build && npm run preview` → http://localhost:4173,
-   or the hosted URL. `npm run preview` has no App Check debug token, so test only the on-device route there.
-2. Load the page once online and read one sample letter.
-3. DevTools → Application → Service workers: "activated and is running". Cache Storage → `workbox-precache-…`
-   contains `/tesseract/…` files. DevTools → Network: no request to `cdn.jsdelivr.net`.
-4. DevTools → Network → **Offline** (and untick "Bypass for network" under Application → Service workers) → reload
-   → read a sample → the **On-device** badge and the deadline appear. An offline banner is shown.
-5. Explain more, Save deadline and Google Calendar show "Needs internet"; Download .ics still works.
-6. Repeat 4–5 with the real Wi-Fi off.
-7. Back online without reloading: on a page that was loaded online, Explain more works right away. On a page that
-   was opened offline, the banner asks for a reload first.
+## What it does
 
-The OCR files are Apache-2.0 (tesseract.js, tesseract.js-core; German model from tessdata via
-`@tesseract.js-data/deu`). `scripts/copy-tesseract.mjs` copies the worker and core from `node_modules` before
-`npm run dev` / `npm run build`; only `public/tesseract/lang/deu.traineddata.gz` is committed.
+- **Reads a letter** from a photo, pasted text or a fictional sample. Text recognition runs in the browser.
+- **Finds the deadline, amount and next steps**, and highlights the exact sentence each one comes from.
+- **Checks every answer** against the letter text: _Found in letter_, or _Please verify_ with the reason.
+- **Asks before using the cloud**, and shows your letter next to exactly what would be sent.
+- **Explain more:** a plain explanation in Urdu, Arabic, Turkish or English, plus a polite German reply draft.
+- **Checklist, calendar and saved deadlines.** Only the deadline's facts are stored, never the letter.
+- **Offline reading** after the first visit, on a device with Gemini Nano.
+
+![Approval preview: the letter on this device next to the redacted text that would be sent](docs/screenshots/02-approval-preview.png)
+
+## How it uses Firebase AI Logic hybrid inference
+
+The inference mode is chosen **per task, by how sensitive its input is** ([`src/lib/models.ts`](src/lib/models.ts)):
+
+| Task | Inference mode | What the model sees |
+|---|---|---|
+| Understand the letter, device has Gemini Nano | `ONLY_ON_DEVICE` | The letter text, on the device |
+| Understand the letter, no Gemini Nano | `ONLY_IN_CLOUD` (`gemini-3.5-flash-lite`) | The redacted letter, after approval |
+| Explain more + German reply | `ONLY_IN_CLOUD` (`gemini-3.7-flash`) | The redacted letter, after preview and approval, every time |
+| Checklist | `PREFER_ON_DEVICE` (automatic hybrid) | Letter type, dates, amounts and actions, redacted. Never the letter |
+
+```mermaid
+flowchart LR
+  subgraph device["Your device"]
+    A["Photo or text"] --> B["OCR<br/>Tesseract, self-hosted"]
+    B --> C{"Gemini Nano<br/>ready?"}
+    C -- yes --> D["Extract<br/>ONLY_ON_DEVICE"]
+    D --> V["Validate every field<br/>against the letter text"]
+    V --> R["Result + source highlight"]
+    C -- no --> G
+    R -- "Explain more" --> G
+    G["Redact, preview,<br/>ask for approval"]
+    P["Put details back<br/>map in memory only"]
+  end
+  subgraph cloud["Gemini in the cloud"]
+    X["Extract<br/>ONLY_IN_CLOUD"]
+    E["Explain + reply<br/>ONLY_IN_CLOUD"]
+  end
+  G -- "approved, redacted" --> X --> P
+  G -- "approved, redacted" --> E --> P
+  P --> V
+  P --> S["Explanation + reply"]
+  R -- "redacted facts only" --> K["Checklist<br/>PREFER_ON_DEVICE"]
+  R -- "deadline facts only" --> F[("Firestore")]
+```
+
+**Why reading the letter never uses `PREFER_ON_DEVICE`.** On a device without the model it would silently send the
+unredacted letter to the cloud. We also found that `ONLY_ON_DEVICE` alone doesn't prevent that: when Chrome's Prompt API
+is missing, the SDK has no on-device adapter and calls the cloud. So the app checks that Nano is ready before every
+on-device call ([`src/lib/nano.ts`](src/lib/nano.ts)), and any on-device error asks the user instead of falling back.
+The On-device / Cloud badge shows the SDK's `inferenceSource`, so it reports where the answer was really made.
+
+### Firebase products
+
+| Product | Used for |
+|---|---|
+| AI Logic | All model calls, on-device and cloud |
+| App Check (reCAPTCHA Enterprise) | Required for every cloud AI call |
+| Authentication | Anonymous sign-in, so a judge needs no account |
+| Cloud Firestore | Deadline facts only, enforced by rules (`keys().hasOnly([...])`) |
+| Remote Config | Model names and prompt text (validated). It can't change where data goes |
+| Hosting | The web app |
+
+## Privacy
+
+| | |
+|---|---|
+| **Stays on the device** | The photo, the letter text, the redaction map (memory only), your name and address from Settings |
+| **Sent only after approval** | The letter with personal details removed |
+| **Sent without the letter** | Checklist facts (redacted), when Nano isn't available |
+| **Stored in Firestore** | Title, letter type, sender, date, amount, status and route of a saved deadline |
+
+Redaction has two layers. Layer 1 is deterministic: your Settings details, names after Frau/Herr, IBANs (also with OCR
+errors), reference numbers, emails, phone numbers, and dates of birth after "geb.". Layer 2 adds the details Gemini Nano
+found, checked against the letter. No pattern is perfect, which is why you see the exact text before you approve it.
+
+The rules are enforced by tests as well: [`src/privacy.invariants.test.ts`](src/privacy.invariants.test.ts) scans the
+source and fails if, for example, a `PREFER_*` mode appears outside the checklist. Signing in, App Check and Remote
+Config always talk to Google; they never include your letter.
+
+## Try it as a judge
+
+1. Open the [live demo](https://letterlens-1d31c.web.app) in Chrome on desktop and click **Try a sample letter**.
+2. Without Gemini Nano you get the approval dialog: open **See exactly what will be sent**, then approve.
+3. Click a deadline to see its sentence in the letter. Then try **Explain more**.
+4. With Gemini Nano (below), the same sample is read on the device. Open DevTools → Network, filter `generateContent`:
+   no AI request appears while the letter is read.
 
 All letters in `public/samples/` are fictional SAMPLE letters.
+
+### Enable Gemini Nano
+
+- Chrome 149+ on desktop; `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` → Enabled → restart.
+- At least 22 GB free disk, and a GPU with more than 4 GB VRAM, or 16 GB RAM with 4+ CPU cores.
+- In LetterLens, click **Enable private mode** and wait for **Private mode on**.
+- Without a GPU a letter can take a minute or more.
+
+`?nano=off` makes the tab read letters as if Nano were unavailable (a banner says so); `?nano=on` ends it. The switch can
+only force the more cautious path: consent and redaction always apply. It doesn't affect the checklist, where the SDK
+asks Chrome itself.
+
+## Run locally
+
+Node.js 22+.
+
+1. `npm ci`
+2. Copy `.env.example` to `.env.local` and fill in your Firebase web config and reCAPTCHA Enterprise site key.
+3. `npm run dev` → http://localhost:5173 in Chrome.
+4. **App Check debug token.** Open the DevTools console and copy the token that App Check prints. Register it in Firebase
+   console → Security → App Check → Apps → Manage debug tokens. Never commit or share it.
+
+| Command | |
+|---|---|
+| `npm test` | Unit tests, including the privacy invariants |
+| `npm run build` | Type check and production build |
+| `npx oxlint` | Lint |
+| `npm run preview` | Production build on http://localhost:4173 (service worker; on-device route only) |
+
+### "Security check failed"
+
+Every cloud feature needs a valid App Check token, so one cause breaks all of them.
+
+- **On localhost:** this browser profile's debug token isn't registered. Each profile has its own, and **Clear site data
+  creates a new one**. Register it (step 4) and try again.
+- **On the hosted site:** add the site's domains to the reCAPTCHA Enterprise key (Google Cloud console → Security →
+  reCAPTCHA) and check the provider in Firebase console → App Check → Apps. An ad blocker can also stop reCAPTCHA.
+
+### Offline mode
+
+A service worker (production builds only) caches the app, the samples and the OCR engine, never AI answers or database
+data. Load the page once online, then turn Wi-Fi off: reading still works with Gemini Nano, and cloud features say
+"Needs internet". A page that was **opened** offline needs a reload before cloud features work, because App Check can't
+start without the network.
+
+## Known limitations
+
+- Gemini Nano is slow without a GPU, and it needs Chrome on desktop.
+- Heavy OCR damage can stop a quote from matching; the field then shows _Please verify_.
+- Names that don't follow Frau/Herr/Herrn are only caught by Gemini Nano or your Settings. A reference number with a
+  misread digit can slip past the patterns. Check the preview before approving.
+- Explain more needs the cloud: Urdu and Arabic output isn't supported on-device.
+- LetterLens explains letters. It doesn't give legal advice.
+
+## What's next
+
+More letter types, explanation languages, Android with Gemini Nano, and reminders before a deadline.
+
+## License
+
+[Apache-2.0](LICENSE). Tesseract.js, its core and the German language data are Apache-2.0 and self-hosted under
+`public/tesseract`.
