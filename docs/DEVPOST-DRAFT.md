@@ -52,7 +52,7 @@ Everything runs client-side through Firebase. No backend server, no Cloud Functi
 |---|---|---|
 | Understanding the letter (on device) | `ONLY_ON_DEVICE` (Gemini Nano) | The OCR text, on the device |
 | Understanding the letter (no Nano) | `ONLY_IN_CLOUD` (`gemini-3.5-flash-lite`) | The redacted letter, after the user approves |
-| Explain more + German reply | `ONLY_IN_CLOUD` (`gemini-3.7-flash`) | The redacted letter, after the user sees it and approves, every time |
+| Explain more + German reply | `ONLY_IN_CLOUD` (`gemini-3.5-flash-lite`) | The redacted letter, after the user sees it and approves, every time |
 | Checklist | `PREFER_ON_DEVICE` (automatic hybrid) | Only letter type, dates, amounts and actions, redacted; never letter text |
 
 We deliberately **don't** use `PREFER_ON_DEVICE` for reading the letter: on a device without the model it would

@@ -25,7 +25,8 @@ export const CONFIG_KEYS = [
 ] as const;
 export type ConfigKey = (typeof CONFIG_KEYS)[number];
 
-export const DEFAULT_EXPLAIN_MODEL = "gemini-3.7-flash";
+// gemini-3.5-flash-lite (same as extraction): gemini-3.7-flash returned persistent 500s for this project (1 Dec).
+export const DEFAULT_EXPLAIN_MODEL = "gemini-3.5-flash-lite";
 export const DEFAULT_EXTRACT_CLOUD_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_LANGUAGES: ExplainLang[] = EXPLAIN_LANGUAGES.map((l) => l.code);
 

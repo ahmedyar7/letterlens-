@@ -98,7 +98,8 @@ function PhotoTab({ onSubmit, disabled }: Props) {
   useEffect(() => {
     if (disabled) return;
     const onPaste = (e: ClipboardEvent) => {
-      const item = [...(e.clipboardData?.items ?? [])].find((i) => i.kind === "file" && i.type.startsWith("image/"));
+      // Array.from, not [...]: DataTransferItemList is only iterable with the "DOM.Iterable" lib, which tsconfig doesn't load.
+      const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.kind === "file" && i.type.startsWith("image/"));
       const f = item?.getAsFile();
       if (f) {
         e.preventDefault();

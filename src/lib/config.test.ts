@@ -39,7 +39,7 @@ describe("getConfig before Remote Config loads", () => {
     expect(getConfig()).toEqual({
       extractPrompt: EXTRACT_PROMPT_TEMPLATE,
       explainPrompt: EXPLAIN_PROMPT,
-      explainModel: "gemini-3.7-flash",
+      explainModel: "gemini-3.5-flash-lite",
       extractCloudModel: "gemini-3.5-flash-lite",
       letterTypeHints: DEFAULT_LETTER_TYPE_HINTS,
       explainLanguages: ["ur", "ar", "tr", "en"],

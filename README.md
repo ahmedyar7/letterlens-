@@ -39,7 +39,7 @@ The inference mode is chosen **per task, by how sensitive its input is** ([`src/
 |---|---|---|
 | Understand the letter, device has Gemini Nano | `ONLY_ON_DEVICE` | The letter text, on the device |
 | Understand the letter, no Gemini Nano | `ONLY_IN_CLOUD` (`gemini-3.5-flash-lite`) | The redacted letter, after approval |
-| Explain more + German reply | `ONLY_IN_CLOUD` (`gemini-3.7-flash`) | The redacted letter, after preview and approval, every time |
+| Explain more + German reply | `ONLY_IN_CLOUD` (`gemini-3.5-flash-lite`) | The redacted letter, after preview and approval, every time |
 | Checklist | `PREFER_ON_DEVICE` (automatic hybrid) | Letter type, dates, amounts and actions, redacted. Never the letter |
 
 ```mermaid

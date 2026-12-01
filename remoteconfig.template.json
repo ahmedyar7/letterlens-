@@ -16,7 +16,7 @@
     },
     "explain_model": {
       "defaultValue": {
-        "value": "gemini-3.7-flash"
+        "value": "gemini-3.5-flash-lite"
       },
       "valueType": "STRING",
       "description": "Cloud model for Explain more. gemini-* only; 1.x/2.x are rejected."
