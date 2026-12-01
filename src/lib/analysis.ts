@@ -78,6 +78,9 @@ export type AnalysisAction =
 export const MIN_TEXT_CHARS = 40;
 /** The on-device limit is 9,216 tokens including prompt and output. */
 export const MAX_DEVICE_CHARS = 12_000;
+/** LL-009: longest text LetterLens reads at all (a long letter is ~6,000). Longer input is refused, never sent. */
+export const MAX_INPUT_CHARS = 20_000;
+export const TOO_MUCH_TEXT = `This text is too long. LetterLens reads one letter of up to ${MAX_INPUT_CHARS.toLocaleString("en")} characters: paste only the letter.`;
 
 /** Non-space characters, for the MIN_TEXT_CHARS check. */
 export const visibleChars = (text: string) => text.replace(/\s/g, "").length;

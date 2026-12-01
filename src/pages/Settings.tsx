@@ -90,7 +90,7 @@ export default function Settings() {
           <p className="flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-950">
             <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
             Used only to remove your details before anything is sent to the cloud. Stored in this browser only, never
-            uploaded.
+            uploaded. On a shared computer, press Clear when you&apos;re done.
           </p>
         </div>
 

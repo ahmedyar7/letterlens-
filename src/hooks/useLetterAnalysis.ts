@@ -3,8 +3,10 @@ import {
   analysisReducer,
   decideRoute,
   MAX_DEVICE_CHARS,
+  MAX_INPUT_CHARS,
   MIN_TEXT_CHARS,
   restoreExtraction,
+  TOO_MUCH_TEXT,
   toOcrError,
   toUserError,
   visibleChars,
@@ -16,7 +18,7 @@ import {
 } from "@/lib/analysis";
 import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
 import { nanoStatus } from "@/lib/nano";
-import { runOcr } from "@/lib/ocr";
+import { cancelOcr, runOcr } from "@/lib/ocr";
 import { getProfile, profileFor } from "@/lib/profile";
 import { redact, spansFromMap, type PiiKind, type RedactionMap } from "@/lib/redact";
 import { canSkipConsent, grantSessionConsent } from "@/lib/sessionConsent";
@@ -190,6 +192,8 @@ export function useLetterAnalysis() {
 
   const analyze = useCallback(
     (input: AnalysisInput) => {
+      // LL-017: a new letter while the previous photo is still being read replaces it instead of queueing.
+      const replacesOcr = stateRef.current.phase === "reading";
       const runId = ++runIdRef.current;
       pendingRef.current = null;
       lastInputRef.current = input;
@@ -199,6 +203,7 @@ export function useLetterAnalysis() {
         let text: string;
         let ocrConfidence: number | null = null;
         let ocrMs: number | null = null;
+        if (replacesOcr) await cancelOcr();
         try {
           if (input.kind === "text") {
             text = input.text;
@@ -220,6 +225,10 @@ export function useLetterAnalysis() {
 
         if (visibleChars(text) < MIN_TEXT_CHARS) {
           dispatch({ type: "error", runId, message: TOO_LITTLE_TEXT, retryable: false });
+          return;
+        }
+        if (text.length > MAX_INPUT_CHARS) {
+          dispatch({ type: "error", runId, message: TOO_MUCH_TEXT, retryable: false });
           return;
         }
 
@@ -253,6 +262,8 @@ export function useLetterAnalysis() {
   }, []);
 
   const reset = useCallback(() => {
+    // LL-017: stop Tesseract if it is still reading, so the next photo doesn't wait behind this one.
+    if (stateRef.current.phase === "reading") void cancelOcr();
     runIdRef.current += 1;
     pendingRef.current = null;
     dispatch({ type: "reset" });

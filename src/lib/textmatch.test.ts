@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findQuote, normalizeWithMap } from "./textmatch";
+import { distance as levenshtein } from "fastest-levenshtein";
 
 const TEXT = `Sehr geehrte Frau Khan,
 
@@ -79,5 +80,62 @@ describe("findQuote", () => {
     const t0 = performance.now();
     expect(findQuote(quote, long)).toBeNull();
     expect(performance.now() - t0).toBeLessThan(500);
+  });
+});
+
+// LL-009: the fuzzy search skips windows that can't beat the best match so far. The result must be exactly what the
+// plain sliding-window search returns (same position, same distance), only faster.
+describe("findQuote — speed without changing results (LL-009)", () => {
+  /** The pre-LL-009 algorithm, kept here as the reference. */
+  function reference(quote: string, text: string) {
+    const q = normalizeWithMap(quote).norm;
+    const t = normalizeWithMap(text).norm;
+    const L = q.length;
+    if (!q) return null;
+    const exactAt = t.indexOf(q);
+    if (exactAt >= 0) return { at: exactAt, d: 0 };
+    if (L < 8 || t.length < L) return null;
+    let best = -1;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (let i = 0; i + L <= t.length; i++) {
+      const d = levenshtein(q, t.slice(i, i + L));
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+        if (d <= 1) break;
+      }
+    }
+    return best < 0 || bestD > Math.floor(0.1 * L) ? null : { at: best, d: bestD };
+  }
+
+  it("returns the same match as the plain search on many noisy quotes", () => {
+    let seed = 42;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const words = ["Beitrag", "zahlen", "bis", "zum", "15.12.2026", "Euro", "55,08", "Konto", "Frist", "Schreiben", "Bescheid", "Antrag"];
+    const letter = Array.from({ length: 400 }, () => words[Math.floor(rnd() * words.length)]).join(" ");
+    const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789 .,";
+    for (let n = 0; n < 150; n++) {
+      const start = Math.floor(rnd() * (letter.length - 60));
+      let quote = letter.slice(start, start + 12 + Math.floor(rnd() * 45));
+      const edits = Math.floor(rnd() * 5);
+      for (let e = 0; e < edits; e++) {
+        const i = Math.floor(rnd() * quote.length);
+        quote = quote.slice(0, i) + alphabet[Math.floor(rnd() * alphabet.length)] + quote.slice(i + 1);
+      }
+      const want = reference(quote, letter);
+      const got = findQuote(quote, letter);
+      const t = normalizeWithMap(letter);
+      expect(got ? { at: t.map.indexOf(got.start), d: got.distance } : null, quote).toEqual(want);
+    }
+  });
+
+  it("checks a long pasted text quickly (audit: 438 ms for 60 k characters)", () => {
+    const word = "Bitte beachten Sie die folgenden Hinweise zur Zahlung des Beitrags. ";
+    const text = word.repeat(Math.ceil(20_000 / word.length));
+    const q = "Diese Zeile kommt im Brief überhaupt nicht vor und ist absichtlich ziemlich lang geschrieben worden, damit die Suche teuer wird.";
+    findQuote(q, text); // warm-up
+    const t0 = performance.now();
+    for (let i = 0; i < 5; i++) expect(findQuote(q, text)).toBeNull();
+    expect((performance.now() - t0) / 5).toBeLessThan(40);
   });
 });

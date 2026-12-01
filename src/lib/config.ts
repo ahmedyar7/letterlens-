@@ -13,7 +13,9 @@ import {
 //    such field, and every mode is a literal in models.ts. The letter is never part of a config template.
 //  - It never blocks or breaks the app: getConfig() is synchronous and returns validated in-code defaults until
 //    Remote Config has loaded; offline it uses the last activated values; every bad value falls back to its default.
-//  - Pure at import time (no Firebase import), so it can be unit-tested. initConfig() loads Firebase lazily.
+//  - Pure at import time (no Firebase import), so it can be unit-tested. initConfig() imports firebase.ts dynamically
+//    only to keep this module pure; firebase.ts is in the main chunk anyway (other modules import it statically). Only
+//    firebase/remote-config ends up in its own chunk.
 
 export const CONFIG_KEYS = [
   "extract_prompt",

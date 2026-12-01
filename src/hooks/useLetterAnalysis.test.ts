@@ -11,9 +11,10 @@ const { extractInCloudRoute, extractOnDeviceRoute, nanoStatus } = vi.hoisted(() 
 }));
 vi.mock("@/lib/extract", () => ({ extractInCloudRoute, extractOnDeviceRoute }));
 vi.mock("@/lib/nano", () => ({ nanoStatus }));
-vi.mock("@/lib/ocr", () => ({ runOcr: vi.fn() }));
+vi.mock("@/lib/ocr", () => ({ runOcr: vi.fn(), cancelOcr: vi.fn(async () => {}) }));
 
-import { EXTRACT_BAD_JSON } from "@/lib/analysis";
+import { EXTRACT_BAD_JSON, MAX_INPUT_CHARS } from "@/lib/analysis";
+import { cancelOcr, runOcr } from "@/lib/ocr";
 import { clearProfile, setProfile } from "@/lib/profile";
 import { resetSessionConsent } from "@/lib/sessionConsent";
 import { useLetterAnalysis } from "./useLetterAnalysis";
@@ -188,5 +189,38 @@ describe("useLetterAnalysis — don't ask again (LL-004)", () => {
     act(() => result.current.analyze(TEXT_INPUT));
     await waitFor(() => expect(result.current.state.phase).toBe("needs_consent"));
     expect(extractInCloudRoute).toHaveBeenCalledTimes(1);
+  });
+});
+
+// LL-009: a huge paste is refused before any model (or validation) runs.
+describe("useLetterAnalysis — input size (LL-009)", () => {
+  it("refuses text over MAX_INPUT_CHARS with a clear message and sends nothing", async () => {
+    const { result } = renderHook(() => useLetterAnalysis());
+    act(() => result.current.analyze({ kind: "text", text: `${LETTER}\n${"x".repeat(MAX_INPUT_CHARS)}` }));
+    await waitFor(() => expect(result.current.state.phase).toBe("error"));
+    const s = result.current.state;
+    if (s.phase !== "error") throw new Error("unreachable");
+    expect(s.message).toMatch(/too long/i);
+    expect(nanoStatus).not.toHaveBeenCalled();
+    expect(extractInCloudRoute).not.toHaveBeenCalled();
+    expect(extractOnDeviceRoute).not.toHaveBeenCalled();
+  });
+});
+
+// LL-017: resetting while reading stops OCR.
+describe("useLetterAnalysis — reset during OCR (LL-017)", () => {
+  it("cancels the running OCR", async () => {
+    vi.mocked(runOcr).mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => useLetterAnalysis());
+    act(() => result.current.analyze({ kind: "image", image: new Blob(["x"]), name: "a.png" }));
+    await waitFor(() => expect(runOcr).toHaveBeenCalled());
+    act(() => result.current.reset());
+    expect(cancelOcr).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't touch OCR when resetting a finished run", async () => {
+    const { result } = await toConsent();
+    act(() => result.current.reset());
+    expect(cancelOcr).not.toHaveBeenCalled();
   });
 });

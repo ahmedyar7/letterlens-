@@ -136,7 +136,7 @@ Tests went from 283 to 309; all pass. The patches apply cleanly in order on top 
   tell if a letter is genuine…".
 - Not done: summary/urgency/letterType are still shown as the model gave them.
 
-## Phase 3: tests, architecture, docs (done; waiting for the owner's browser test)
+## Phase 3: tests, architecture, docs (done; committed by the owner as 67349bf)
 
 Base: commit `3b2454b` (Phase 1 + 2). Tests went from 309 to 332; all pass.
 
@@ -194,20 +194,94 @@ Base: commit `3b2454b` (Phase 1 + 2). Tests went from 309 to 332; all pass.
 - `download.ts`: `downloadAllIcs()`. Footer text now also mentions the stored `verified` flag.
 - `firebase.ts`: the comment about a "returning (e.g. Google) user" now says sign-in is anonymous only.
 
-## How to commit Phase 3 (owner runs this)
-On top of `3b2454b`, one commit per finding:
+## Phase 4: performance and polish (done; waiting for the owner's browser test)
+
+Base: commit `67349bf`. Tests went from 332 to 343; all pass.
+
+| ID | Status | Patch | Tests added |
+|---|---|---|---|
+| LL-009 | Fixed | `audit-patches/13-LL-009.patch` | 3 (textmatch.test.ts 2, useLetterAnalysis.test.ts 1) |
+| LL-017 | Fixed | `audit-patches/14-LL-017.patch` | 4 (ocr.test.ts 2, useLetterAnalysis.test.ts 2) |
+| LL-018 | Fixed (different approach, see below) | `audit-patches/15-LL-018.patch` | none (checked in the build output) |
+| LL-014 | Fixed in config; needs a browser test before deploy | `audit-patches/16-LL-014.patch` | 4 (hosting.headers.test.ts) |
+| LL-015 | Partly fixed: 9 advisories left that need `--force` | `audit-patches/17-LL-015.patch` | none |
+| Section 5 | Partly fixed | `audit-patches/18-minor.patch` | none |
+
+### LL-009: slow quote search, no input cap
+- `textmatch.ts`: the fuzzy search skips windows using a character-count lower bound, so it only runs Levenshtein
+  where a better match is possible. A test compares it with the old algorithm on 150 random noisy quotes: same
+  position and distance every time. A 20,000-character text went from 163 ms to ~3 ms per check.
+- `textmatch.ts`: the normalised letter is cached (one entry), since validate() searches the same letter many times.
+- `analysis.ts` / `useLetterAnalysis.ts` / `UploadPanel.tsx`: `MAX_INPUT_CHARS` = 20,000. Longer text is refused with
+  "This text is too long…" before any model runs; the paste box shows the message and disables the button.
+- The old flaky test ("is fast enough for a long letter", 500 ms limit) now takes ~12 ms.
+
+### LL-017: Cancel didn't stop OCR
+- `ocr.ts`: `cancelOcr()` terminates the Tesseract worker (freeing its WASM memory), rejects the running read with
+  `OCR_CANCELLED`, and the next `runOcr()` starts a fresh worker.
+- `useLetterAnalysis.ts`: reset/cancel while reading, or starting a new letter while a photo is still being read,
+  calls it. The old run's rejection is ignored (stale run id).
+
+### LL-018: service worker precache size
+- Different from the audit: its main suggestion (`CacheFirst` runtime caching for `/tesseract/*`) would break the
+  existing privacy test R2 ("no runtimeCaching"), so it was not done. Instead, the audit's alternative: precache only
+  the core Chrome loads. Chrome 114+ has relaxed SIMD, so Tesseract picks `tesseract-core-relaxedsimd-lstm.wasm.js`;
+  the other two cores are excluded from the precache but still deployed (an older browser can still read photos online).
+- Precache: 31 files / 14.5 MB → 29 files / 7.1 MB.
+
+### LL-014: security headers
+- `firebase.json`: for every file (`**`): Content-Security-Policy, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()`.
+- CSP: `script-src 'self' 'wasm-unsafe-eval'` + reCAPTCHA; `connect-src` lists the Firebase hosts found in the built
+  bundle (AI Logic, App Check, Auth, Firestore, Installations, Remote Config); `frame-src` reCAPTCHA;
+  `img-src 'self' blob: data:`; `style-src 'self' 'unsafe-inline'` (sonner injects a style element);
+  `frame-ancestors 'none'`; `object-src 'none'`. No `unsafe-eval`: the bundle's `eval(` hits are method names, and
+  Tesseract's one `new Function` is inside a try/catch.
+- `vite.config.ts`: `npm run preview` serves the same headers (read from firebase.json), so the CSP can be tested
+  locally. The Firebase Hosting emulator (firebase-tools 15.37) did NOT send any custom headers, not even the existing
+  Cache-Control, so it can't be used for this.
+- `src/hosting.headers.test.ts` (new, Node tsconfig): checks the headers and that every Firebase host is allowed.
+- Not tested in a browser (no browser here). See the manual checklist.
+
+### LL-015: dependencies
+- `npm audit fix` (not forced): cross-spawn 7.0.6 → 7.1.2, so the critical advisory is gone.
+- Left (need `--force`, i.e. breaking upgrades or downgrades; not done): `@grpc/grpc-js` (high; via Firestore,
+  Node-only, not in the browser bundle) and `glob`/`minimatch` (via `workbox-build`, build-time only).
+  9 remain: 4 moderate, 5 high.
+- `shadcn` moved to devDependencies (only its CSS is used, at build time). `next-themes` removed; `sonner.tsx` uses
+  `theme="light"`. The app has no dark mode (no `.dark` class is ever set), so "system" gave dark toasts on a light page.
+- `cn` stays: every shadcn component uses it (a clsx + tailwind-merge replacement).
+
+### Section 5 minor issues
+- Done: `config.ts` comment about the "lazy" Firebase import corrected; `"strict": true` set explicitly in both
+  tsconfigs; Settings tells people on a shared computer to press Clear; `npm run build` warns when `VITE_PUBLIC_URL` is
+  empty (link previews would break); findQuote re-normalising is fixed by the LL-009 cache.
+- Needs the owner's decision:
+  - Formatter (Prettier or oxfmt) is a new dev dependency, so not installed. The `main.tsx` quotes and the Settings
+    indentation are left for it.
+  - Duplicate deadlines when a re-read gives a different title (`deadlineId` hashes the title). A fix means a different
+    id scheme (e.g. date + letter type + amount): two different deadlines on the same day of the same type would then
+    merge, and already-saved deadlines would get one duplicate.
+- Not done: `toUserError` matching on message text (works; switching to SDK error codes is a refactor);
+  `layer2Spans` re-validation (cheap now with the cache); Git LFS for `docs/`.
+
+### Still open from the audit
+- LL-019: the owner runs
+  `git rm --cached -r .claude CLAUDE.md docs/LetterLens-ClaudeCode-Prompts-*.md docs/LetterLens-Day*-Prompts.md`
+  and commits. Not run by the assistant.
+
+## How to commit Phase 4 (owner runs this)
+On top of `67349bf`, one commit per finding:
 ```
-mv audit-patches/09-LL-010.patch audit-patches/10-LL-013.patch audit-patches/11-LL-012.patch audit-patches/12-LL-011.patch FIX_LOG.md ..
-git stash -u                      # park Phase 3; tree back to 3b2454b
-git apply ../09-LL-010.patch && git add -A package.json package-lock.json src tests tsconfig.node.json vitest.rules.config.ts && git commit -m "fix(LL-010): hook state-machine tests and Firestore rules emulator tests"
-git apply ../10-LL-013.patch && git add -A src && git commit -m "fix(LL-013): one LETTER_TYPES/URGENCIES source; shared escapeRe and currency helpers; schema drift tests"
-git apply ../11-LL-012.patch && git add -A CLAUDE.md README.md package.json && git commit -m "fix(LL-012): Firebase setup checklist, CLAUDE.md corrections, engines"
-git apply ../12-LL-011.patch && git add -A src && git commit -m "fix(LL-011): warn that deadlines are browser-only; Download all as .ics"
+mv audit-patches/1[3-8]-*.patch FIX_LOG.md ..
+git stash -u                      # park Phase 4; tree back to 67349bf
+git apply ../13-LL-009.patch && git add -A src && git commit -m "fix(LL-009): faster fuzzy quote search, cache normalised letter, 20k input cap"
+git apply ../14-LL-017.patch && git add -A src && git commit -m "fix(LL-017): cancel stops Tesseract and frees the worker"
+git apply ../15-LL-018.patch && git add -A vite.config.ts && git commit -m "fix(LL-018): precache only the Tesseract core Chrome uses (14.5 to 7.1 MB)"
+git apply ../16-LL-014.patch && git add -A firebase.json src tsconfig.app.json tsconfig.node.json vite.config.ts && git commit -m "fix(LL-014): CSP and security headers; preview serves them too"
+git apply ../17-LL-015.patch && git add -A package.json package-lock.json src && git commit -m "fix(LL-015): npm audit fix, shadcn to devDependencies, drop next-themes"
+git apply ../18-minor.patch && git add -A src tsconfig.app.json tsconfig.node.json vite.config.ts && git commit -m "chore: audit minor issues (strict, comments, VITE_PUBLIC_URL warning, shared-computer hint)"
 git status                        # should be clean
 git stash drop
-mv ../09-LL-010.patch ../10-LL-013.patch ../11-LL-012.patch ../12-LL-011.patch audit-patches/ && mv ../FIX_LOG.md . && git add FIX_LOG.md audit-patches && git commit -m "docs: FIX_LOG Phase 3"
+mv ../1[3-8]-*.patch audit-patches/ && mv ../FIX_LOG.md . && git add FIX_LOG.md audit-patches && git commit -m "docs: FIX_LOG Phase 4"
 ```
-
-## Next: Phase 4
-LL-009, LL-017, LL-018, LL-014 (CSP), LL-015 (`npm audit fix`, move `shadcn` to devDependencies, remove `next-themes`),
-then section 5 minor issues. Not started.

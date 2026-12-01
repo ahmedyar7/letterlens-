@@ -1,0 +1,90 @@
+diff --git a/src/lib/config.ts b/src/lib/config.ts
+index e1fcf41..f3dc9a5 100644
+--- a/src/lib/config.ts
++++ b/src/lib/config.ts
+@@ -13,7 +13,9 @@ import {
+ //    such field, and every mode is a literal in models.ts. The letter is never part of a config template.
+ //  - It never blocks or breaks the app: getConfig() is synchronous and returns validated in-code defaults until
+ //    Remote Config has loaded; offline it uses the last activated values; every bad value falls back to its default.
+-//  - Pure at import time (no Firebase import), so it can be unit-tested. initConfig() loads Firebase lazily.
++//  - Pure at import time (no Firebase import), so it can be unit-tested. initConfig() imports firebase.ts dynamically
++//    only to keep this module pure; firebase.ts is in the main chunk anyway (other modules import it statically). Only
++//    firebase/remote-config ends up in its own chunk.
+ 
+ export const CONFIG_KEYS = [
+   "extract_prompt",
+diff --git a/src/pages/Settings.tsx b/src/pages/Settings.tsx
+index 8a82cea..888220d 100644
+--- a/src/pages/Settings.tsx
++++ b/src/pages/Settings.tsx
+@@ -90,7 +90,7 @@ export default function Settings() {
+           <p className="flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-950">
+             <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+             Used only to remove your details before anything is sent to the cloud. Stored in this browser only, never
+-            uploaded.
++            uploaded. On a shared computer, press Clear when you&apos;re done.
+           </p>
+         </div>
+ 
+diff --git a/tsconfig.app.json b/tsconfig.app.json
+index 16ad3c0..64f94e6 100644
+--- a/tsconfig.app.json
++++ b/tsconfig.app.json
+@@ -1,6 +1,7 @@
+ {
+   "compilerOptions": {
+     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
++    "strict": true,
+     "target": "es2023",
+     "lib": [
+       "ES2023",
+diff --git a/tsconfig.node.json b/tsconfig.node.json
+index 2c2dea5..2299319 100644
+--- a/tsconfig.node.json
++++ b/tsconfig.node.json
+@@ -1,6 +1,7 @@
+ {
+   "compilerOptions": {
+     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
++    "strict": true,
+     "target": "es2023",
+     "lib": ["ES2023"],
+     "types": ["node"],
+diff --git a/vite.config.ts b/vite.config.ts
+index 1ec9390..f34c0f2 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -2,11 +2,12 @@ import { readFileSync } from "node:fs";
+ import path from "node:path";
+ import react from "@vitejs/plugin-react";
+ import tailwindcss from "@tailwindcss/vite";
+-import { defineConfig } from "vite";
++import { defineConfig, loadEnv, type Plugin } from "vite";
+ import { VitePWA } from "vite-plugin-pwa";
+ 
+ export default defineConfig({
+   plugins: [
++    warnMissingPublicUrl(),
+     react(),
+     tailwindcss(),
+     // Offline mode (D3.6): precache the app shell, samples and the self-hosted Tesseract files, so a letter can be
+@@ -40,6 +41,19 @@ export default defineConfig({
+   preview: { headers: hostingHeaders() },
+ });
+ 
++/** index.html uses %VITE_PUBLIC_URL% for link-preview images; empty means broken previews (audit §5). Warns, never fails. */
++function warnMissingPublicUrl(): Plugin {
++  return {
++    name: "letterlens:warn-missing-public-url",
++    apply: "build",
++    configResolved(config) {
++      if (!loadEnv(config.mode, config.envDir || process.cwd(), "VITE_").VITE_PUBLIC_URL) {
++        config.logger.warn("VITE_PUBLIC_URL is not set (.env.local): link previews (og:image) will use relative URLs and break.");
++      }
++    },
++  };
++}
++
+ /** The headers firebase.json applies to every file ("source": "**"). */
+ function hostingHeaders(): Record<string, string> {
+   const config = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "firebase.json"), "utf8")) as {

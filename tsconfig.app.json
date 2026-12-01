@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "strict": true,
     "target": "es2023",
     "lib": [
       "ES2023",
@@ -33,6 +34,7 @@
   ],
   "exclude": [
     "src/privacy.invariants.test.ts",
-    "src/firestoreRules.sync.test.ts"
+    "src/firestoreRules.sync.test.ts",
+    "src/hosting.headers.test.ts"
   ]
 }
