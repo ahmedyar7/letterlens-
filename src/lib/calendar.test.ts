@@ -9,6 +9,7 @@ import {
   icsFileName,
   safeSenderName,
   toIcs,
+  toIcsCalendar,
 } from "./calendar";
 
 const now = new Date(Date.UTC(2026, 10, 27, 8, 30, 0));
@@ -149,5 +150,29 @@ describe("safeSenderName / googleDisclosure (LL-007)", () => {
     expect(googleDisclosure({ dateIso: "2026-12-08", ...bare })).toBe(
       "Google Calendar link: sends the date, the title and a note with the letter type and task to Google.",
     );
+  });
+});
+
+// LL-011: saved deadlines live under an anonymous account; "Download all" keeps a copy outside the browser.
+describe("toIcsCalendar (LL-011)", () => {
+  const now = new Date(Date.UTC(2026, 11, 1, 8, 0, 0));
+  const a = { dateIso: "2026-12-15", title: "Pay broadcast fee", description: "Line 1" };
+  const b = { dateIso: "2027-01-31", title: "Please verify: Reply to rent increase", description: "Line 2" };
+
+  it("puts every event in ONE calendar with stable UIDs", () => {
+    const ics = toIcsCalendar([{ event: a, uid: "d-1" }, { event: b, uid: "d-2" }], now);
+    expect(ics.match(/BEGIN:VCALENDAR/g)).toHaveLength(1);
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(ics).toContain("UID:d-1@letterlens");
+    expect(ics).toContain("UID:d-2@letterlens");
+    expect(ics).toContain("DTSTART:20270131T090000");
+    expect(ics).toContain("SUMMARY:Please verify: Reply to rent increase");
+    expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+  });
+
+  it("produces the same event block as the single-event file", () => {
+    const one = toIcs(a, now, "d-1");
+    const all = toIcsCalendar([{ event: a, uid: "d-1" }], now);
+    expect(all).toBe(one);
   });
 });

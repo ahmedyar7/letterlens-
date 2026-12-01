@@ -13,7 +13,7 @@ import { useCloud } from "@/hooks/useCloud";
 import { toUserError } from "@/lib/analysis";
 import { daysUntil, formatDe, relativeLabel } from "@/lib/dates";
 import { deleteDeadline, restoreDeadline, setStatus, storedToEvent, watchDeadlines, type StoredDeadline } from "@/lib/deadlines";
-import { downloadIcs } from "@/lib/download";
+import { downloadAllIcs, downloadIcs } from "@/lib/download";
 import { ensureSignedIn } from "@/lib/firebase";
 import { formatAmount, LETTER_TYPE_LABEL } from "@/lib/labels";
 import { chipClass } from "@/lib/chip";
@@ -85,7 +85,8 @@ export default function Deadlines() {
       )}
       <p className="flex items-start gap-1.5 border-t pt-4 text-xs text-muted-foreground">
         <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />
-        Saved anonymously in this browser. Only the date, title, sender, amount and letter type are stored — never the letter.
+        Saved anonymously in this browser. Only the date, title, sender, amount, letter type and whether the date was
+        verified are stored — never the letter.
       </p>
     </div>
   );
@@ -148,6 +149,7 @@ function DeadlineSections({ uid, items, today }: { uid: string; items: StoredDea
   ];
   return (
     <>
+      <KeepACopy items={items} />
       <dl className="grid grid-cols-3 divide-x rounded-xl border bg-card shadow-soft">
         {stats.map((s) => (
           <div key={s.label} className="flex flex-col-reverse px-4 py-4 sm:px-6">
@@ -159,6 +161,30 @@ function DeadlineSections({ uid, items, today }: { uid: string; items: StoredDea
       <Section title="Open" uid={uid} items={open} today={today} empty="Nothing open. Nice." />
       {done.length > 0 && <Section title="Done" uid={uid} items={done} today={today} />}
     </>
+  );
+}
+
+/** LL-011: the list is tied to an anonymous sign-in in THIS browser. Say so, and offer a copy outside it. */
+function KeepACopy({ items }: { items: StoredDeadline[] }) {
+  return (
+    <div role="note" className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-amber-800 dark:bg-amber-950/40">
+      <p className="flex items-start gap-2">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
+        <span>
+          <strong className="font-semibold">These deadlines are only in this browser.</strong> Clearing site data, using
+          another browser profile or a new device starts an empty list, and these can&apos;t be recovered. Keep a copy in
+          your calendar.
+        </span>
+      </p>
+      <Button
+        size="sm"
+        variant="outline"
+        className="shrink-0"
+        onClick={() => downloadAllIcs(items.map((d) => ({ event: storedToEvent(d), uid: d.id })))}
+      >
+        <Download aria-hidden /> Download all as .ics
+      </Button>
+    </div>
   );
 }
 

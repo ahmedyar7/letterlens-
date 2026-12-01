@@ -1,5 +1,5 @@
 import type { GenerativeModel } from "firebase/ai";
-import type { Amount, Deadline, Extraction, ExtractionResult, LetterType, Urgency } from "@/types";
+import { LETTER_TYPES, URGENCIES, type Amount, type Deadline, type Extraction, type ExtractionResult } from "@/types";
 import { getExtractInCloud, getExtractOnDevice } from "./models";
 import { EXTRACT_BAD_JSON } from "./analysis";
 import { assertOnDeviceReady } from "./nano";
@@ -10,8 +10,6 @@ export const CLOUD_TIMEOUT_MS = 45_000;
 export const DEVICE_TIMEOUT_MS = 90_000;
 export const EXTRACT_TIMEOUT = "EXTRACT_TIMEOUT"; // toUserError() maps /timeout/ to "Gemini took too long to answer."
 
-const LETTER_TYPES: readonly LetterType[] = ["broadcast_fee", "residence_permit", "health_insurance", "tax", "rent", "utility", "other"];
-const URGENCIES: readonly Urgency[] = ["low", "medium", "high"];
 const PII_KINDS: readonly Extraction["piiSpans"][number]["kind"][] = ["name", "address", "id_number", "iban", "other"];
 
 const EXTRACTION_KEYS: readonly (keyof Extraction)[] = ["letterType", "senderName", "summaryEn", "deadlines", "amounts", "actions", "urgency", "piiSpans"];

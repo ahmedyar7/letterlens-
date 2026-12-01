@@ -11,6 +11,7 @@
 
 import { findGermanDates, GERMAN_DATE_PATTERN } from "./dates";
 import { looksLikeOrganisation } from "./orgs";
+import { escapeRe } from "./text";
 
 export type PiiKind = "name" | "address" | "iban" | "id" | "email" | "phone" | "dob";
 
@@ -69,8 +70,6 @@ export function splitPlaceholders(text: string): string[] {
 // JS \b is ASCII-only (breaks on umlauts), so word edges use Unicode lookarounds.
 const WB_START = String.raw`(?<![\p{L}\p{N}])`;
 const WB_END = String.raw`(?![\p{L}\p{N}])`;
-
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Case-insensitive, whitespace-tolerant, whole-word regex for a literal value. */
 function literalRe(value: string): RegExp | null {

@@ -127,7 +127,10 @@ asks Chrome itself.
 
 ## Run locally
 
-Node.js 22+.
+Node.js 22.13+ (see `engines` in `package.json`).
+
+To run it against your own Firebase project instead of ours, do the checklist in
+[Set up your own Firebase project](#set-up-your-own-firebase-project) first.
 
 1. `npm ci`
 2. Copy `.env.example` to `.env.local` and fill in your Firebase web config and reCAPTCHA Enterprise site key.
@@ -137,10 +140,32 @@ Node.js 22+.
 
 | Command | |
 |---|---|
-| `npm test` | Unit tests, including the privacy invariants |
+| `npm test` | Unit tests, including the privacy invariants and the hook state machines |
+| `npm run test:rules` | Firestore rules tests in the local emulator (needs Java 21+ and the Firebase CLI) |
 | `npm run build` | Type check and production build |
 | `npx oxlint` | Lint |
 | `npm run preview` | Production build on http://localhost:4173 (service worker; on-device route only) |
+
+### Set up your own Firebase project
+
+Every item is needed. A missing one usually shows up as "Security check failed" or a permission error.
+
+1. **Create the project** in the [Firebase console](https://console.firebase.google.com), add a **Web app**, and copy its
+   config into `.env.local` (`VITE_FB_*`). Point the CLI at it: `firebase use --add` (or edit `.firebaserc`).
+2. **Authentication** → Sign-in method → enable **Anonymous**.
+3. **Firestore** → create a database (production mode), then deploy the rules: `firebase deploy --only firestore:rules`.
+4. **AI Logic** → Get started → choose the **Gemini Developer API**. The app uses `GoogleAIBackend`, so Vertex AI is not
+   needed. The models are `gemini-3.5-flash-lite` (set in `src/lib/config.ts` / Remote Config).
+5. **reCAPTCHA Enterprise** (Google Cloud console → Security → reCAPTCHA) → create a **Website** key. Add `localhost`
+   and your hosting domains (`<project>.web.app`, `<project>.firebaseapp.com`). Put the key in
+   `VITE_RECAPTCHA_ENTERPRISE_KEY`.
+6. **App Check** → Apps → your web app → register **reCAPTCHA Enterprise** with that key. Then **enforce** App Check for
+   **Firebase AI Logic** and **Cloud Firestore** (Enforcement tab). For localhost, register a debug token (step 4 above).
+7. **Remote Config** (optional; the app has built-in defaults): `firebase deploy --only remoteconfig` publishes
+   `remoteconfig.template.json`.
+8. **Hosting**: `npm run build`, then `firebase deploy --only hosting`. Set `VITE_PUBLIC_URL` to the hosted URL first.
+9. **Quotas** (recommended): in Google Cloud console → APIs & Services → Gemini API (Generative Language API) →
+   Quotas, set a per-minute limit, and add a budget alert under Billing.
 
 ### "Security check failed"
 

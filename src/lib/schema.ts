@@ -1,17 +1,16 @@
 import { Schema } from "firebase/ai";
+import { LETTER_TYPES, URGENCIES } from "@/types";
 
 // Two copies of the SAME schema, one per route. Why they differ:
 //  - cloud     → inCloudParams.generationConfig.responseSchema takes a firebase `Schema`.
 //  - on-device → onDeviceParams.promptOptions.responseConstraint is handed to Chrome's Prompt API,
 //                which expects PLAIN JSON Schema. A firebase `Schema` serializes with a non-standard
 //                "nullable": false on every node, so on-device uses extractionJsonSchema below.
-// Keep both in sync with `Extraction` in src/types.ts.
+// Keep both in sync with `Extraction` in src/types.ts; schema.test.ts fails if their fields, types or enums differ.
 // Keep them small: the on-device limit is 9,216 tokens (input + output).
 export const extractionSchema = Schema.object({
   properties: {
-    letterType: Schema.enumString({
-      enum: ["broadcast_fee", "residence_permit", "health_insurance", "tax", "rent", "utility", "other"],
-    }),
+    letterType: Schema.enumString({ enum: [...LETTER_TYPES] }),
     senderName: Schema.string(),
     summaryEn: Schema.string(),
     deadlines: Schema.array({
@@ -33,7 +32,7 @@ export const extractionSchema = Schema.object({
       }),
     }),
     actions: Schema.array({ items: Schema.string() }),
-    urgency: Schema.enumString({ enum: ["low", "medium", "high"] }),
+    urgency: Schema.enumString({ enum: [...URGENCIES] }),
     piiSpans: Schema.array({
       items: Schema.object({
         properties: {
@@ -49,10 +48,7 @@ export const extractionSchema = Schema.object({
 export const extractionJsonSchema = {
   type: "object",
   properties: {
-    letterType: {
-      type: "string",
-      enum: ["broadcast_fee", "residence_permit", "health_insurance", "tax", "rent", "utility", "other"],
-    },
+    letterType: { type: "string", enum: LETTER_TYPES },
     senderName: { type: "string" },
     summaryEn: { type: "string" },
     deadlines: {
@@ -80,7 +76,7 @@ export const extractionJsonSchema = {
       },
     },
     actions: { type: "array", items: { type: "string" } },
-    urgency: { type: "string", enum: ["low", "medium", "high"] },
+    urgency: { type: "string", enum: URGENCIES },
     piiSpans: {
       type: "array",
       items: {

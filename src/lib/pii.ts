@@ -1,6 +1,7 @@
 import type { Extraction } from "@/types";
 import { findGermanDates } from "./dates";
 import { PLACEHOLDER_LABELS, redact, type PiiKind, type RedactResult, type UserProfile } from "./redact";
+import { escapeRe } from "./text";
 import { findQuote } from "./textmatch";
 import { amountSpellings } from "./validate";
 
@@ -54,7 +55,6 @@ const ISO_DATE_RE = /\d{4}-\d{2}-\d{2}/;
 const MONEY_RE = /\d,\d{2}(?!\d)|\d\.\d{2}(?![\d.])|€|(?<!\p{L})(?:EUR|Euro)(?!\p{L})/iu;
 const RESERVED = new Set(PLACEHOLDER_LABELS.map((label) => label.toLowerCase()));
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function isBadLength(s: string): boolean {
   return s.length < MIN_CHARS || s.length > MAX_CHARS || s.split(/\r\n|\r|\n/).length > MAX_LINES;

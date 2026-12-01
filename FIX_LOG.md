@@ -8,7 +8,7 @@ working tree, and each finding also has a patch in `audit-patches/` so the owner
 
 Gate after every finding: `npm run build`, `npx oxlint`, `npx vitest run` all pass.
 
-## Phase 1: privacy and trust (done; staged by the owner, not yet committed)
+## Phase 1: privacy and trust (done; committed by the owner)
 
 | ID | Status | Patch | Tests added |
 |---|---|---|---|
@@ -76,7 +76,7 @@ Tests went from 217 to 283; all pass.
   `audit-fixes` with one commit per finding. The patches are used instead.
 - CLAUDE.md says Explain uses `gemini-3.7-flash`; the code and README use `gemini-3.5-flash-lite`.
 
-## Phase 2: core correctness (done; waiting for the owner's browser test)
+## Phase 2: core correctness (done; committed by the owner, up to 3b2454b)
 
 | ID | Status | Patch | Tests added |
 |---|---|---|---|
@@ -136,25 +136,78 @@ Tests went from 283 to 309; all pass. The patches apply cleanly in order on top 
   tell if a letter is genuine…".
 - Not done: summary/urgency/letterType are still shown as the model gave them.
 
-## How to commit (owner runs this)
-Phase 1 is staged but not committed. To get one commit per finding:
+## Phase 3: tests, architecture, docs (done; waiting for the owner's browser test)
+
+Base: commit `3b2454b` (Phase 1 + 2). Tests went from 309 to 332; all pass.
+
+| ID | Status | Patch | Tests added |
+|---|---|---|---|
+| LL-010 | Partially fixed: hook tests run; rules emulator tests written but not run here (no Java) | `audit-patches/09-LL-010.patch` | 18 hook tests + 8 rules tests (`npm run test:rules`) |
+| LL-013 | Fixed | `audit-patches/10-LL-013.patch` | 3 (schema.test.ts 2, firestoreRules.sync.test.ts 1) |
+| LL-012 | Fixed | `audit-patches/11-LL-012.patch` | none (docs) |
+| LL-011 | Fixed (notice + export; no account linking, as decided) | `audit-patches/12-LL-011.patch` | 2 (calendar.test.ts) |
+
+### LL-010: tests for the hooks and the rules
+- New dev dependencies (approved): `@testing-library/react` 16.3.3, `jsdom` **29.1.1**, `@firebase/rules-unit-testing` 6.0.0.
+  jsdom 31 (and 30) need Node 22.22+; on this machine's Node 22.13.1 jsdom 31 crashed on load (its bundled undici
+  calls `zlib.createZstdDecompress`), so 29.x is used.
+- Hook tests opt into jsdom per file (`// @vitest-environment jsdom`); everything else still runs in Node. Models,
+  OCR, Nano and Firebase are mocked, so nothing is sent anywhere.
+  - `useLetterAnalysis.test.ts` (10): Route A sends the raw letter only to the on-device route; an on-device failure
+    asks and never falls back to the cloud; Route B sends nothing before approval and shows redacted text; after
+    approval it sends exactly the redacted text once and restores the answer; a double approve sends once; approve after
+    cancel sends nothing; an older run's answer is ignored; a malformed answer ends in an error (LL-005); "don't ask
+    again" skips only with the same profile, asks again after a profile change, and never skips for device_error.
+    Mutation check: removing the double-send guard makes one of these fail.
+  - `useExplain.test.ts` (6): preview before send; sends exactly the previewed text and restores; approve after cancel
+    sends nothing; each language needs its own approval (cached ones send nothing); a double approve sends once.
+  - `useChecklist.test.ts` (2): sends only redacted extracted facts and restores the items; ignores the answer after cancel.
+  - Not covered yet: offline handling, "too little text", and re-redaction after saving a profile in the dialog.
+- Rules tests: `tests/rules/deadlines.rules.ts` (8 cases: owner create, allow-list, `verified` type, letter type and
+  currency limits, server `createdAt`, other users / signed out, marking a pre-`verified` document done, other paths).
+  Own config `vitest.rules.config.ts`, script `npm run test:rules` (emulator for project `demo-letterlens`, so nothing
+  real is touched). **Not run: needs Java 21+.** Not part of `npx vitest run`.
+- `tsconfig.node.json` type-checks the rules tests and config.
+
+### LL-013: one source for shared constants
+- `src/types.ts`: `LETTER_TYPES` and `URGENCIES` (`as const`); `LetterType` and `Urgency` are derived from them.
+- Used by `schema.ts` (both schemas), `extract.ts` (parsing), `deadlines.ts` (converter), `prompts.ts` (`HINT_TYPES`).
+- `src/lib/text.ts` (new): `escapeRe` (was in redact.ts and pii.ts) and `normalizeCurrency` (was in validate.ts and
+  inline in labels.ts).
+- Not done: generating the cloud `Schema` from the JSON schema. `schema.test.ts` compares their fields, types and enums
+  instead, so drift fails a test. `firestoreRules.sync.test.ts` now also checks the rules' letter-type list.
+
+### LL-012: docs
+- README: "Set up your own Firebase project" checklist (Anonymous Auth, Firestore + rules deploy, AI Logic with the
+  Gemini Developer API, reCAPTCHA Enterprise key + domains, App Check registration and enforcement, Remote Config,
+  Hosting, quotas). Commands table lists `npm run test:rules`. Node requirement is 22.13+.
+- `package.json`: `"engines": { "node": ">=22.13.0" }`. Different from the plan's `>=22`: jsdom 29 needs ^22.13 and
+  Vite 8 needs 22.12+, so `>=22` would allow versions that can't run the tests.
+- CLAUDE.md: Explain model fixed (`gemini-3.5-flash-lite`, from `config.ts`); prompts live in `prompts.ts`; new lines on
+  `LETTER_TYPES`, `wrapLetter()`, test setup and commands. **The git rules were not touched** (they still forbid the
+  assistant from branching/committing; that's for the owner to change if wanted).
+
+### LL-011: saved deadlines can be lost
+- Deadlines page: an amber notice "These deadlines are only in this browser…" with **Download all as .ics**.
+- `calendar.ts`: `toIcsCalendar(events)` builds one calendar with many events; `toIcs()` now uses it (output
+  unchanged, checked by a test). UIDs are the deadline ids, so re-importing updates instead of duplicating.
+- `download.ts`: `downloadAllIcs()`. Footer text now also mentions the stored `verified` flag.
+- `firebase.ts`: the comment about a "returning (e.g. Google) user" now says sign-in is anonymous only.
+
+## How to commit Phase 3 (owner runs this)
+On top of `3b2454b`, one commit per finding:
 ```
-git checkout -b audit-fixes
-mv audit-patches FIX_LOG.md ..    # keep them outside the repo for a moment
-git stash -u                      # park Phase 1 + 2; the tree is back to 0e92d60
-git apply ../audit-patches/01-LL-002.patch && git add -A src && git commit -m "fix(LL-002): check dates and amounts against the matched letter text"
-git apply ../audit-patches/02-LL-001.patch && git add -A src README.md && git commit -m "fix(LL-001): redact recipient block, labelled numbers, Steuernummer; ask for profile before cloud"
-git apply ../audit-patches/03-LL-004.patch && git add -A src && git commit -m "fix(LL-004): limit 'don't ask again'; toast with what was sent"
-git apply ../audit-patches/04-LL-007.patch && git add -A src && git commit -m "fix(LL-007): no private sender names in Firestore/Calendar; accurate disclosure"
-git apply ../audit-patches/05-LL-005.patch && git add -A src && git commit -m "fix(LL-005): validate model JSON shape, timeouts, no stuck spinner"
-git apply ../audit-patches/06-LL-006.patch && git add -A src && git commit -m "fix(LL-006): re-redact restored values before the checklist call"
-git apply ../audit-patches/07-LL-003-LL-016.patch && git add -A src firestore.rules tsconfig.app.json tsconfig.node.json && git commit -m "fix(LL-003,LL-016): confirm and mark unverified deadlines; only validated amounts; clearer rules error"
-git apply ../audit-patches/08-LL-008.patch && git add -A src && git commit -m "fix(LL-008): letter is data in every request; delimiter-safe wrapping; flag unknown IBANs in actions"
+mv audit-patches/09-LL-010.patch audit-patches/10-LL-013.patch audit-patches/11-LL-012.patch audit-patches/12-LL-011.patch FIX_LOG.md ..
+git stash -u                      # park Phase 3; tree back to 3b2454b
+git apply ../09-LL-010.patch && git add -A package.json package-lock.json src tests tsconfig.node.json vitest.rules.config.ts && git commit -m "fix(LL-010): hook state-machine tests and Firestore rules emulator tests"
+git apply ../10-LL-013.patch && git add -A src && git commit -m "fix(LL-013): one LETTER_TYPES/URGENCIES source; shared escapeRe and currency helpers; schema drift tests"
+git apply ../11-LL-012.patch && git add -A CLAUDE.md README.md package.json && git commit -m "fix(LL-012): Firebase setup checklist, CLAUDE.md corrections, engines"
+git apply ../12-LL-011.patch && git add -A src && git commit -m "fix(LL-011): warn that deadlines are browser-only; Download all as .ics"
 git status                        # should be clean
 git stash drop
-mv ../FIX_LOG.md ../audit-patches . && git add FIX_LOG.md && git commit -m "docs: add FIX_LOG.md"
+mv ../09-LL-010.patch ../10-LL-013.patch ../11-LL-012.patch ../12-LL-011.patch audit-patches/ && mv ../FIX_LOG.md . && git add FIX_LOG.md audit-patches && git commit -m "docs: FIX_LOG Phase 3"
 ```
-`audit-patches/` doesn't need to be committed; delete it once the commits exist.
 
-## Next: Phase 3
-LL-010 (ask before installing test dependencies), LL-013, LL-012, LL-011. Not started.
+## Next: Phase 4
+LL-009, LL-017, LL-018, LL-014 (CSP), LL-015 (`npm audit fix`, move `shadcn` to devDependencies, remove `next-themes`),
+then section 5 minor issues. Not started.

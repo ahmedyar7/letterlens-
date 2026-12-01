@@ -97,13 +97,26 @@ export function foldLine(line: string): string {
 }
 
 export function toIcs(e: CalendarEvent, now: Date = new Date(), uid: string = crypto.randomUUID()): string {
-  const day = compactDate(e.dateIso);
+  return toIcsCalendar([{ event: e, uid }], now);
+}
+
+/** One .ics with several events (LL-011, "Download all"). A stable uid (the deadline id) lets a re-import update, not duplicate. */
+export function toIcsCalendar(events: { event: CalendarEvent; uid: string }[], now: Date = new Date()): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//LetterLens//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
+    ...events.flatMap(({ event, uid }) => veventLines(event, now, uid)),
+    "END:VCALENDAR",
+  ];
+  return lines.map(foldLine).join("\r\n") + "\r\n";
+}
+
+function veventLines(e: CalendarEvent, now: Date, uid: string): string[] {
+  const day = compactDate(e.dateIso);
+  return [
     "BEGIN:VEVENT",
     `UID:${uid}@letterlens`,
     `DTSTAMP:${utcStamp(now)}`,
@@ -118,9 +131,7 @@ export function toIcs(e: CalendarEvent, now: Date = new Date(), uid: string = cr
     "TRIGGER:-P3D",
     "END:VALARM",
     "END:VEVENT",
-    "END:VCALENDAR",
   ];
-  return lines.map(foldLine).join("\r\n") + "\r\n";
 }
 
 /** Timed 9:00–9:30 (an all-day end date is exclusive, so dates=D/D would be zero-length; finding 5). No ctz → matches the floating .ics. */

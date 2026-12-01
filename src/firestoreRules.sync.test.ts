@@ -14,3 +14,15 @@ describe("firestore.rules is in sync with DEADLINE_FIELDS (LL-003)", () => {
     expect(quoted(hasOnly, "'")).toEqual(quoted(fields, '"'));
   });
 });
+
+describe("firestore.rules is in sync with LETTER_TYPES (LL-013)", () => {
+  it("accepts exactly the letter types in src/types.ts", () => {
+    const quoted = (s: string, q: string) => [...s.matchAll(new RegExp(`${q}([a-z_]+)${q}`, "g"))].map((m) => m[1]).sort();
+    const rules = readFileSync("firestore.rules", "utf8");
+    const inRules = /d\.letterType in \[([^\]]*)\]/.exec(rules)?.[1] ?? "";
+    const types = readFileSync("src/types.ts", "utf8");
+    const declared = /LETTER_TYPES = \[([^\]]*)\]/.exec(types)?.[1] ?? "";
+    expect(quoted(declared, '"').length).toBeGreaterThan(0);
+    expect(quoted(inRules, "'")).toEqual(quoted(declared, '"'));
+  });
+});

@@ -1,5 +1,6 @@
 import type { Amount, Deadline, Extraction } from "@/types";
 import { daysUntil, findGermanDates, parseIsoDate } from "./dates";
+import { normalizeCurrency } from "./text";
 import { findQuote } from "./textmatch";
 
 // Plan §4.4 + consistency checks (Part A, finding 3). Every model output passes through here before display.
@@ -110,10 +111,6 @@ function validateDeadline(d: Deadline, ocrText: string, now: Date): ValidatedDea
   return { ...d, check: check(reasons, span), daysLeft };
 }
 
-function normalizeCurrency(currency: string): string | null {
-  const c = currency.trim().toLowerCase();
-  return c === "eur" || c === "€" || c === "euro" ? "EUR" : null;
-}
 
 const groupInt = (int: string, sep: string) => int.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 

@@ -1,4 +1,4 @@
-import type { LetterType } from "@/types";
+import { LETTER_TYPES, type LetterType } from "@/types";
 
 // Prompt TEXT: the built-in defaults. Remote Config (config.ts) may replace the text, never the inference mode.
 // Pure module (no Firebase), so config.ts and its tests can use it. models.ts builds the models from these.
@@ -8,7 +8,7 @@ export type HintType = Exclude<LetterType, "other">;
 export type LetterTypeHints = Partial<Record<HintType, string[]>>;
 
 /** Order in which hints are written into the prompt (same as the schema's letterType enum). */
-export const HINT_TYPES: readonly HintType[] = ["broadcast_fee", "residence_permit", "health_insurance", "tax", "rent", "utility"];
+export const HINT_TYPES: readonly HintType[] = LETTER_TYPES.filter((t): t is HintType => t !== "other");
 
 /** German keywords per letter type (the values tuned on Day 1). */
 export const DEFAULT_LETTER_TYPE_HINTS: LetterTypeHints = {
