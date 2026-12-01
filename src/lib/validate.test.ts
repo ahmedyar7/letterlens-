@@ -187,3 +187,23 @@ describe("validate — purity", () => {
     expect(input).toEqual(before);
   });
 });
+
+// LL-005: whatever reaches validate() comes from parseExtraction(); this documents why that matters.
+describe("validate — needs parsed input (LL-005)", () => {
+  it("throws on a raw answer with missing fields (parseExtraction must run first)", () => {
+    expect(() => validate({} as Extraction, OCR, now)).toThrow();
+  });
+});
+
+// LL-008: an action that names an account number the letter doesn't contain is flagged.
+describe("validate — actions (LL-008)", () => {
+  const ocr = "Bitte überweisen Sie 55,08 Euro bis zum 15.12.2026 auf IBAN DE00 1234 5678 9012 3456 78.";
+  it("flags an IBAN in an action that is not in the letter", () => {
+    const v = validate(
+      extraction({ actions: ["Pay 55.08 EUR to DE99 9999 9999 9999 9999 99", "Pay 55.08 EUR to DE00 1234 5678 9012 3456 78", "Keep the letter"] }),
+      ocr,
+      now,
+    );
+    expect(v.actionChecks).toEqual([false, true, true]);
+  });
+});

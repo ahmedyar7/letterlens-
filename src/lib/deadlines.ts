@@ -48,6 +48,8 @@ export const deadlineConverter: FirestoreDataConverter<StoredDeadline> = {
       amount,
       status: d.status === "done" ? "done" : "open",
       inferenceSource: d.inferenceSource === "in_cloud" ? "in_cloud" : "on_device",
+      // LL-003: only an explicit true counts. Documents saved before the field existed show "Please verify".
+      verified: d.verified === true,
       createdAt: d.createdAt instanceof Timestamp ? d.createdAt.toDate() : null,
     };
   },
@@ -67,6 +69,7 @@ function fields(data: DeadlineData) {
     amount: data.amount ? { value: data.amount.value, currency: data.amount.currency } : null,
     status: data.status,
     inferenceSource: data.inferenceSource,
+    verified: data.verified,
   };
 }
 

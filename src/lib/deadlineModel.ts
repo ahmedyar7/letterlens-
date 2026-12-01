@@ -24,6 +24,8 @@ export interface DeadlineData {
   status: DeadlineStatus;
   /** "on_device" | "in_cloud" (Part A, finding 8) */
   inferenceSource: InferenceSource;
+  /** false: the date failed validation and the user confirmed it by hand before saving (LL-003) */
+  verified: boolean;
 }
 
 /** Exactly the fields firestore.rules allows. Keep in sync with firestore.rules. */
@@ -36,6 +38,7 @@ export const DEADLINE_FIELDS = [
   "amount",
   "status",
   "inferenceSource",
+  "verified",
   "createdAt",
 ] as const;
 
@@ -48,7 +51,8 @@ export function toDeadlineData(input: {
   profile?: UserProfile;
 }): DeadlineData {
   const { deadline, extraction, source, profile } = input;
-  const first = extraction.amounts.find((a) => Number.isFinite(a.value) && a.value > 0);
+  // LL-003 / LL-016: only an amount that passed validation (found in the letter, currency normalised to "EUR").
+  const first = extraction.amounts.find((a) => a.check.ok && Number.isFinite(a.value) && a.value > 0);
   const amount = first ? { value: first.value, currency: first.currency } : null;
   // LL-007: a private sender's name is never stored; see safeSenderName().
   const senderName = redact(safeSenderName(extraction.senderName, extraction.letterType), { profile }).redacted.slice(0, SENDER_MAX);
@@ -68,6 +72,7 @@ export function toDeadlineData(input: {
     amount,
     status: "open",
     inferenceSource: source,
+    verified: deadline.check.ok,
   };
 }
 
@@ -92,12 +97,17 @@ export function noonUtcMillis(dueDateIso: string): number {
   return Date.UTC(y, m - 1, d, 12, 0, 0);
 }
 
+export const UNVERIFIED_PREFIX = "Please verify: ";
+export const UNVERIFIED_NOTE = "Please verify this date against the letter: LetterLens couldn't confirm it.";
+
 /** Calendar event for a SAVED deadline (title and sender were redacted before they were stored). */
 export function storedToEvent(d: DeadlineData): CalendarEvent {
   const typeLabel = LETTER_TYPE_LABEL[d.letterType] ?? LETTER_TYPE_LABEL.other;
-  const lines = [`Letter: ${typeLabel}`];
+  const lines = d.verified ? [] : [UNVERIFIED_NOTE, ""];
+  lines.push(`Letter: ${typeLabel}`);
   if (d.senderName && d.senderName !== typeLabel) lines.push(`From: ${d.senderName}`);
   if (d.amount) lines.push(`Amount: ${formatAmount(d.amount.value, d.amount.currency)}`);
   lines.push("", EVENT_FOOTER);
-  return { dateIso: d.dueDateIso, title: d.title, description: lines.join("\n") };
+  const title = d.verified ? d.title : `${UNVERIFIED_PREFIX}${d.title}`;
+  return { dateIso: d.dueDateIso, title, description: lines.join("\n") };
 }

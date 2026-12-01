@@ -43,6 +43,8 @@ export interface ValidatedExtraction extends Omit<Extraction, "deadlines" | "amo
   amounts: ValidatedAmount[];
   noDeadlineFound: boolean;
   allOk: boolean;
+  /** One per action: false when it names an IBAN the letter doesn't contain (LL-008). */
+  actionChecks: boolean[];
 }
 
 export const REASON_TEXT: Record<VerifyReason, string> = {
@@ -156,6 +158,14 @@ function validateAmount(a: Amount, ocrText: string): ValidatedAmount {
   return { ...a, currency: currency ?? a.currency, check: check(reasons, span) };
 }
 
+const ACTION_IBAN_RE = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/gi;
+const compact = (s: string) => s.replace(/\s+/g, "").toUpperCase();
+
+/** LL-008: an action may only name an account number that is printed in the letter. */
+function actionOk(action: string, ocrCompact: string): boolean {
+  return [...action.matchAll(ACTION_IBAN_RE)].every((m) => ocrCompact.includes(compact(m[0])));
+}
+
 /** Deadlines sorted by date ascending; unparseable ones last. */
 function byDate(a: ValidatedDeadline, b: ValidatedDeadline): number {
   const ua = a.check.reasons.includes("date_unparseable");
@@ -175,5 +185,6 @@ export function validate(extraction: Extraction, ocrText: string, now: Date = ne
     amounts,
     noDeadlineFound: deadlines.length === 0,
     allOk: deadlines.every((d) => d.check.ok) && amounts.every((a) => a.check.ok),
+    actionChecks: extraction.actions.map((a) => actionOk(a, compact(ocrText))),
   };
 }

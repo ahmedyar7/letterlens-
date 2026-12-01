@@ -199,3 +199,17 @@ describe("error messages (Day 4)", () => {
     expect(toOcrError(false).retryable).toBe(true);
   });
 });
+
+// LL-016: a Firestore rules rejection is not an App Check / ad-blocker problem.
+describe("toUserError — Firestore permission-denied (LL-016)", () => {
+  it("doesn't blame App Check or ad blockers for a Firestore rules rejection", () => {
+    const e = { name: "FirebaseError", code: "permission-denied", message: "Missing or insufficient permissions." };
+    const out = toUserError(e, false);
+    expect(out.message).not.toMatch(/ad or script blockers|App Check/i);
+    expect(out.message).toMatch(/couldn't be saved|wasn't allowed/i);
+  });
+
+  it("still treats App Check failures as a security check", () => {
+    expect(toUserError({ code: "appCheck/fetch-status-error", message: "403" }, false).message).toMatch(/Security check failed/);
+  });
+});

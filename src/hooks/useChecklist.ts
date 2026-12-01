@@ -53,6 +53,7 @@ export function useChecklist(result: AnalysisResult) {
           profile: profileFor(result.input),
           piiSpans: result.piiSpans,
           text: result.text,
+          knownSpans: result.knownSpans,
         });
         pendingRef.current = { runId, map };
         const r = await runChecklist(input);

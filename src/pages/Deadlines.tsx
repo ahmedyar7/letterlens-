@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarX2, Download, Lock, Trash2, WifiOff } from "lucide-react";
+import { AlertTriangle, CalendarX2, Download, Lock, Trash2, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -231,6 +231,11 @@ function DeadlineItem({ uid, d, today }: { uid: string; d: StoredDeadline; today
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {d.senderName && <span>{d.senderName}</span>}
           {d.amount && <span className="font-medium text-foreground">{formatAmount(d.amount.value, d.amount.currency)}</span>}
+          {!d.verified && (
+            <span className={chipClass("warning", "sm")} title="LetterLens couldn't confirm this date in the letter. Check the original.">
+              <AlertTriangle aria-hidden /> Please verify
+            </span>
+          )}
           <span className={chipClass("neutral", "sm")}>{LETTER_TYPE_LABEL[d.letterType]}</span>
           <RouteBadge source={d.inferenceSource} size="sm" />
         </div>

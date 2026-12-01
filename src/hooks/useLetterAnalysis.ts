@@ -18,7 +18,7 @@ import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
 import { nanoStatus } from "@/lib/nano";
 import { runOcr } from "@/lib/ocr";
 import { getProfile, profileFor } from "@/lib/profile";
-import { redact, type PiiKind, type RedactionMap } from "@/lib/redact";
+import { redact, spansFromMap, type PiiKind, type RedactionMap } from "@/lib/redact";
 import { canSkipConsent, grantSessionConsent } from "@/lib/sessionConsent";
 import { validate } from "@/lib/validate";
 import type { ExtractionResult } from "@/types";
@@ -79,7 +79,7 @@ export function useLetterAnalysis() {
   );
 
   const finish = useCallback(
-    (ctx: RunContext, route: Route, r: ExtractionResult, extra: Pick<AnalysisResult, "piiSpans" | "redactionCounts" | "truncated">, data = r.data) => {
+    (ctx: RunContext, route: Route, r: ExtractionResult, extra: Pick<AnalysisResult, "piiSpans" | "redactionCounts" | "truncated" | "knownSpans">, data = r.data) => {
       const expected = route === "A" ? "on_device" : "in_cloud";
       const sourceMismatch = r.source !== expected;
       if (sourceMismatch) console.warn(`LetterLens: route ${route} expected ${expected}, SDK reported ${r.source ?? "nothing"}`);
@@ -107,16 +107,15 @@ export function useLetterAnalysis() {
       pendingRef.current = null; // a second click can't start a second request
       const { map } = pending;
       dispatch({ type: "extracting", runId, route: "B", startedAt: Date.now() });
-      let r: ExtractionResult;
+      // LL-005: restore + validate are inside the try, so ANY failure ends in an error state, never a stuck spinner.
       try {
-        r = await extractInCloudRoute(pending.redactedText);
+        const r: ExtractionResult = await extractInCloudRoute(pending.redactedText);
+        if (!isCurrent(runId)) return;
+        const restored = restoreExtraction(r.data, map);
+        finish(pending, "B", r, { piiSpans: [], redactionCounts: pending.counts, truncated: false, knownSpans: spansFromMap(map) }, restored);
       } catch (e) {
         if (isCurrent(runId)) dispatch({ type: "error", runId, ...toUserError(e) });
-        return;
       }
-      if (!isCurrent(runId)) return;
-      const restored = restoreExtraction(r.data, map);
-      finish(pending, "B", r, { piiSpans: [], redactionCounts: pending.counts, truncated: false }, restored);
       // `map` goes out of scope here; nothing else references it.
     },
     [finish, isCurrent],
@@ -179,7 +178,12 @@ export function useLetterAnalysis() {
         return;
       }
       if (!isCurrent(ctx.runId)) return;
-      finish(ctx, "A", r, { piiSpans: r.data.piiSpans.map((p) => ({ ...p })), redactionCounts: null, truncated });
+      try {
+        finish(ctx, "A", r, { piiSpans: r.data.piiSpans.map((p) => ({ ...p })), redactionCounts: null, truncated, knownSpans: [] });
+      } catch (e) {
+        // LL-005: a validation crash is a local bug, not a reason to offer the cloud.
+        dispatch({ type: "error", runId: ctx.runId, ...toUserError(e) });
+      }
     },
     [finish, isCurrent, toConsent],
   );

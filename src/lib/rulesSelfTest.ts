@@ -22,6 +22,7 @@ export async function rulesSelfTest(): Promise<string> {
     amount: null,
     status: "open",
     inferenceSource: "on_device",
+    verified: true,
     createdAt: serverTimestamp(),
   };
 

@@ -50,6 +50,17 @@ export const PLACEHOLDER_LABELS: readonly string[] = Object.values(LABEL);
 /** Regex source for one placeholder such as "[NAME_1]". The single definition used across the app. */
 export const PLACEHOLDER_PATTERN = String.raw`\[(?:${PLACEHOLDER_LABELS.join("|")})_\d+\]`;
 
+/**
+ * The values a redaction removed, with their kind (LL-006). Lets a LATER redaction of restored model output catch
+ * values that were found by context ("Frau Khan") and have lost it ("Reply to Khan"). Memory only, like the map.
+ */
+export function spansFromMap(map: RedactionMap): { text: string; kind: PiiKind }[] {
+  const kindByLabel = new Map(Object.entries(LABEL).map(([kind, label]) => [label, kind as PiiKind]));
+  return Object.entries(map)
+    .map(([ph, text]) => ({ text, kind: kindByLabel.get(/^\[([A-Z]+)_\d+\]$/.exec(ph)?.[1] ?? "") ?? "id" }))
+    .sort((a, b) => b.text.length - a.text.length);
+}
+
 /** Splits text into [literal, placeholder, literal, …]: odd indices are placeholders. */
 export function splitPlaceholders(text: string): string[] {
   return text.split(new RegExp(`(${PLACEHOLDER_PATTERN})`));

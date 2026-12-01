@@ -25,6 +25,7 @@ function extraction(overrides: Partial<ValidatedExtraction> = {}): ValidatedExtr
     piiSpans: [{ text: "MARKER_PII_SPAN", kind: "other" }],
     noDeadlineFound: false,
     allOk: true,
+    actionChecks: [],
     ...overrides,
   };
 }
@@ -182,5 +183,39 @@ describe("buildChecklistRequest + restoreChecklistItems", () => {
     expect(r.items[0]).toBe("Call [PHONE_7]");
     expect(r.items[1]).not.toContain("[IBAN_1]");
     expect(r.leftoverPlaceholders).toBe(true);
+  });
+});
+
+// LL-006: Route B round trip. Layer 1 caught "Khan" only BY CONTEXT ("Frau Khan"). After the cloud answer is restored,
+// "Reply to Khan" has no "Frau" in front; the checklist (PREFER_ON_DEVICE, may go to the cloud without asking) must
+// still not send it.
+describe("buildChecklistRequest — Route B round trip (LL-006)", () => {
+  it("re-redacts values the first redaction caught by context", async () => {
+    const { redact, spansFromMap } = await import("./redact");
+    const { restoreExtraction } = await import("./analysis");
+    const letter = "Sehr geehrte Frau Khan,\nbitte zahlen Sie bis zum 15.12.2026.\nFrau Khan, geb. Malik";
+    const first = redact(letter); // no profile: the default on Route B
+    expect(first.redacted).not.toContain("Khan");
+
+    // What the cloud model answered, in placeholders, then restored on the device.
+    const nameKey = Object.keys(first.map).find((k) => first.map[k] === "Khan")!;
+    const maidenKey = Object.keys(first.map).find((k) => first.map[k] === "Malik")!;
+    const cloud = extraction({
+      deadlines: [{ dateIso: "2026-12-15", what: `Pay for ${nameKey}`, sourceQuote: "", check: ok, daysLeft: 18 }],
+      actions: [`Reply to ${nameKey}`, `Mention your maiden name ${maidenKey}`],
+      piiSpans: [],
+    });
+    const restored = restoreExtraction(cloud, first.map) as ValidatedExtraction;
+    expect(restored.actions[0]).toBe("Reply to Khan");
+
+    const { input } = buildChecklistRequest(restored, {
+      profile: {},
+      piiSpans: [],
+      text: letter,
+      knownSpans: spansFromMap(first.map),
+    });
+    expect(input).not.toContain("Khan");
+    expect(input).not.toContain("Malik");
+    expect(input).toContain("2026-12-15");
   });
 });

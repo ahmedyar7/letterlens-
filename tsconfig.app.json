@@ -32,6 +32,7 @@
     "src"
   ],
   "exclude": [
-    "src/privacy.invariants.test.ts"
+    "src/privacy.invariants.test.ts",
+    "src/firestoreRules.sync.test.ts"
   ]
 }

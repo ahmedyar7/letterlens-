@@ -32,6 +32,8 @@ export interface AnalysisResult {
   piiSpans: Extraction["piiSpans"];
   /** Route B only */
   redactionCounts: Record<PiiKind, number> | null;
+  /** Route B: what the consent-step redaction removed (spansFromMap), so later cloud calls re-redact it (LL-006). Memory only. */
+  knownSpans: { text: string; kind: PiiKind }[];
   truncated: boolean;
 }
 
@@ -181,6 +183,10 @@ export function toUserError(err: unknown, dev: boolean = import.meta.env.DEV): {
   }
   if (http === 429 || /\b429\b|quota|resource[_-]exhausted|rate.?limit/.test(haystack)) {
     return { message: "The cloud model is busy. Try again in a minute.", retryable: true };
+  }
+  // LL-016: Firestore's bare "permission-denied" is a rules rejection (e.g. a field it doesn't accept), not App Check.
+  if (str(e.code) === "permission-denied" && !/app.?check/.test(haystack)) {
+    return { message: "This change wasn't allowed, so it couldn't be saved. Reload the page and try again.", retryable: false };
   }
   if (http === 401 || http === 403 || /app.?check|\b403\b|permission[_-]denied|unauthenticated/.test(haystack)) {
     return dev
