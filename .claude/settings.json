@@ -20,5 +20,8 @@
       "Read(./.env.local)",
       "Read(./.env)"
     ]
+  },
+  "enabledPlugins": {
+    "frontend-design@anthropic-plugin-directory": true
   }
 }
