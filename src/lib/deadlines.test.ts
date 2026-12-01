@@ -89,3 +89,12 @@ describe("helpers", () => {
     expect(e.description).not.toContain("bis zum");
   });
 });
+
+describe("toDeadlineData — sender name policy (LL-007)", () => {
+  it("stores the letter-type label, not a private landlord's name", () => {
+    const x = validated({ senderName: "Klaus Beispiel", letterType: "rent" });
+    const data = toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device" });
+    expect(data.senderName).toBe("Rent (Miete)");
+    expect(data.title).not.toContain("Klaus");
+  });
+});

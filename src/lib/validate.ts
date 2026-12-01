@@ -73,6 +73,18 @@ function quoteCheck(quote: string, ocrText: string, reasons: VerifyReason[]): Te
   return { start: match.start, end: match.end };
 }
 
+/**
+ * The letter text the quote matched, widened to whole whitespace-separated tokens (a fuzzy match can start or end
+ * inside "15.12.2026"). Dates and amounts are checked against THIS, never against the model's own sourceQuote: a
+ * fuzzy match tolerates OCR noise, so a quote that differs from the letter only in a digit would otherwise pass (LL-002).
+ */
+function letterSlice(ocrText: string, span: TextSpan): string {
+  let { start, end } = span;
+  while (start > 0 && !/\s/.test(ocrText[start - 1])) start--;
+  while (end < ocrText.length && !/\s/.test(ocrText[end])) end++;
+  return ocrText.slice(start, end);
+}
+
 function check(reasons: VerifyReason[], span: TextSpan | null): FieldCheck {
   return { ok: reasons.length === 0, reasons, span };
 }
@@ -88,8 +100,8 @@ function validateDeadline(d: Deadline, ocrText: string, now: Date): ValidatedDea
     if (daysLeft < MIN_DAYS || daysLeft > MAX_DAYS) reasons.push("date_out_of_range");
   }
   const span = quoteCheck(d.sourceQuote, ocrText, reasons);
-  if (parsed && d.sourceQuote.trim()) {
-    const written = findGermanDates(d.sourceQuote);
+  if (parsed && span) {
+    const written = findGermanDates(letterSlice(ocrText, span));
     if (written.length === 0) reasons.push("date_not_in_quote");
     else if (!written.includes(d.dateIso)) reasons.push("date_mismatch");
   }
@@ -138,7 +150,7 @@ function validateAmount(a: Amount, ocrText: string): ValidatedAmount {
   const currency = normalizeCurrency(a.currency);
   if (!currency) reasons.push("currency_unknown");
   const span = quoteCheck(a.sourceQuote, ocrText, reasons);
-  if (a.sourceQuote.trim() && Number.isFinite(a.value) && !amountInQuote(a.value, a.sourceQuote)) {
+  if (span && Number.isFinite(a.value) && !amountInQuote(a.value, letterSlice(ocrText, span))) {
     reasons.push("amount_not_in_quote");
   }
   return { ...a, currency: currency ?? a.currency, check: check(reasons, span) };

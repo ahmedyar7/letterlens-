@@ -1,6 +1,6 @@
 import type { InferenceSource } from "firebase/ai";
 import type { LetterType } from "@/types";
-import { buildEventText, EVENT_FOOTER, type CalendarEvent } from "./calendar";
+import { buildEventText, EVENT_FOOTER, safeSenderName, type CalendarEvent } from "./calendar";
 import { formatAmount, LETTER_TYPE_LABEL } from "./labels";
 import { redact, type UserProfile } from "./redact";
 import type { ValidatedDeadline, ValidatedExtraction } from "./validate";
@@ -50,7 +50,8 @@ export function toDeadlineData(input: {
   const { deadline, extraction, source, profile } = input;
   const first = extraction.amounts.find((a) => Number.isFinite(a.value) && a.value > 0);
   const amount = first ? { value: first.value, currency: first.currency } : null;
-  const senderName = redact(extraction.senderName.trim(), { profile }).redacted.slice(0, SENDER_MAX);
+  // LL-007: a private sender's name is never stored; see safeSenderName().
+  const senderName = redact(safeSenderName(extraction.senderName, extraction.letterType), { profile }).redacted.slice(0, SENDER_MAX);
   const { title } = buildEventText({
     what: deadline.what,
     senderName,
@@ -93,8 +94,9 @@ export function noonUtcMillis(dueDateIso: string): number {
 
 /** Calendar event for a SAVED deadline (title and sender were redacted before they were stored). */
 export function storedToEvent(d: DeadlineData): CalendarEvent {
-  const lines = [`Letter: ${LETTER_TYPE_LABEL[d.letterType] ?? LETTER_TYPE_LABEL.other}`];
-  if (d.senderName) lines.push(`From: ${d.senderName}`);
+  const typeLabel = LETTER_TYPE_LABEL[d.letterType] ?? LETTER_TYPE_LABEL.other;
+  const lines = [`Letter: ${typeLabel}`];
+  if (d.senderName && d.senderName !== typeLabel) lines.push(`From: ${d.senderName}`);
   if (d.amount) lines.push(`Amount: ${formatAmount(d.amount.value, d.amount.currency)}`);
   lines.push("", EVENT_FOOTER);
   return { dateIso: d.dueDateIso, title: d.title, description: lines.join("\n") };

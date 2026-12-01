@@ -47,7 +47,7 @@ const UNDER_THE_HOOD: { title: string; text: string }[] = [
   },
   {
     title: "Cloud: ONLY_IN_CLOUD, after redaction and approval",
-    text: "Without Gemini Nano, and for Explain more, the text first goes through redaction on the device (your profile, pattern rules for IBANs, reference numbers, emails, phone numbers, names after Frau/Herr and dates of birth, plus personal details Gemini Nano found). You see exactly what will be sent and approve it; only then is it sent with ONLY_IN_CLOUD. The placeholders in the answer are filled back in on your device.",
+    text: "Without Gemini Nano, and for Explain more, the text first goes through redaction on the device (your profile, pattern rules for the recipient address block, IBANs, tax and reference numbers, emails, phone numbers, names after Frau/Herr or a greeting, and dates of birth, plus personal details Gemini Nano found). You see exactly what will be sent and approve it; only then is it sent with ONLY_IN_CLOUD. The placeholders in the answer are filled back in on your device.",
   },
   {
     title: "Checklist: PREFER_ON_DEVICE",

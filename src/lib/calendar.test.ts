@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { buildEventText, EVENT_FOOTER, escapeIcsText, foldLine, googleCalendarUrl, icsFileName, toIcs } from "./calendar";
+import {
+  buildEventText,
+  EVENT_FOOTER,
+  escapeIcsText,
+  foldLine,
+  googleCalendarUrl,
+  googleDisclosure,
+  icsFileName,
+  safeSenderName,
+  toIcs,
+} from "./calendar";
 
 const now = new Date(Date.UTC(2026, 10, 27, 8, 30, 0));
 const event = { dateIso: "2026-12-15", title: "Pay broadcast fee", description: "Line 1\nLine 2" };
@@ -100,4 +110,44 @@ describe("buildEventText", () => {
 
 it("icsFileName", () => {
   expect(icsFileName("2026-12-15", "broadcast_fee")).toBe("letterlens-broadcast_fee-2026-12-15.ics");
+});
+
+// LL-007: a private person's name (e.g. a landlord) is never stored or sent to Google; the disclosure says what is sent.
+describe("safeSenderName / googleDisclosure (LL-007)", () => {
+  it("keeps an organisation's name", () => {
+    expect(safeSenderName("Stadtwerke Musterstadt GmbH", "utility")).toBe("Stadtwerke Musterstadt GmbH");
+    expect(safeSenderName("Finanzamt Musterstadt", "tax")).toBe("Finanzamt Musterstadt");
+  });
+
+  it("uses the letter-type label for a rent letter, even from a company", () => {
+    expect(safeSenderName("Musterhaus Immobilien GmbH", "rent")).toBe("Rent (Miete)");
+  });
+
+  it("uses the letter-type label for a sender that is not clearly an organisation", () => {
+    expect(safeSenderName("Klaus Beispiel", "other")).toBe("Other letter");
+    expect(safeSenderName("Jonas Schäfer", "utility")).toBe("Utilities (Stadtwerke)");
+  });
+
+  it("never puts a private landlord's name in the event text", () => {
+    const { title, description } = buildEventText({ what: "Reply to the rent increase", senderName: "Klaus Beispiel", letterType: "rent" });
+    expect(title + description).not.toContain("Klaus");
+    expect(title).toBe("Reply to the rent increase");
+    expect(description).not.toContain("From:");
+  });
+
+  it("lists exactly the fields in the Google Calendar link", () => {
+    const withAll = buildEventText({
+      what: "Pay",
+      senderName: "Stadtwerke Musterstadt GmbH",
+      letterType: "utility",
+      amount: { value: 89.9, currency: "EUR" },
+    });
+    expect(googleDisclosure({ dateIso: "2026-12-08", ...withAll })).toBe(
+      "Google Calendar link: sends the date, the title and a note with the letter type, sender, amount and task to Google.",
+    );
+    const bare = buildEventText({ what: "Reply", senderName: "Klaus Beispiel", letterType: "rent" });
+    expect(googleDisclosure({ dateIso: "2026-12-08", ...bare })).toBe(
+      "Google Calendar link: sends the date, the title and a note with the letter type and task to Google.",
+    );
+  });
 });

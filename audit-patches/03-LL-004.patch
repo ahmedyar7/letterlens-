@@ -1,0 +1,263 @@
+diff --git a/s3/src/components/AutoSentNotice.tsx b/src/components/AutoSentNotice.tsx
+new file mode 100644
+index 0000000..97b1953
+--- /dev/null
++++ b/src/components/AutoSentNotice.tsx
+@@ -0,0 +1,40 @@
++import { useEffect, useState } from "react";
++import { toast } from "sonner";
++import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
++import RedactionPreview from "@/components/RedactionPreview";
++import type { AutoSent } from "@/hooks/useLetterAnalysis";
++import { getProfile, isProfileSet } from "@/lib/profile";
++
++// LL-004: when "don't ask again" skipped the consent dialog, say so (non-blocking) and let the user see exactly what
++// was sent. Texts and counts only: the redaction map stays in useLetterAnalysis.
++
++export default function AutoSentNotice({ sent }: { sent: AutoSent | null }) {
++  const [viewing, setViewing] = useState<AutoSent | null>(null);
++
++  useEffect(() => {
++    if (!sent) return;
++    toast("Sent to cloud", {
++      id: `auto-sent-${sent.runId}`,
++      description: "You chose not to be asked again in this session. Personal details were removed first.",
++      action: { label: "View what was sent", onClick: () => setViewing(sent) },
++    });
++  }, [sent]);
++
++  if (!viewing) return null;
++  return (
++    <Dialog open onOpenChange={(open) => !open && setViewing(null)}>
++      <DialogContent className="sm:max-w-4xl">
++        <DialogHeader>
++          <DialogTitle>What was sent to the cloud</DialogTitle>
++          <DialogDescription>The letter on this device, next to the redacted text that was sent.</DialogDescription>
++        </DialogHeader>
++        <RedactionPreview
++          original={viewing.text}
++          redacted={viewing.redactedText}
++          counts={viewing.counts}
++          layers={{ route: "B", nanoSpans: 0, profileSet: isProfileSet(getProfile()), isSample: viewing.inputKind === "sample" }}
++        />
++      </DialogContent>
++    </Dialog>
++  );
++}
+diff --git a/src/components/ConsentDialog.tsx b/src/components/ConsentDialog.tsx
+index 47f7507..d5e7d80 100644
+--- a/src/components/ConsentDialog.tsx
++++ b/src/components/ConsentDialog.tsx
+@@ -104,12 +104,15 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
+           </CollapsibleContent>
+         </Collapsible>
+ 
+-        <div className="flex items-center gap-2">
+-          <Checkbox id={checkboxId} checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+-          <Label htmlFor={checkboxId} className="font-normal">
+-            Don't ask again until I reload
+-          </Label>
+-        </div>
++        {/* LL-004: never offered for a Route A failure or while Settings is empty (sessionConsent.ts). */}
++        {state.reason !== "device_error" && profileSet && (
++          <div className="flex items-center gap-2">
++            <Checkbox id={checkboxId} checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
++            <Label htmlFor={checkboxId} className="font-normal">
++              Don't ask again until I reload or change my Settings
++            </Label>
++          </div>
++        )}
+ 
+         {cloud !== "ready" && (
+           <p role="status" className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm">
+diff --git a/src/hooks/useLetterAnalysis.ts b/src/hooks/useLetterAnalysis.ts
+index 1350888..4142e24 100644
+--- a/src/hooks/useLetterAnalysis.ts
++++ b/src/hooks/useLetterAnalysis.ts
+@@ -1,4 +1,4 @@
+-import { useCallback, useEffect, useReducer, useRef } from "react";
++import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+ import {
+   analysisReducer,
+   decideRoute,
+@@ -17,8 +17,9 @@ import {
+ import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
+ import { nanoStatus } from "@/lib/nano";
+ import { runOcr } from "@/lib/ocr";
+-import { profileFor } from "@/lib/profile";
++import { getProfile, profileFor } from "@/lib/profile";
+ import { redact, type PiiKind, type RedactionMap } from "@/lib/redact";
++import { canSkipConsent, grantSessionConsent } from "@/lib/sessionConsent";
+ import { validate } from "@/lib/validate";
+ import type { ExtractionResult } from "@/types";
+ 
+@@ -30,8 +31,14 @@ import type { ExtractionResult } from "@/types";
+ //  - The RedactionMap lives only in pendingRef (keyed by runId), never in reducer state, storage or logs.
+ //  - Nothing here logs letter text, redacted text, the map, the extraction or piiSpans.
+ 
+-/** Memory only; resets on reload. Set by approveCloud({ rememberForSession: true }). Redaction still always runs. */
+-let sessionConsent = false;
++/** What was sent without asking ("don't ask again", LL-004): shown on demand from the "Sent to cloud" toast. */
++export interface AutoSent {
++  runId: number;
++  inputKind: AnalysisInput["kind"];
++  text: string;
++  redactedText: string;
++  counts: Record<PiiKind, number>;
++}
+ 
+ interface RunContext {
+   runId: number;
+@@ -55,6 +62,7 @@ export function useLetterAnalysis() {
+   const pendingRef = useRef<PendingCloud | null>(null);
+   const lastInputRef = useRef<AnalysisInput | null>(null);
+   const stateRef = useRef<AnalysisState>(state);
++  const [autoSent, setAutoSent] = useState<AutoSent | null>(null);
+   useEffect(() => {
+     stateRef.current = state;
+   }, [state]);
+@@ -119,8 +127,10 @@ export function useLetterAnalysis() {
+     (ctx: RunContext, reason: ConsentReason, deviceError?: string) => {
+       const { redacted, map, counts } = redact(ctx.text, { profile: profileFor(ctx.input) });
+       pendingRef.current = { ...ctx, redactedText: redacted, map, counts };
+-      if (sessionConsent) {
+-        void runCloud(ctx.runId); // approved earlier in this page load
++      // Approved earlier in this page load, for the same Settings profile, and not a Route A failure (LL-004).
++      if (canSkipConsent(reason, getProfile())) {
++        setAutoSent({ runId: ctx.runId, inputKind: ctx.input.kind, text: ctx.text, redactedText: redacted, counts });
++        void runCloud(ctx.runId);
+         return;
+       }
+       dispatch({
+@@ -223,7 +233,7 @@ export function useLetterAnalysis() {
+     (opts?: { rememberForSession?: boolean }) => {
+       const s = stateRef.current;
+       if (s.phase !== "needs_consent" || !isCurrent(s.runId)) return;
+-      if (opts?.rememberForSession) sessionConsent = true;
++      if (opts?.rememberForSession) grantSessionConsent(getProfile());
+       dispatch({ type: "approve", runId: s.runId, startedAt: Date.now() });
+       void runCloud(s.runId);
+     },
+@@ -258,5 +268,5 @@ export function useLetterAnalysis() {
+     void runDevice({ runId, input, text, ocrConfidence, ocrMs });
+   }, [isCurrent, runDevice]);
+ 
+-  return { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice, refreshRedaction };
++  return { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice, refreshRedaction, autoSent };
+ }
+diff --git a/s3/src/lib/sessionConsent.test.ts b/src/lib/sessionConsent.test.ts
+new file mode 100644
+index 0000000..fef76af
+--- /dev/null
++++ b/src/lib/sessionConsent.test.ts
+@@ -0,0 +1,42 @@
++import { beforeEach, describe, expect, it } from "vitest";
++import { canSkipConsent, grantSessionConsent, resetSessionConsent } from "./sessionConsent";
++
++const profile = { fullName: "Lena Hoffmann", address: "Musterstraße 12\n12345 Musterstadt" };
++
++describe("session consent (LL-004)", () => {
++  beforeEach(() => resetSessionConsent());
++
++  it("asks every time until the user ticks 'don't ask again'", () => {
++    expect(canSkipConsent("unavailable", profile)).toBe(false);
++  });
++
++  it("skips for the next Route B letter after approval with a profile", () => {
++    grantSessionConsent(profile);
++    expect(canSkipConsent("unavailable", profile)).toBe(true);
++    expect(canSkipConsent("downloadable", profile)).toBe(true);
++  });
++
++  it("never skips a Route A failure (device_error)", () => {
++    grantSessionConsent(profile);
++    expect(canSkipConsent("device_error", profile)).toBe(false);
++    expect(canSkipConsent("unavailable", profile)).toBe(true); // still granted for Route B
++  });
++
++  it("is never granted while the Settings profile is empty", () => {
++    grantSessionConsent({});
++    expect(canSkipConsent("unavailable", {})).toBe(false);
++    expect(canSkipConsent("unavailable", profile)).toBe(false);
++  });
++
++  it("resets when the profile changes, and stays reset", () => {
++    grantSessionConsent(profile);
++    expect(canSkipConsent("unavailable", { ...profile, address: "Neue Straße 1\n12345 Musterstadt" })).toBe(false);
++    expect(canSkipConsent("unavailable", profile)).toBe(false);
++  });
++
++  it("resets when the profile is cleared", () => {
++    grantSessionConsent(profile);
++    expect(canSkipConsent("unavailable", {})).toBe(false);
++    expect(canSkipConsent("unavailable", profile)).toBe(false);
++  });
++});
+diff --git a/s3/src/lib/sessionConsent.ts b/src/lib/sessionConsent.ts
+new file mode 100644
+index 0000000..0c1dbe9
+--- /dev/null
++++ b/src/lib/sessionConsent.ts
+@@ -0,0 +1,33 @@
++import type { ConsentReason } from "./analysis";
++import { isProfileSet } from "./profile";
++import type { UserProfile } from "./redact";
++
++// "Don't ask again for this session" (LL-004). Memory only; resets on reload. Redaction always still runs.
++// The approval is tied to the Settings profile it was given with:
++//  - never granted while the profile is empty (pattern rules alone can miss a name: the user must see the text),
++//  - dropped as soon as the profile changes (cleared or edited),
++//  - never used for a Route A failure ("device_error"): the user expected that letter to stay on the device.
++
++let grantedFor: string | null = null;
++
++const fingerprint = (p: UserProfile) => JSON.stringify([p.fullName?.trim() ?? "", p.address?.trim() ?? ""]);
++
++/** Remembers the approval for this page load. Ignored when the profile is empty. */
++export function grantSessionConsent(profile: UserProfile): void {
++  grantedFor = isProfileSet(profile) ? fingerprint(profile) : null;
++}
++
++/** true if the consent dialog may be skipped for this letter. Resets the approval if the profile changed. */
++export function canSkipConsent(reason: ConsentReason, profile: UserProfile): boolean {
++  if (grantedFor === null) return false;
++  if (!isProfileSet(profile) || fingerprint(profile) !== grantedFor) {
++    grantedFor = null;
++    return false;
++  }
++  return reason !== "device_error";
++}
++
++/** Tests only. */
++export function resetSessionConsent(): void {
++  grantedFor = null;
++}
+diff --git a/src/pages/Home.tsx b/src/pages/Home.tsx
+index 7457c4e..a18e0c4 100644
+--- a/src/pages/Home.tsx
++++ b/src/pages/Home.tsx
+@@ -3,6 +3,7 @@ import { FileQuestion, RotateCcw } from "lucide-react";
+ import { Button } from "@/components/ui/button";
+ import CalendarButtons from "@/components/CalendarButtons";
+ import ChecklistCard from "@/components/ChecklistCard";
++import AutoSentNotice from "@/components/AutoSentNotice";
+ import ConsentDialog from "@/components/ConsentDialog";
+ import ExplainPanel from "@/components/ExplainPanel";
+ import HeroPreview from "@/components/HeroPreview";
+@@ -29,7 +30,7 @@ const FIRST_SAMPLE: AnalysisInput = {
+ };
+ 
+ export default function Home() {
+-  const { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice, refreshRedaction } = useLetterAnalysis();
++  const { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice, refreshRedaction, autoSent } = useLetterAnalysis();
+   // Back at the upload panel while the dialog is open: nothing has been sent yet.
+   const showUpload = state.phase === "idle" || state.phase === "needs_consent";
+   const [showWelcome, setShowWelcome] = useState(() => !hasOnboarded());
+@@ -112,6 +113,7 @@ export default function Home() {
+           onRetryOnDevice={retryOnDevice}
+         />
+       )}
++      <AutoSentNotice sent={autoSent} />
+     </div>
+   );
+ }

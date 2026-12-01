@@ -1,6 +1,7 @@
 import type { LetterType } from "@/types";
 import { parseIsoDate } from "./dates";
 import { formatAmount, LETTER_TYPE_LABEL } from "./labels";
+import { looksLikeOrganisation } from "./orgs";
 import { redact, type UserProfile } from "./redact";
 
 // Hand-written iCalendar (RFC 5545); no `ics` dependency (Part A, finding 13).
@@ -23,6 +24,17 @@ function truncate(s: string, max: number): string {
   return `${cut}…`;
 }
 
+/**
+ * The sender as stored (Firestore) and sent (Google Calendar), LL-007. A rent letter, or a sender that isn't clearly
+ * an organisation, can be a private person (a landlord): then the letter-type label is used instead of the name.
+ */
+export function safeSenderName(senderName: string, letterType: string): string {
+  const typeLabel = LETTER_TYPE_LABEL[letterType as LetterType] ?? LETTER_TYPE_LABEL.other;
+  const name = senderName.trim();
+  if (!name || letterType === "rent" || !looksLikeOrganisation(name)) return typeLabel;
+  return name;
+}
+
 export function buildEventText(input: {
   what: string;
   senderName?: string;
@@ -32,7 +44,9 @@ export function buildEventText(input: {
 }): { title: string; description: string } {
   const typeLabel = LETTER_TYPE_LABEL[input.letterType as LetterType] ?? LETTER_TYPE_LABEL.other;
   const what = input.what.trim() || typeLabel;
-  const sender = input.senderName?.trim();
+  // The label is already in "Letter: …"; don't repeat it as the sender.
+  const safe = safeSenderName(input.senderName ?? "", input.letterType);
+  const sender = safe === typeLabel ? "" : safe;
   const clean = (s: string) => redact(s, { profile: input.profile }).redacted;
 
   const title = truncate(clean(sender ? `${what} — ${sender}` : what), TITLE_MAX);
@@ -122,6 +136,16 @@ export function googleCalendarUrl(e: CalendarEvent): string {
 }
 
 /** "letterlens-broadcast_fee-2026-12-15.ics" */
+/** The note under the Google Calendar button: exactly the parts googleCalendarUrl() sends for this event (LL-007). */
+export function googleDisclosure(e: CalendarEvent): string {
+  const parts = ["letter type"];
+  if (/^From: /m.test(e.description)) parts.push("sender");
+  if (/^Amount: /m.test(e.description)) parts.push("amount");
+  parts.push("task");
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+  return `Google Calendar link: sends the date, the title and a note with the ${list} to Google.`;
+}
+
 export function icsFileName(dateIso: string, letterType: string): string {
   const safeType = letterType.replace(/[^a-z0-9_]/gi, "") || "other";
   return `letterlens-${safeType}-${dateIso}.ics`;

@@ -45,7 +45,7 @@ function layerNotes({ route, nanoSpans, profileSet, isSample }: RedactionLayers,
     );
   } else {
     notes.push(
-      "Gemini Nano didn't read this letter, so only your Settings details and standard patterns (IBAN, email, phone, reference numbers, names after Frau/Herr) were removed. Check the text.",
+      "Gemini Nano didn't read this letter, so only your Settings details and standard patterns (address block, IBAN, email, phone, tax and reference numbers, names after Frau/Herr or a greeting) were removed. Other names can slip through: check the text.",
     );
   }
   if (!profileSet && !isSample) {

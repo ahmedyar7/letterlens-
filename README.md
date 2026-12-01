@@ -93,9 +93,12 @@ The On-device / Cloud badge shows the SDK's `inferenceSource`, so it reports whe
 | **Sent without the letter** | Checklist facts (redacted), when Nano isn't available |
 | **Stored in Firestore** | Title, letter type, sender, date, amount, status and route of a saved deadline |
 
-Redaction has two layers. Layer 1 is deterministic: your Settings details, names after Frau/Herr, IBANs (also with OCR
-errors), reference numbers, emails, phone numbers, and dates of birth after "geb.". Layer 2 adds the details Gemini Nano
-found, checked against the letter. No pattern is perfect, which is why you see the exact text before you approve it.
+Redaction has two layers. Layer 1 is deterministic: your Settings details, the recipient address block (the name, street
+and postcode/city lines), names after Frau/Herr/An or a greeting, IBANs (also lower-case or with OCR errors), a
+Steuernummer, numbers after labels such as Kundennummer, Aktenzeichen, Versicherungsnummer or Mietkonto, emails, phone
+numbers, and dates of birth after "geb.". Layer 2 adds the details Gemini Nano found, checked against the letter. No
+pattern is perfect, which is why you see the exact text before you approve it. If your Settings are empty, LetterLens
+asks for your name and address and opens the preview before the first cloud send.
 
 The rules are enforced by tests as well: [`src/privacy.invariants.test.ts`](src/privacy.invariants.test.ts) scans the
 source and fails if, for example, a `PREFER_*` mode appears outside the checklist. Signing in, App Check and Remote
@@ -159,8 +162,9 @@ start without the network.
 
 - Gemini Nano is slow without a GPU, and it needs Chrome on desktop.
 - Heavy OCR damage can stop a quote from matching; the field then shows _Please verify_.
-- Names that don't follow Frau/Herr/Herrn are only caught by Gemini Nano or your Settings. A reference number with a
-  misread digit can slip past the patterns. Check the preview before approving.
+- Without Gemini Nano, other people's names in the body (not in the address block, not after Frau/Herr or a greeting)
+  are only caught by your Settings. An unlabelled reference number with fewer than 9 digits, or one with a misread
+  label, can slip past the patterns. Check the preview before approving.
 - Explain more needs the cloud: Urdu and Arabic output isn't supported on-device.
 - LetterLens explains letters. It doesn't give legal advice.
 

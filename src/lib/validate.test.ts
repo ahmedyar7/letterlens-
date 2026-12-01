@@ -127,6 +127,51 @@ describe("validate — amounts", () => {
   });
 });
 
+// LL-002: the quote may match fuzzily, but the date and amount must be read from the LETTER, not the model's quote.
+describe("validate — fuzzy quote with a wrong digit (LL-002)", () => {
+  const LETTER = `Sehr geehrte Frau Khan,
+bitte zahlen Sie den Betrag bis zum 16.12.2026 auf unser Konto.
+ein Betrag von 55,08 Euro ist offen
+Mit freundlichen Grüßen`;
+  const dec1 = new Date(2026, 11, 1);
+
+  it("flags a date that differs from the letter only in one digit", () => {
+    const q = "bitte zahlen Sie den Betrag bis zum 15.12.2026";
+    const v = validate(extraction({ deadlines: [deadline("2026-12-15", q)] }), LETTER, dec1);
+    const d = v.deadlines[0];
+    expect(d.check.span).not.toBeNull(); // still found (fuzzy), so the letter can be highlighted
+    expect(d.check.ok).toBe(false);
+    expect(d.check.reasons).toContain("date_mismatch");
+    expect(v.allOk).toBe(false);
+  });
+
+  it("flags an amount that differs from the letter only in one digit", () => {
+    const v = validate(extraction({ amounts: [amount(56.08, "EUR", "ein Betrag von 56,08 Euro ist offen")] }), LETTER, dec1);
+    expect(v.amounts[0].check.span).not.toBeNull();
+    expect(v.amounts[0].check.ok).toBe(false);
+    expect(v.amounts[0].check.reasons).toContain("amount_not_in_quote");
+  });
+
+  it("still accepts the right date and amount when the quote has OCR noise in the words", () => {
+    const v = validate(
+      extraction({
+        deadlines: [deadline("2026-12-16", "bitte zahIen Sie den Betrag bis zum 16.12.2026")],
+        amounts: [amount(55.08, "EUR", "ein Betrag von 55,08 Eur0 ist offen")],
+      }),
+      LETTER,
+      dec1,
+    );
+    expect(v.deadlines[0].check).toMatchObject({ ok: true, reasons: [] });
+    expect(v.amounts[0].check).toMatchObject({ ok: true, reasons: [] });
+  });
+
+  it("does not trust the model's date when the quote isn't in the letter at all", () => {
+    const v = validate(extraction({ deadlines: [deadline("2026-12-20", "Frist: 20.12.2026")] }), LETTER, dec1);
+    expect(v.deadlines[0].check.ok).toBe(false);
+    expect(v.deadlines[0].check.reasons).toContain("quote_not_found");
+  });
+});
+
 describe("validate — purity", () => {
   it("does not mutate the input", () => {
     const input = extraction({
