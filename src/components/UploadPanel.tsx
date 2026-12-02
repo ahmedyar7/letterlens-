@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { MIN_TEXT_CHARS, visibleChars, type AnalysisInput } from "@/lib/analysis";
+import { MAX_INPUT_CHARS, MIN_TEXT_CHARS, TOO_MUCH_TEXT, visibleChars, type AnalysisInput } from "@/lib/analysis";
 import { prepareImage } from "@/lib/image";
 import type { SampleOracle } from "@/types";
 
@@ -220,6 +220,7 @@ function TextTab({ onSubmit, disabled }: Props) {
   const [text, setText] = useState("");
   const id = useId();
   const enough = visibleChars(text) >= MIN_TEXT_CHARS;
+  const tooLong = text.length > MAX_INPUT_CHARS;
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>Letter text</Label>
@@ -233,8 +234,9 @@ function TextTab({ onSubmit, disabled }: Props) {
       />
       <p id={`${id}-count`} className="text-sm text-muted-foreground">
         {text.length} characters{!enough && ` · at least ${MIN_TEXT_CHARS} needed`}
+        {tooLong && <span className="text-destructive"> · {TOO_MUCH_TEXT}</span>}
       </p>
-      <Button size="lg" onClick={() => onSubmit({ kind: "text", text })} disabled={!enough || disabled}>
+      <Button size="lg" onClick={() => onSubmit({ kind: "text", text })} disabled={!enough || tooLong || disabled}>
         Read letter
       </Button>
     </div>

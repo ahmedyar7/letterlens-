@@ -1,6 +1,7 @@
 import type { Source } from "@/types";
 import { LANGUAGE_BY_CODE, type ExplainLang } from "./languages";
 import { makeExplainModel } from "./models";
+import { wrapLetter } from "./prompts";
 import { PLACEHOLDER_LABELS, restore, type RedactionMap } from "./redact";
 
 export { EXPLAIN_LANGUAGES, LANGUAGE_BY_CODE, type ExplainLang, type ExplainLanguage } from "./languages";
@@ -25,7 +26,7 @@ export const EXPLAIN_BAD_JSON = "EXPLAIN_BAD_JSON";
 /** The user message, built in code. The letter is only ever the REDACTED text; the system prompt comes from config. */
 export function buildExplainPrompt(redactedText: string, lang: ExplainLang): string {
   const l = LANGUAGE_BY_CODE[lang];
-  return `Language: ${l.name} (${l.code})\nLetter (redacted):\n"""${redactedText}"""`;
+  return `Language: ${l.name} (${l.code})\n${wrapLetter("Letter (redacted)", redactedText)}`;
 }
 
 /** Both fields must be non-empty strings. Any problem → Error(EXPLAIN_BAD_JSON), never the raw text. */

@@ -38,6 +38,7 @@ describe("toDeadlineData", () => {
       amount: { value: 55.08, currency: "EUR" },
       status: "open",
       inferenceSource: "on_device",
+      verified: true,
     });
     const json = JSON.stringify(data);
     for (const leak of ["SECRET", "bis zum", "Ayesha", "Pay 55.08"]) expect(json).not.toContain(leak);
@@ -87,5 +88,59 @@ describe("helpers", () => {
     expect(e.dateIso).toBe("2026-12-15");
     expect(e.description).toContain("55,08");
     expect(e.description).not.toContain("bis zum");
+  });
+});
+
+describe("toDeadlineData — sender name policy (LL-007)", () => {
+  it("stores the letter-type label, not a private landlord's name", () => {
+    const x = validated({ senderName: "Klaus Beispiel", letterType: "rent" });
+    const data = toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device" });
+    expect(data.senderName).toBe("Rent (Miete)");
+    expect(data.title).not.toContain("Klaus");
+  });
+});
+
+// LL-003: an unverified date may be saved (after the user confirms it), but it stays marked as unverified.
+describe("toDeadlineData — verification (LL-003)", () => {
+  it("stores verified: false for a deadline that failed validation", () => {
+    const x = validated({ deadlines: [{ dateIso: "2026-12-16", what: "Pay", sourceQuote: "bis zum 15.12.2026" }] });
+    expect(x.deadlines[0].check.ok).toBe(false);
+    expect(toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "in_cloud" }).verified).toBe(false);
+  });
+
+  it("only stores an amount that passed validation", () => {
+    const x = validated({
+      amounts: [
+        { value: 99.99, currency: "EUR", sourceQuote: "not in the letter at all" },
+        { value: 55.08, currency: "Euro", sourceQuote: "55,08 Euro" },
+      ],
+    });
+    expect(toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device" }).amount).toEqual({ value: 55.08, currency: "EUR" });
+  });
+
+  it("stores no amount when none passed validation", () => {
+    const x = validated({ amounts: [{ value: 99.99, currency: "EUR", sourceQuote: "not in the letter at all" }] });
+    expect(toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device" }).amount).toBeNull();
+  });
+
+  it("marks an unverified saved deadline in the calendar event", () => {
+    const x = validated({ deadlines: [{ dateIso: "2026-12-16", what: "Pay", sourceQuote: "bis zum 15.12.2026" }] });
+    const e = storedToEvent(toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "in_cloud" }));
+    expect(e.title).toMatch(/^Please verify: /);
+    expect(e.description).toMatch(/Please verify this date against the letter/);
+  });
+
+  it("does not mark a verified one", () => {
+    const x = validated();
+    const e = storedToEvent(toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device" }));
+    expect(e.title).not.toMatch(/verify/i);
+  });
+});
+
+// LL-016: a currency the rules reject (> 10 chars) can't be produced any more.
+describe("toDeadlineData — currency (LL-016)", () => {
+  it("never stores an unrecognised currency string", () => {
+    const x = validated({ amounts: [{ value: 55.08, currency: "Euro brutto inkl.", sourceQuote: "55,08 Euro" }] });
+    expect(toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device" }).amount).toBeNull();
   });
 });

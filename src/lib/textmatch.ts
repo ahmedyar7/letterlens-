@@ -75,6 +75,18 @@ export interface QuoteMatch {
   distance: number;
 }
 
+// LL-009: validate() calls findQuote once per deadline, amount and PII span, always with the same letter. Normalising
+// it once (one-entry cache, compared by value) saves that work. Memory only; holds at most one letter.
+let cachedText: string | null = null;
+let cachedNorm: NormalizedFull | null = null;
+function normalizedText(text: string): NormalizedFull {
+  if (cachedText !== text || !cachedNorm) {
+    cachedNorm = normalizeFull(text);
+    cachedText = text;
+  }
+  return cachedNorm;
+}
+
 const FUZZY_MIN_CHARS = 8;
 const FUZZY_MAX_RATIO = 0.1;
 
@@ -82,7 +94,7 @@ const FUZZY_MAX_RATIO = 0.1;
 export function findQuote(quote: string, text: string): QuoteMatch | null {
   const q = normalizeFull(quote).norm;
   if (!q) return null;
-  const t = normalizeFull(text);
+  const t = normalizedText(text);
   const L = q.length;
 
   const exactAt = t.norm.indexOf(q);
@@ -94,7 +106,32 @@ export function findQuote(quote: string, text: string): QuoteMatch | null {
   const maxDistance = Math.floor(FUZZY_MAX_RATIO * L);
   let best = -1;
   let bestDistance = Number.POSITIVE_INFINITY;
+
+  // LL-009: a cheap lower bound skips most windows. For equal-length strings, Levenshtein ≥ the number of quote
+  // characters the window lacks ("deficit", from character counts). A window can only become the new best if
+  // deficit < bestDistance, and only matters if deficit ≤ maxDistance. So the result is the same as checking every window.
+  const need = new Map<number, number>();
+  for (let k = 0; k < L; k++) need.set(q.charCodeAt(k), (need.get(q.charCodeAt(k)) ?? 0) + 1);
+  const have = new Map<number, number>();
+  let deficit = L;
+  const add = (c: number) => {
+    const h = have.get(c) ?? 0;
+    if (h < (need.get(c) ?? 0)) deficit--;
+    have.set(c, h + 1);
+  };
+  const drop = (c: number) => {
+    const h = (have.get(c) ?? 0) - 1;
+    have.set(c, h);
+    if (h < (need.get(c) ?? 0)) deficit++;
+  };
+  for (let k = 0; k < L; k++) add(t.norm.charCodeAt(k));
+
   for (let i = 0; i + L <= t.norm.length; i++) {
+    if (i > 0) {
+      drop(t.norm.charCodeAt(i - 1));
+      add(t.norm.charCodeAt(i + L - 1));
+    }
+    if (deficit > maxDistance || deficit >= bestDistance) continue;
     const d = distance(q, t.norm.slice(i, i + L));
     if (d < bestDistance) {
       bestDistance = d;

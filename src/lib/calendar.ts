@@ -1,6 +1,7 @@
 import type { LetterType } from "@/types";
 import { parseIsoDate } from "./dates";
 import { formatAmount, LETTER_TYPE_LABEL } from "./labels";
+import { looksLikeOrganisation } from "./orgs";
 import { redact, type UserProfile } from "./redact";
 
 // Hand-written iCalendar (RFC 5545); no `ics` dependency (Part A, finding 13).
@@ -23,6 +24,17 @@ function truncate(s: string, max: number): string {
   return `${cut}…`;
 }
 
+/**
+ * The sender as stored (Firestore) and sent (Google Calendar), LL-007. A rent letter, or a sender that isn't clearly
+ * an organisation, can be a private person (a landlord): then the letter-type label is used instead of the name.
+ */
+export function safeSenderName(senderName: string, letterType: string): string {
+  const typeLabel = LETTER_TYPE_LABEL[letterType as LetterType] ?? LETTER_TYPE_LABEL.other;
+  const name = senderName.trim();
+  if (!name || letterType === "rent" || !looksLikeOrganisation(name)) return typeLabel;
+  return name;
+}
+
 export function buildEventText(input: {
   what: string;
   senderName?: string;
@@ -32,7 +44,9 @@ export function buildEventText(input: {
 }): { title: string; description: string } {
   const typeLabel = LETTER_TYPE_LABEL[input.letterType as LetterType] ?? LETTER_TYPE_LABEL.other;
   const what = input.what.trim() || typeLabel;
-  const sender = input.senderName?.trim();
+  // The label is already in "Letter: …"; don't repeat it as the sender.
+  const safe = safeSenderName(input.senderName ?? "", input.letterType);
+  const sender = safe === typeLabel ? "" : safe;
   const clean = (s: string) => redact(s, { profile: input.profile }).redacted;
 
   const title = truncate(clean(sender ? `${what} — ${sender}` : what), TITLE_MAX);
@@ -83,13 +97,26 @@ export function foldLine(line: string): string {
 }
 
 export function toIcs(e: CalendarEvent, now: Date = new Date(), uid: string = crypto.randomUUID()): string {
-  const day = compactDate(e.dateIso);
+  return toIcsCalendar([{ event: e, uid }], now);
+}
+
+/** One .ics with several events (LL-011, "Download all"). A stable uid (the deadline id) lets a re-import update, not duplicate. */
+export function toIcsCalendar(events: { event: CalendarEvent; uid: string }[], now: Date = new Date()): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//LetterLens//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
+    ...events.flatMap(({ event, uid }) => veventLines(event, now, uid)),
+    "END:VCALENDAR",
+  ];
+  return lines.map(foldLine).join("\r\n") + "\r\n";
+}
+
+function veventLines(e: CalendarEvent, now: Date, uid: string): string[] {
+  const day = compactDate(e.dateIso);
+  return [
     "BEGIN:VEVENT",
     `UID:${uid}@letterlens`,
     `DTSTAMP:${utcStamp(now)}`,
@@ -104,9 +131,7 @@ export function toIcs(e: CalendarEvent, now: Date = new Date(), uid: string = cr
     "TRIGGER:-P3D",
     "END:VALARM",
     "END:VEVENT",
-    "END:VCALENDAR",
   ];
-  return lines.map(foldLine).join("\r\n") + "\r\n";
 }
 
 /** Timed 9:00–9:30 (an all-day end date is exclusive, so dates=D/D would be zero-length; finding 5). No ctz → matches the floating .ics. */
@@ -122,6 +147,16 @@ export function googleCalendarUrl(e: CalendarEvent): string {
 }
 
 /** "letterlens-broadcast_fee-2026-12-15.ics" */
+/** The note under the Google Calendar button: exactly the parts googleCalendarUrl() sends for this event (LL-007). */
+export function googleDisclosure(e: CalendarEvent): string {
+  const parts = ["letter type"];
+  if (/^From: /m.test(e.description)) parts.push("sender");
+  if (/^Amount: /m.test(e.description)) parts.push("amount");
+  parts.push("task");
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+  return `Google Calendar link: sends the date, the title and a note with the ${list} to Google.`;
+}
+
 export function icsFileName(dateIso: string, letterType: string): string {
   const safeType = letterType.replace(/[^a-z0-9_]/gi, "") || "other";
   return `letterlens-${safeType}-${dateIso}.ics`;

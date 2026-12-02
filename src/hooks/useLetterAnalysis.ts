@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
   analysisReducer,
   decideRoute,
   MAX_DEVICE_CHARS,
+  MAX_INPUT_CHARS,
   MIN_TEXT_CHARS,
   restoreExtraction,
+  TOO_MUCH_TEXT,
   toOcrError,
   toUserError,
   visibleChars,
@@ -16,9 +18,10 @@ import {
 } from "@/lib/analysis";
 import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
 import { nanoStatus } from "@/lib/nano";
-import { runOcr } from "@/lib/ocr";
-import { profileFor } from "@/lib/profile";
-import { redact, type PiiKind, type RedactionMap } from "@/lib/redact";
+import { cancelOcr, runOcr } from "@/lib/ocr";
+import { getProfile, profileFor } from "@/lib/profile";
+import { redact, spansFromMap, type PiiKind, type RedactionMap } from "@/lib/redact";
+import { canSkipConsent, grantSessionConsent } from "@/lib/sessionConsent";
 import { validate } from "@/lib/validate";
 import type { ExtractionResult } from "@/types";
 
@@ -30,8 +33,14 @@ import type { ExtractionResult } from "@/types";
 //  - The RedactionMap lives only in pendingRef (keyed by runId), never in reducer state, storage or logs.
 //  - Nothing here logs letter text, redacted text, the map, the extraction or piiSpans.
 
-/** Memory only; resets on reload. Set by approveCloud({ rememberForSession: true }). Redaction still always runs. */
-let sessionConsent = false;
+/** What was sent without asking ("don't ask again", LL-004): shown on demand from the "Sent to cloud" toast. */
+export interface AutoSent {
+  runId: number;
+  inputKind: AnalysisInput["kind"];
+  text: string;
+  redactedText: string;
+  counts: Record<PiiKind, number>;
+}
 
 interface RunContext {
   runId: number;
@@ -55,6 +64,7 @@ export function useLetterAnalysis() {
   const pendingRef = useRef<PendingCloud | null>(null);
   const lastInputRef = useRef<AnalysisInput | null>(null);
   const stateRef = useRef<AnalysisState>(state);
+  const [autoSent, setAutoSent] = useState<AutoSent | null>(null);
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
@@ -71,7 +81,7 @@ export function useLetterAnalysis() {
   );
 
   const finish = useCallback(
-    (ctx: RunContext, route: Route, r: ExtractionResult, extra: Pick<AnalysisResult, "piiSpans" | "redactionCounts" | "truncated">, data = r.data) => {
+    (ctx: RunContext, route: Route, r: ExtractionResult, extra: Pick<AnalysisResult, "piiSpans" | "redactionCounts" | "truncated" | "knownSpans">, data = r.data) => {
       const expected = route === "A" ? "on_device" : "in_cloud";
       const sourceMismatch = r.source !== expected;
       if (sourceMismatch) console.warn(`LetterLens: route ${route} expected ${expected}, SDK reported ${r.source ?? "nothing"}`);
@@ -99,16 +109,15 @@ export function useLetterAnalysis() {
       pendingRef.current = null; // a second click can't start a second request
       const { map } = pending;
       dispatch({ type: "extracting", runId, route: "B", startedAt: Date.now() });
-      let r: ExtractionResult;
+      // LL-005: restore + validate are inside the try, so ANY failure ends in an error state, never a stuck spinner.
       try {
-        r = await extractInCloudRoute(pending.redactedText);
+        const r: ExtractionResult = await extractInCloudRoute(pending.redactedText);
+        if (!isCurrent(runId)) return;
+        const restored = restoreExtraction(r.data, map);
+        finish(pending, "B", r, { piiSpans: [], redactionCounts: pending.counts, truncated: false, knownSpans: spansFromMap(map) }, restored);
       } catch (e) {
         if (isCurrent(runId)) dispatch({ type: "error", runId, ...toUserError(e) });
-        return;
       }
-      if (!isCurrent(runId)) return;
-      const restored = restoreExtraction(r.data, map);
-      finish(pending, "B", r, { piiSpans: [], redactionCounts: pending.counts, truncated: false }, restored);
       // `map` goes out of scope here; nothing else references it.
     },
     [finish, isCurrent],
@@ -119,8 +128,10 @@ export function useLetterAnalysis() {
     (ctx: RunContext, reason: ConsentReason, deviceError?: string) => {
       const { redacted, map, counts } = redact(ctx.text, { profile: profileFor(ctx.input) });
       pendingRef.current = { ...ctx, redactedText: redacted, map, counts };
-      if (sessionConsent) {
-        void runCloud(ctx.runId); // approved earlier in this page load
+      // Approved earlier in this page load, for the same Settings profile, and not a Route A failure (LL-004).
+      if (canSkipConsent(reason, getProfile())) {
+        setAutoSent({ runId: ctx.runId, inputKind: ctx.input.kind, text: ctx.text, redactedText: redacted, counts });
+        void runCloud(ctx.runId);
         return;
       }
       dispatch({
@@ -137,6 +148,25 @@ export function useLetterAnalysis() {
     [runCloud],
   );
 
+  /** LL-001: the user just saved their name/address from the consent dialog: redact again with the new profile. */
+  const refreshRedaction = useCallback(() => {
+    const s = stateRef.current;
+    const pending = pendingRef.current;
+    if (s.phase !== "needs_consent" || !pending || pending.runId !== s.runId) return;
+    const { redacted, map, counts } = redact(pending.text, { profile: profileFor(pending.input) });
+    pendingRef.current = { ...pending, redactedText: redacted, map, counts };
+    dispatch({
+      type: "needs_consent",
+      runId: s.runId,
+      reason: s.reason,
+      inputKind: s.inputKind,
+      text: s.text,
+      redactedText: redacted,
+      counts,
+      deviceError: s.deviceError,
+    });
+  }, []);
+
   const runDevice = useCallback(
     async (ctx: RunContext) => {
       const truncated = ctx.text.length > MAX_DEVICE_CHARS;
@@ -150,13 +180,20 @@ export function useLetterAnalysis() {
         return;
       }
       if (!isCurrent(ctx.runId)) return;
-      finish(ctx, "A", r, { piiSpans: r.data.piiSpans.map((p) => ({ ...p })), redactionCounts: null, truncated });
+      try {
+        finish(ctx, "A", r, { piiSpans: r.data.piiSpans.map((p) => ({ ...p })), redactionCounts: null, truncated, knownSpans: [] });
+      } catch (e) {
+        // LL-005: a validation crash is a local bug, not a reason to offer the cloud.
+        dispatch({ type: "error", runId: ctx.runId, ...toUserError(e) });
+      }
     },
     [finish, isCurrent, toConsent],
   );
 
   const analyze = useCallback(
     (input: AnalysisInput) => {
+      // LL-017: a new letter while the previous photo is still being read replaces it instead of queueing.
+      const replacesOcr = stateRef.current.phase === "reading";
       const runId = ++runIdRef.current;
       pendingRef.current = null;
       lastInputRef.current = input;
@@ -166,6 +203,7 @@ export function useLetterAnalysis() {
         let text: string;
         let ocrConfidence: number | null = null;
         let ocrMs: number | null = null;
+        if (replacesOcr) await cancelOcr();
         try {
           if (input.kind === "text") {
             text = input.text;
@@ -189,6 +227,10 @@ export function useLetterAnalysis() {
           dispatch({ type: "error", runId, message: TOO_LITTLE_TEXT, retryable: false });
           return;
         }
+        if (text.length > MAX_INPUT_CHARS) {
+          dispatch({ type: "error", runId, message: TOO_MUCH_TEXT, retryable: false });
+          return;
+        }
 
         const ctx: RunContext = { runId, input, text, ocrConfidence, ocrMs };
         const decision = decideRoute(await nanoStatus());
@@ -204,7 +246,7 @@ export function useLetterAnalysis() {
     (opts?: { rememberForSession?: boolean }) => {
       const s = stateRef.current;
       if (s.phase !== "needs_consent" || !isCurrent(s.runId)) return;
-      if (opts?.rememberForSession) sessionConsent = true;
+      if (opts?.rememberForSession) grantSessionConsent(getProfile());
       dispatch({ type: "approve", runId: s.runId, startedAt: Date.now() });
       void runCloud(s.runId);
     },
@@ -220,6 +262,8 @@ export function useLetterAnalysis() {
   }, []);
 
   const reset = useCallback(() => {
+    // LL-017: stop Tesseract if it is still reading, so the next photo doesn't wait behind this one.
+    if (stateRef.current.phase === "reading") void cancelOcr();
     runIdRef.current += 1;
     pendingRef.current = null;
     dispatch({ type: "reset" });
@@ -239,5 +283,5 @@ export function useLetterAnalysis() {
     void runDevice({ runId, input, text, ocrConfidence, ocrMs });
   }, [isCurrent, runDevice]);
 
-  return { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice };
+  return { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice, refreshRedaction, autoSent };
 }

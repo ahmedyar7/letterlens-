@@ -10,6 +10,8 @@
 // and periods always stay, because the explanation needs them.
 
 import { findGermanDates, GERMAN_DATE_PATTERN } from "./dates";
+import { looksLikeOrganisation } from "./orgs";
+import { escapeRe } from "./text";
 
 export type PiiKind = "name" | "address" | "iban" | "id" | "email" | "phone" | "dob";
 
@@ -49,6 +51,17 @@ export const PLACEHOLDER_LABELS: readonly string[] = Object.values(LABEL);
 /** Regex source for one placeholder such as "[NAME_1]". The single definition used across the app. */
 export const PLACEHOLDER_PATTERN = String.raw`\[(?:${PLACEHOLDER_LABELS.join("|")})_\d+\]`;
 
+/**
+ * The values a redaction removed, with their kind (LL-006). Lets a LATER redaction of restored model output catch
+ * values that were found by context ("Frau Khan") and have lost it ("Reply to Khan"). Memory only, like the map.
+ */
+export function spansFromMap(map: RedactionMap): { text: string; kind: PiiKind }[] {
+  const kindByLabel = new Map(Object.entries(LABEL).map(([kind, label]) => [label, kind as PiiKind]));
+  return Object.entries(map)
+    .map(([ph, text]) => ({ text, kind: kindByLabel.get(/^\[([A-Z]+)_\d+\]$/.exec(ph)?.[1] ?? "") ?? "id" }))
+    .sort((a, b) => b.text.length - a.text.length);
+}
+
 /** Splits text into [literal, placeholder, literal, …]: odd indices are placeholders. */
 export function splitPlaceholders(text: string): string[] {
   return text.split(new RegExp(`(${PLACEHOLDER_PATTERN})`));
@@ -58,8 +71,6 @@ export function splitPlaceholders(text: string): string[] {
 const WB_START = String.raw`(?<![\p{L}\p{N}])`;
 const WB_END = String.raw`(?![\p{L}\p{N}])`;
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /** Case-insensitive, whitespace-tolerant, whole-word regex for a literal value. */
 function literalRe(value: string): RegExp | null {
   const parts = value.trim().split(/\s+/).filter(Boolean);
@@ -67,7 +78,8 @@ function literalRe(value: string): RegExp | null {
   return new RegExp(WB_START + parts.map(escapeRe).join(String.raw`\s+`) + WB_END, "giu");
 }
 
-const IBAN_RE = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/g;
+// Case-insensitive ("de89 3704 …" too, LL-001); ≥ 10 digits required below, so ordinary words never match.
+const IBAN_RE = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/gi;
 // The same IBAN as OCR may read it: "DEOO 1234 …", "DE89 37O4 …" (O/Q/D for 0, I/l/| for 1, S for 5, B for 8, Z for 2).
 // Found on Day 5 with sample 01. Needs ≥ 10 real digits, so ordinary words never match.
 const IBAN_OCR_RE =
@@ -99,6 +111,43 @@ const SALUTATION_RE = new RegExp(
   "gu",
 );
 
+// ---- LL-001: rules that work WITHOUT a Settings profile (Route B has no Gemini Nano to find names) ----
+
+// Labelled identifiers: "Kundennummer: 4711", "Kunden-Nr. 12-34", "Aktenzeichen 123/45678-2026", "Az.: 3 K 512/26",
+// "Mietkonto: 55 66 77 88 99", "Ihr Zeichen: AB/123", "Steuer-ID …". Any length: the label says it's an identifier.
+const ID_LABEL_RE = new RegExp(
+  String.raw`(?<![\p{L}\p{N}])(?:\p{L}*(?:nummer|zeichen|konto)|[\p{L}.]*-?nr\.?|az\.?|steuer-?id|id-?nr\.?)(?![\p{L}\p{N}])`,
+  "giu",
+);
+// One token of an identifier: contains a digit, or is 1–3 capitals ("K" in "12 150385 K 123").
+const ID_TOKEN = String.raw`(?:[\p{L}\p{N}]*\d[\p{L}\p{N}./-]*|\p{Lu}{1,3})`;
+// The value right after the label (sticky). Case-sensitive, so "vom" / "über" end it. Never ends right before
+// ",08" or ".5", so an amount like "55,08" can't be split. Dates inside are cut off in redactLabelledIds().
+const ID_VALUE_RE = new RegExp(
+  String.raw`([ \t]*[:#]?[ \t]*(?:\r?\n[ \t]*)?)(${ID_TOKEN}(?:(?:[ \t]?[-/][ \t]?|[ \t])${ID_TOKEN})*)(?![\p{L}\p{N}]|[.,]\d)`,
+  "uy",
+);
+const DATE_IN_VALUE_RE = new RegExp(String.raw`(?:^|[ \t])(?:${GERMAN_DATE_PATTERN})`, "u");
+// Steuernummer without a label: "21/815/08150".
+const STEUERNUMMER_RE = /(?<![\d/])\d{2,3}\/\d{3,4}\/\d{4,5}(?![\d/])/g;
+
+// Address block: a line that is ONLY "12345 City" (also "D-12345"), plus the 1–3 lines right above it.
+const POSTCODE_LINE_RE = /^[ \t]*(?:D-)?\d{5}[ \t]+(?!(?:Euro|EUR)\b)\p{Lu}[\p{L}.' ()-]*?[ \t]*$/u;
+const BLOCK_LINES_ABOVE = 3;
+const CONTACT_LINE_RE = /@|\b(?:Tel|Telefon|Fax|Mail|E-Mail|www)\b/iu;
+// Lines that are only a salutation or "An": kept as they are.
+const ADDRESS_WORD_LINE_RE = /^[ \t]*(?:Frau|Herrn?|An(?:[ \t]+(?:die|den|das))?|Familie|z\.[ \t]?Hd\.?)[ \t]*$/u;
+// A leading "Frau " / "Herrn " / "An " / "Familie " on a name line is kept; only the rest is replaced.
+const LINE_PREFIX_RE = /^([ \t]*(?:(?:Frau|Herrn?|An|Familie|c\/o)[ \t]+)?)(.*?)([ \t,.]*)$/u;
+// Single line "An Max Mustermann" (not "An die …").
+const AN_NAME_LINE_RE = /^([ \t]*An[ \t]+)(?!(?:die|den|das|der)\b)(\p{Lu}[\p{L}'’.-]*(?:[ \t]+\p{Lu}[\p{L}'’.-]*){1,3})[ \t]*$/gmu;
+// Greeting names: "Hallo Lena Hoffmann," / "Liebe Lena,". Not "Liebe Grüße", "Hallo Frau …" (SALUTATION_RE does that).
+const GREETING_RE = new RegExp(
+  String.raw`(?<![\p{L}\p{N}])(Hallo|Guten Tag|Moin|Liebe[rs]?)([ \t]+)(?!(?:Frau|Herrn?|Damen|Dr|Prof|Grüße|Grüßen|Gruß)(?![\p{L}]))` +
+    String.raw`(\p{Lu}[\p{L}'’-]*(?:[ \t]+\p{Lu}[\p{L}'’-]*)?)(?=[ \t]*[,!]|[ \t]*$)`,
+  "gmu",
+);
+
 class Redactor {
   text: string;
   map: RedactionMap = {};
@@ -125,6 +174,74 @@ class Redactor {
   replace(re: RegExp | null, kind: PiiKind, accept: (match: string) => boolean = () => true) {
     if (!re) return;
     this.text = this.text.replace(re, (m) => (accept(m) ? this.placeholder(kind, m) : m));
+  }
+
+  /** Replaces the parts of a line that aren't placeholders yet, keeping a "Frau " / "An " prefix (never nests placeholders). */
+  line(line: string, kind: PiiKind): string {
+    return splitPlaceholders(line)
+      .map((part, i) => {
+        if (i % 2 === 1) return part;
+        const [, prefix, core, suffix] = LINE_PREFIX_RE.exec(part) ?? ["", "", part, ""];
+        return (core.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 2 ? prefix + this.placeholder(kind, core) + suffix : part;
+      })
+      .join("");
+  }
+}
+
+const hasDigit = (s: string) => /\d/.test(s);
+
+function redactLabelledIds(r: Redactor) {
+  let out = "";
+  let last = 0;
+  for (const m of r.text.matchAll(ID_LABEL_RE)) {
+    const labelEnd = m.index + m[0].length;
+    if (m.index < last) continue;
+    ID_VALUE_RE.lastIndex = labelEnd;
+    const v = ID_VALUE_RE.exec(r.text);
+    if (!v) continue;
+    let value = v[2];
+    const date = DATE_IN_VALUE_RE.exec(value);
+    if (date) value = value.slice(0, date.index);
+    value = value.replace(/[ \t./-]+$/, "");
+    if (!hasDigit(value)) continue;
+    const valueStart = labelEnd + v[1].length;
+    out += r.text.slice(last, valueStart) + r.placeholder("id", value);
+    last = valueStart + value.length;
+  }
+  r.text = out + r.text.slice(last);
+}
+
+const STREET_RE =
+  /(?:straße|strasse|str\.|weg|platz|allee|gasse|ring|damm|ufer|chaussee|steig|pfad|markt|hof|park|berg|garten|zeile|bogen|wall|graben|kamp)(?!\p{L})/iu;
+
+/** Recipient (or private sender) address blocks. An organisation's block is left alone: it isn't personal data. */
+function redactAddressBlocks(r: Redactor) {
+  const lines = r.text.split(/(?<=\n)/);
+  const bare = (l: string) => l.replace(/\r?\n$/, "");
+  const names: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!POSTCODE_LINE_RE.test(bare(lines[i]))) continue;
+    const above: number[] = [];
+    for (let j = i - 1; j >= 0 && above.length < BLOCK_LINES_ABOVE && bare(lines[j]).trim(); j--) {
+      if (!ADDRESS_WORD_LINE_RE.test(bare(lines[j]))) above.push(j);
+    }
+    // An organisation's block, or a contact footer ("Tel. … / Mail …"), is not the recipient.
+    if (above.some((j) => looksLikeOrganisation(bare(lines[j])) || CONTACT_LINE_RE.test(bare(lines[j])))) continue;
+    for (const j of [i, ...above]) {
+      const text = bare(lines[j]);
+      const kind: PiiKind = j === i || hasDigit(text) || STREET_RE.test(text) ? "address" : "name";
+      if (kind === "name") names.push(text);
+      lines[j] = r.line(text, kind) + lines[j].slice(text.length);
+    }
+  }
+  r.text = lines.join("");
+  // The same name elsewhere (a private landlord's sign-off, "Frau Hoffmann"): same placeholder.
+  for (const name of names) {
+    const core = LINE_PREFIX_RE.exec(name)?.[2] ?? name;
+    r.replace(literalRe(core), "name");
+    for (const part of core.split(/\s+/)) {
+      if ((part.match(/\p{L}/gu)?.length ?? 0) >= 3 && !/^(?:Frau|Herrn?|Familie)$/u.test(part)) r.replace(literalRe(part), "name");
+    }
   }
 }
 
@@ -158,9 +275,19 @@ export function redact(text: string, opts: RedactOptions = {}): RedactResult {
   });
 
   // c–f. Pattern rules, longest / most specific first.
-  r.replace(IBAN_RE, "iban");
+  r.replace(IBAN_RE, "iban", (m) => (m.match(/\d/g)?.length ?? 0) >= 10);
   r.replace(IBAN_OCR_RE, "iban", (m) => (m.match(/\d/g)?.length ?? 0) >= 10);
   r.replace(EMAIL_RE, "email");
+
+  // LL-001: without a profile, the recipient's name, address and labelled numbers must still go.
+  redactLabelledIds(r);
+  r.replace(STEUERNUMMER_RE, "id");
+  redactAddressBlocks(r);
+  r.text = r.text.replace(AN_NAME_LINE_RE, (m, an: string, name: string) =>
+    looksLikeOrganisation(name) ? m : an + r.placeholder("name", name),
+  );
+  r.text = r.text.replace(GREETING_RE, (_m, greeting: string, gap: string, name: string) => greeting + gap + r.placeholder("name", name));
+
   r.replace(PHONE_RE, "phone");
   r.replace(ID_DIGITS_RE, "id");
   r.replace(ID_ALNUM_RE, "id", (m) => (m.match(/\d/g)?.length ?? 0) >= 6);

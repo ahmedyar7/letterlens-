@@ -1,0 +1,99 @@
+diff --git a/src/lib/validate.test.ts b/src/lib/validate.test.ts
+index 97dcd9e..2074ba1 100644
+--- a/src/lib/validate.test.ts
++++ b/src/lib/validate.test.ts
+@@ -127,6 +127,51 @@ describe("validate — amounts", () => {
+   });
+ });
+ 
++// LL-002: the quote may match fuzzily, but the date and amount must be read from the LETTER, not the model's quote.
++describe("validate — fuzzy quote with a wrong digit (LL-002)", () => {
++  const LETTER = `Sehr geehrte Frau Khan,
++bitte zahlen Sie den Betrag bis zum 16.12.2026 auf unser Konto.
++ein Betrag von 55,08 Euro ist offen
++Mit freundlichen Grüßen`;
++  const dec1 = new Date(2026, 11, 1);
++
++  it("flags a date that differs from the letter only in one digit", () => {
++    const q = "bitte zahlen Sie den Betrag bis zum 15.12.2026";
++    const v = validate(extraction({ deadlines: [deadline("2026-12-15", q)] }), LETTER, dec1);
++    const d = v.deadlines[0];
++    expect(d.check.span).not.toBeNull(); // still found (fuzzy), so the letter can be highlighted
++    expect(d.check.ok).toBe(false);
++    expect(d.check.reasons).toContain("date_mismatch");
++    expect(v.allOk).toBe(false);
++  });
++
++  it("flags an amount that differs from the letter only in one digit", () => {
++    const v = validate(extraction({ amounts: [amount(56.08, "EUR", "ein Betrag von 56,08 Euro ist offen")] }), LETTER, dec1);
++    expect(v.amounts[0].check.span).not.toBeNull();
++    expect(v.amounts[0].check.ok).toBe(false);
++    expect(v.amounts[0].check.reasons).toContain("amount_not_in_quote");
++  });
++
++  it("still accepts the right date and amount when the quote has OCR noise in the words", () => {
++    const v = validate(
++      extraction({
++        deadlines: [deadline("2026-12-16", "bitte zahIen Sie den Betrag bis zum 16.12.2026")],
++        amounts: [amount(55.08, "EUR", "ein Betrag von 55,08 Eur0 ist offen")],
++      }),
++      LETTER,
++      dec1,
++    );
++    expect(v.deadlines[0].check).toMatchObject({ ok: true, reasons: [] });
++    expect(v.amounts[0].check).toMatchObject({ ok: true, reasons: [] });
++  });
++
++  it("does not trust the model's date when the quote isn't in the letter at all", () => {
++    const v = validate(extraction({ deadlines: [deadline("2026-12-20", "Frist: 20.12.2026")] }), LETTER, dec1);
++    expect(v.deadlines[0].check.ok).toBe(false);
++    expect(v.deadlines[0].check.reasons).toContain("quote_not_found");
++  });
++});
++
+ describe("validate — purity", () => {
+   it("does not mutate the input", () => {
+     const input = extraction({
+diff --git a/src/lib/validate.ts b/src/lib/validate.ts
+index 616561d..8016d8b 100644
+--- a/src/lib/validate.ts
++++ b/src/lib/validate.ts
+@@ -73,6 +73,18 @@ function quoteCheck(quote: string, ocrText: string, reasons: VerifyReason[]): Te
+   return { start: match.start, end: match.end };
+ }
+ 
++/**
++ * The letter text the quote matched, widened to whole whitespace-separated tokens (a fuzzy match can start or end
++ * inside "15.12.2026"). Dates and amounts are checked against THIS, never against the model's own sourceQuote: a
++ * fuzzy match tolerates OCR noise, so a quote that differs from the letter only in a digit would otherwise pass (LL-002).
++ */
++function letterSlice(ocrText: string, span: TextSpan): string {
++  let { start, end } = span;
++  while (start > 0 && !/\s/.test(ocrText[start - 1])) start--;
++  while (end < ocrText.length && !/\s/.test(ocrText[end])) end++;
++  return ocrText.slice(start, end);
++}
++
+ function check(reasons: VerifyReason[], span: TextSpan | null): FieldCheck {
+   return { ok: reasons.length === 0, reasons, span };
+ }
+@@ -88,8 +100,8 @@ function validateDeadline(d: Deadline, ocrText: string, now: Date): ValidatedDea
+     if (daysLeft < MIN_DAYS || daysLeft > MAX_DAYS) reasons.push("date_out_of_range");
+   }
+   const span = quoteCheck(d.sourceQuote, ocrText, reasons);
+-  if (parsed && d.sourceQuote.trim()) {
+-    const written = findGermanDates(d.sourceQuote);
++  if (parsed && span) {
++    const written = findGermanDates(letterSlice(ocrText, span));
+     if (written.length === 0) reasons.push("date_not_in_quote");
+     else if (!written.includes(d.dateIso)) reasons.push("date_mismatch");
+   }
+@@ -138,7 +150,7 @@ function validateAmount(a: Amount, ocrText: string): ValidatedAmount {
+   const currency = normalizeCurrency(a.currency);
+   if (!currency) reasons.push("currency_unknown");
+   const span = quoteCheck(a.sourceQuote, ocrText, reasons);
+-  if (a.sourceQuote.trim() && Number.isFinite(a.value) && !amountInQuote(a.value, a.sourceQuote)) {
++  if (span && Number.isFinite(a.value) && !amountInQuote(a.value, letterSlice(ocrText, span))) {
+     reasons.push("amount_not_in_quote");
+   }
+   return { ...a, currency: currency ?? a.currency, check: check(reasons, span) };

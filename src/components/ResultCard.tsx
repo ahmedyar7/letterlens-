@@ -223,10 +223,22 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
                   >
                     {i + 1}
                   </span>
-                  {a}
+                  <span className="min-w-0">
+                    {a}
+                    {x.actionChecks[i] === false && (
+                      <span className={`${chipClass("warning", "sm")} ml-2 align-middle`}>
+                        <AlertTriangle aria-hidden /> Please verify: this account number isn't in the letter
+                      </span>
+                    )}
+                  </span>
                 </li>
               ))}
             </ol>
+            {/* LL-008: the model only repeats what the letter says; a fake letter gives confident-looking steps. */}
+            <p className="text-xs text-muted-foreground">
+              LetterLens can't tell if a letter is genuine. Before paying, check the sender and account number on the sender's
+              official website.
+            </p>
           </section>
         )}
 

@@ -1,7 +1,7 @@
 import type { Extraction } from "@/types";
 import { LETTER_TYPE_LABEL } from "./labels";
 import { layer2Spans } from "./pii";
-import { PLACEHOLDER_PATTERN, redact, restore, type RedactionMap, type UserProfile } from "./redact";
+import { PLACEHOLDER_PATTERN, redact, restore, type PiiKind, type RedactionMap, type UserProfile } from "./redact";
 import type { ValidatedExtraction } from "./validate";
 
 // Checklist (D3.4): the "automatic hybrid" call. Its model uses PREFER_ON_DEVICE, so the SDK may send the input to
@@ -37,16 +37,21 @@ export interface ChecklistRequest {
 /** buildChecklistRequest() without the map: the exact string the model receives. */
 export function buildChecklistInput(
   x: ValidatedExtraction,
-  opts: { profile: UserProfile; piiSpans: Extraction["piiSpans"]; text: string },
+  opts: ChecklistOptions,
 ): ChecklistInput {
   return buildChecklistRequest(x, opts).input;
 }
 
+export interface ChecklistOptions {
+  profile: UserProfile;
+  piiSpans: Extraction["piiSpans"];
+  text: string;
+  /** Route B: the values the consent-step redaction removed (spansFromMap). Restored output loses their context (LL-006). */
+  knownSpans?: { text: string; kind: PiiKind }[];
+}
+
 /** Builds the checklist input from the allow-list (see top of file) and keeps the redaction map for restoring. */
-export function buildChecklistRequest(
-  x: ValidatedExtraction,
-  opts: { profile: UserProfile; piiSpans: Extraction["piiSpans"]; text: string },
-): ChecklistRequest {
+export function buildChecklistRequest(x: ValidatedExtraction, opts: ChecklistOptions): ChecklistRequest {
   const lines: string[] = [`Letter type: ${LETTER_TYPE_LABEL[x.letterType] ?? LETTER_TYPE_LABEL.other}`];
 
   const deadlines = x.deadlines.slice(0, MAX_DEADLINES);
@@ -75,7 +80,9 @@ export function buildChecklistRequest(
   }
 
   // The OCR text is used ONLY to validate the layer-2 spans locally; it is never part of the result.
-  const extraSpans = layer2Spans(opts.piiSpans, opts.text).spans;
+  const extraSpans = [...layer2Spans(opts.piiSpans, opts.text).spans, ...(opts.knownSpans ?? [])].sort(
+    (a, b) => b.text.length - a.text.length,
+  );
   const { redacted, map } = redact(lines.join("\n"), { profile: opts.profile, extraSpans });
   return { input: redacted as ChecklistInput, map };
 }

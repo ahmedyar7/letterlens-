@@ -6,6 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import ProfilePrompt from "@/components/ProfilePrompt";
 import RedactionPreview from "@/components/RedactionPreview";
 import { getNanoStatus, useNano } from "@/hooks/useNano";
 import { CLOUD_HINT, useCloud } from "@/hooks/useCloud";
@@ -20,6 +21,8 @@ interface Props {
   onApprove: (opts: { rememberForSession: boolean }) => void;
   onCancel: () => void;
   onRetryOnDevice: () => void;
+  /** the user saved their details from the dialog: redact again (LL-001) */
+  onProfileSaved: () => void;
 }
 
 const TITLE: Record<ConsentReason, string> = {
@@ -29,7 +32,7 @@ const TITLE: Record<ConsentReason, string> = {
   device_error: "The private model ran into a problem",
 };
 
-export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDevice }: Props) {
+export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDevice, onProfileSaved }: Props) {
   const [remember, setRemember] = useState(false);
   const [enabling, setEnabling] = useState(false);
   const primaryRef = useRef<HTMLButtonElement>(null);
@@ -38,9 +41,11 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
   const nano = useNano();
   const cloud = useCloud();
   const summary = removedSummary(state.counts);
-  // Open by default when nothing was found, so the user checks the text before sending.
-  const [showPreview, setShowPreview] = useState(!summary);
-  const [profileSet] = useState(() => isProfileSet(getProfile()));
+  const isSample = state.inputKind === "sample";
+  const [profileSet, setProfileSet] = useState(() => isProfileSet(getProfile()));
+  // LL-001: open by default when nothing was found OR when Settings is empty: pattern rules alone can miss a name,
+  // so the user must see the text before sending.
+  const [showPreview, setShowPreview] = useState(!summary || (!profileSet && !isSample));
 
   const downloadingNow = enabling && nano.status === "downloading";
 
@@ -71,6 +76,15 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
           {summary ?? "We didn't find personal details to remove. Check the text below before sending."}
         </p>
 
+        {!profileSet && !isSample && (
+          <ProfilePrompt
+            onSaved={() => {
+              setProfileSet(true);
+              onProfileSaved();
+            }}
+          />
+        )}
+
         <Collapsible open={showPreview} onOpenChange={setShowPreview}>
           <CollapsibleTrigger asChild>
             <Button variant="ghost" size="sm" className="group -ml-2">
@@ -84,18 +98,21 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
               original={state.text}
               redacted={state.redactedText}
               counts={state.counts}
-              layers={{ route: "B", nanoSpans: 0, profileSet, isSample: state.inputKind === "sample" }}
+              layers={{ route: "B", nanoSpans: 0, profileSet, isSample }}
               showSummary={false}
             />
           </CollapsibleContent>
         </Collapsible>
 
-        <div className="flex items-center gap-2">
-          <Checkbox id={checkboxId} checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
-          <Label htmlFor={checkboxId} className="font-normal">
-            Don't ask again until I reload
-          </Label>
-        </div>
+        {/* LL-004: never offered for a Route A failure or while Settings is empty (sessionConsent.ts). */}
+        {state.reason !== "device_error" && profileSet && (
+          <div className="flex items-center gap-2">
+            <Checkbox id={checkboxId} checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+            <Label htmlFor={checkboxId} className="font-normal">
+              Don't ask again until I reload or change my Settings
+            </Label>
+          </div>
+        )}
 
         {cloud !== "ready" && (
           <p role="status" className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm">

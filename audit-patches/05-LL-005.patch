@@ -1,0 +1,280 @@
+diff --git a/src/hooks/useLetterAnalysis.ts b/src/hooks/useLetterAnalysis.ts
+index 4142e24..4c42edf 100644
+--- a/src/hooks/useLetterAnalysis.ts
++++ b/src/hooks/useLetterAnalysis.ts
+@@ -107,16 +107,15 @@ export function useLetterAnalysis() {
+       pendingRef.current = null; // a second click can't start a second request
+       const { map } = pending;
+       dispatch({ type: "extracting", runId, route: "B", startedAt: Date.now() });
+-      let r: ExtractionResult;
++      // LL-005: restore + validate are inside the try, so ANY failure ends in an error state, never a stuck spinner.
+       try {
+-        r = await extractInCloudRoute(pending.redactedText);
++        const r: ExtractionResult = await extractInCloudRoute(pending.redactedText);
++        if (!isCurrent(runId)) return;
++        const restored = restoreExtraction(r.data, map);
++        finish(pending, "B", r, { piiSpans: [], redactionCounts: pending.counts, truncated: false }, restored);
+       } catch (e) {
+         if (isCurrent(runId)) dispatch({ type: "error", runId, ...toUserError(e) });
+-        return;
+       }
+-      if (!isCurrent(runId)) return;
+-      const restored = restoreExtraction(r.data, map);
+-      finish(pending, "B", r, { piiSpans: [], redactionCounts: pending.counts, truncated: false }, restored);
+       // `map` goes out of scope here; nothing else references it.
+     },
+     [finish, isCurrent],
+@@ -179,7 +178,12 @@ export function useLetterAnalysis() {
+         return;
+       }
+       if (!isCurrent(ctx.runId)) return;
+-      finish(ctx, "A", r, { piiSpans: r.data.piiSpans.map((p) => ({ ...p })), redactionCounts: null, truncated });
++      try {
++        finish(ctx, "A", r, { piiSpans: r.data.piiSpans.map((p) => ({ ...p })), redactionCounts: null, truncated });
++      } catch (e) {
++        // LL-005: a validation crash is a local bug, not a reason to offer the cloud.
++        dispatch({ type: "error", runId: ctx.runId, ...toUserError(e) });
++      }
+     },
+     [finish, isCurrent, toConsent],
+   );
+diff --git a/s5/src/lib/extract.test.ts b/src/lib/extract.test.ts
+new file mode 100644
+index 0000000..584957c
+--- /dev/null
++++ b/src/lib/extract.test.ts
+@@ -0,0 +1,90 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++// LL-005: the model's JSON is checked for shape, and a hanging request times out. The models and the on-device check
++// are mocked: no Firebase, no network.
++const generateContent = vi.fn();
++vi.mock("./models", () => ({
++  getExtractInCloud: () => ({ generateContent }),
++  getExtractOnDevice: () => ({ generateContent }),
++}));
++vi.mock("./nano", () => ({ assertOnDeviceReady: async () => {} }));
++
++const { extractInCloudRoute, extractOnDeviceRoute, CLOUD_TIMEOUT_MS, DEVICE_TIMEOUT_MS } = await import("./extract");
++const { toUserError } = await import("./analysis");
++
++const answer = (raw: string, source = "in_cloud") => ({ response: { text: () => raw, inferenceSource: source } });
++
++afterEach(() => {
++  generateContent.mockReset();
++  vi.useRealTimers();
++});
++
++describe("extract — malformed model output (LL-005)", () => {
++  for (const [name, raw] of [
++    ["null", "null"],
++    ["an array", "[]"],
++    ["a string", '"hello"'],
++    ["an object with no fields", "{}"],
++    ["deadlines that is not an array", '{"deadlines": "15.12.2026"}'],
++  ]) {
++    it(`rejects ${name} with EXTRACT_BAD_JSON`, async () => {
++      generateContent.mockResolvedValue(answer(raw));
++      await expect(extractInCloudRoute("x")).rejects.toThrow("EXTRACT_BAD_JSON");
++    });
++  }
++
++  it("fills missing arrays and drops malformed items, so validate() can't crash", async () => {
++    generateContent.mockResolvedValue(
++      answer(
++        JSON.stringify({
++          letterType: "tax",
++          summaryEn: "A tax letter.",
++          deadlines: [{ dateIso: "2026-12-15", what: "Pay" }, null, "x", { dateIso: 5 }],
++          amounts: [{ value: 312.4, currency: "EUR", sourceQuote: "312,40 Euro" }, { value: "312" }],
++        }),
++      ),
++    );
++    const { data } = await extractInCloudRoute("x");
++    expect(data.deadlines).toEqual([{ dateIso: "2026-12-15", what: "Pay", sourceQuote: "" }]);
++    expect(data.amounts).toEqual([{ value: 312.4, currency: "EUR", sourceQuote: "312,40 Euro" }]);
++    expect(data.actions).toEqual([]);
++    expect(data.piiSpans).toEqual([]);
++    expect(data.senderName).toBe("");
++    expect(data.urgency).toBe("medium");
++  });
++
++  it("maps an unknown letter type, urgency or PII kind to a safe value", async () => {
++    generateContent.mockResolvedValue(
++      answer(JSON.stringify({ letterType: "scam", urgency: "extreme", piiSpans: [{ text: "Lena", kind: "pet" }, { kind: "name" }] })),
++    );
++    const { data } = await extractInCloudRoute("x");
++    expect(data.letterType).toBe("other");
++    expect(data.urgency).toBe("medium");
++    expect(data.piiSpans).toEqual([{ text: "Lena", kind: "other" }]);
++  });
++});
++
++describe("extract — timeouts (LL-005)", () => {
++  it("gives up on the cloud after CLOUD_TIMEOUT_MS with the 'took too long' message", async () => {
++    vi.useFakeTimers();
++    generateContent.mockReturnValue(new Promise(() => {}));
++    const p = extractInCloudRoute("x");
++    const caught = p.catch((e: unknown) => e);
++    await vi.advanceTimersByTimeAsync(CLOUD_TIMEOUT_MS);
++    expect(toUserError(await caught).message).toMatch(/took too long/);
++  });
++
++  it("gives up on the device after DEVICE_TIMEOUT_MS", async () => {
++    vi.useFakeTimers();
++    generateContent.mockReturnValue(new Promise(() => {}));
++    const caught = extractOnDeviceRoute("x").catch((e: unknown) => e);
++    await vi.advanceTimersByTimeAsync(DEVICE_TIMEOUT_MS - 1);
++    await vi.advanceTimersByTimeAsync(1);
++    expect(toUserError(await caught).message).toMatch(/took too long/);
++  });
++
++  it("uses 45 s in the cloud and 90 s on the device", () => {
++    expect(CLOUD_TIMEOUT_MS).toBe(45_000);
++    expect(DEVICE_TIMEOUT_MS).toBe(90_000);
++  });
++});
+diff --git a/src/lib/extract.ts b/src/lib/extract.ts
+index 97b39f9..e6b47cb 100644
+--- a/src/lib/extract.ts
++++ b/src/lib/extract.ts
+@@ -1,36 +1,108 @@
+ import type { GenerativeModel } from "firebase/ai";
+-import type { Extraction, ExtractionResult } from "@/types";
++import type { Amount, Deadline, Extraction, ExtractionResult, LetterType, Urgency } from "@/types";
+ import { getExtractInCloud, getExtractOnDevice } from "./models";
+ import { EXTRACT_BAD_JSON } from "./analysis";
+ import { assertOnDeviceReady } from "./nano";
+ 
+-async function run(model: GenerativeModel, letterText: string, mustBeOnDevice: boolean): Promise<ExtractionResult> {
+-  const t0 = performance.now();
+-  const result = await model.generateContent(`Letter:\n"""${letterText}"""`);
+-  // Second line of defence. Should never fire, because assertOnDeviceReady() runs first.
+-  if (mustBeOnDevice && result.response.inferenceSource !== "on_device") {
+-    throw new Error("ON_DEVICE_ROUTE_LEAK");
+-  }
+-  const raw = result.response.text();
+-  let data: Extraction;
++/** LL-005: a request that hangs ends with "took too long" instead of a spinner forever. */
++export const CLOUD_TIMEOUT_MS = 45_000;
++export const DEVICE_TIMEOUT_MS = 90_000;
++export const EXTRACT_TIMEOUT = "EXTRACT_TIMEOUT"; // toUserError() maps /timeout/ to "Gemini took too long to answer."
++
++const LETTER_TYPES: readonly LetterType[] = ["broadcast_fee", "residence_permit", "health_insurance", "tax", "rent", "utility", "other"];
++const URGENCIES: readonly Urgency[] = ["low", "medium", "high"];
++const PII_KINDS: readonly Extraction["piiSpans"][number]["kind"][] = ["name", "address", "id_number", "iban", "other"];
++
++const EXTRACTION_KEYS: readonly (keyof Extraction)[] = ["letterType", "senderName", "summaryEn", "deadlines", "amounts", "actions", "urgency", "piiSpans"];
++
++const isObj =(v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
++const str = (v: unknown) => (typeof v === "string" ? v : "");
++const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
++  allowed.includes(v as T) ? (v as T) : fallback;
++/** A missing list is empty; anything else that isn't a list means the answer is broken. */
++function list(v: unknown): unknown[] {
++  if (v === undefined || v === null) return [];
++  if (!Array.isArray(v)) throw new Error(EXTRACT_BAD_JSON);
++  return v;
++}
++
++/**
++ * LL-005: the model's JSON, checked for shape. Never trusts the schema constraint alone. Throws EXTRACT_BAD_JSON
++ * (no model output attached) for anything that isn't an object; fills missing fields and drops malformed items, so
++ * validate() and the UI always get a complete Extraction.
++ */
++export function parseExtraction(raw: string): Extraction {
++  let data: unknown;
+   try {
+-    data = JSON.parse(raw) as Extraction;
++    data = JSON.parse(raw);
+   } catch {
+     // Deliberately carries NO model output (it can quote the letter). The UI maps the code to a fixed message.
+     throw new Error(EXTRACT_BAD_JSON);
+   }
++  if (!isObj(data)) throw new Error(EXTRACT_BAD_JSON);
++  // An answer with none of the expected fields isn't an extraction (a real "nothing found" still has letterType etc.).
++  if (!EXTRACTION_KEYS.some((k) => k in data)) throw new Error(EXTRACT_BAD_JSON);
++
++  const deadlines: Deadline[] = list(data.deadlines)
++    .filter(isObj)
++    .filter((d) => typeof d.dateIso === "string")
++    .map((d) => ({ dateIso: str(d.dateIso), what: str(d.what), sourceQuote: str(d.sourceQuote) }));
++  const amounts: Amount[] = list(data.amounts)
++    .filter(isObj)
++    .filter((a) => typeof a.value === "number" && Number.isFinite(a.value))
++    .map((a) => ({ value: a.value as number, currency: str(a.currency) || "EUR", sourceQuote: str(a.sourceQuote) }));
++  const piiSpans: Extraction["piiSpans"] = list(data.piiSpans)
++    .filter(isObj)
++    .filter((p) => typeof p.text === "string" && p.text.trim())
++    .map((p) => ({ text: p.text as string, kind: oneOf(p.kind, PII_KINDS, "other") }));
++
+   return {
+-    data,
+-    source: result.response.inferenceSource, // "on_device" | "in_cloud"
+-    ms: Math.round(performance.now() - t0),
++    letterType: oneOf(data.letterType, LETTER_TYPES, "other"),
++    senderName: str(data.senderName),
++    summaryEn: str(data.summaryEn),
++    deadlines,
++    amounts,
++    actions: list(data.actions).filter((a): a is string => typeof a === "string"),
++    urgency: oneOf(data.urgency, URGENCIES, "medium"),
++    piiSpans,
+   };
+ }
+ 
++async function run(model: GenerativeModel, letterText: string, mustBeOnDevice: boolean, timeoutMs: number): Promise<ExtractionResult> {
++  const t0 = performance.now();
++  const controller = new AbortController();
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  // The race guarantees the timeout even if the on-device path ignores the abort signal.
++  const timeout = new Promise<never>((_, reject) => {
++    timer = setTimeout(() => {
++      controller.abort();
++      reject(new Error(EXTRACT_TIMEOUT));
++    }, timeoutMs);
++  });
++  try {
++    const result = await Promise.race([
++      model.generateContent(`Letter:\n"""${letterText}"""`, { signal: controller.signal }),
++      timeout,
++    ]);
++    // Second line of defence. Should never fire, because assertOnDeviceReady() runs first.
++    if (mustBeOnDevice && result.response.inferenceSource !== "on_device") {
++      throw new Error("ON_DEVICE_ROUTE_LEAK");
++    }
++    return {
++      data: parseExtraction(result.response.text()),
++      source: result.response.inferenceSource, // "on_device" | "in_cloud"
++      ms: Math.round(performance.now() - t0),
++    };
++  } finally {
++    clearTimeout(timer);
++  }
++}
++
+ /** ROUTE A — the letter text never leaves the device. Throws ON_DEVICE_UNAVAILABLE before any request if Nano isn't ready. */
+ export async function extractOnDeviceRoute(ocrText: string): Promise<ExtractionResult> {
+   await assertOnDeviceReady(); // without this, a missing Prompt API would send the text to the cloud
+-  return run(getExtractOnDevice(), ocrText, true); // model built from config at call time; mode fixed in models.ts
++  return run(getExtractOnDevice(), ocrText, true, DEVICE_TIMEOUT_MS); // model built from config at call time; mode fixed in models.ts
+ }
+ 
+ /** ROUTE B — only ever pass REDACTED text here, after the user approved the consent dialog. */
+-export const extractInCloudRoute = (redactedText: string) => run(getExtractInCloud(), redactedText, false);
++export const extractInCloudRoute = (redactedText: string) => run(getExtractInCloud(), redactedText, false, CLOUD_TIMEOUT_MS);
+diff --git a/src/lib/validate.test.ts b/src/lib/validate.test.ts
+index 2074ba1..7cdd6af 100644
+--- a/src/lib/validate.test.ts
++++ b/src/lib/validate.test.ts
+@@ -187,3 +187,10 @@ describe("validate — purity", () => {
+     expect(input).toEqual(before);
+   });
+ });
++
++// LL-005: whatever reaches validate() comes from parseExtraction(); this documents why that matters.
++describe("validate — needs parsed input (LL-005)", () => {
++  it("throws on a raw answer with missing fields (parseExtraction must run first)", () => {
++    expect(() => validate({} as Extraction, OCR, now)).toThrow();
++  });
++});

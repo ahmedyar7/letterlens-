@@ -1,0 +1,684 @@
+diff --git a/README.md b/README.md
+index 6e07829..c23185a 100644
+--- a/README.md
++++ b/README.md
+@@ -93,9 +93,12 @@ The On-device / Cloud badge shows the SDK's `inferenceSource`, so it reports whe
+ | **Sent without the letter** | Checklist facts (redacted), when Nano isn't available |
+ | **Stored in Firestore** | Title, letter type, sender, date, amount, status and route of a saved deadline |
+ 
+-Redaction has two layers. Layer 1 is deterministic: your Settings details, names after Frau/Herr, IBANs (also with OCR
+-errors), reference numbers, emails, phone numbers, and dates of birth after "geb.". Layer 2 adds the details Gemini Nano
+-found, checked against the letter. No pattern is perfect, which is why you see the exact text before you approve it.
++Redaction has two layers. Layer 1 is deterministic: your Settings details, the recipient address block (the name, street
++and postcode/city lines), names after Frau/Herr/An or a greeting, IBANs (also lower-case or with OCR errors), a
++Steuernummer, numbers after labels such as Kundennummer, Aktenzeichen, Versicherungsnummer or Mietkonto, emails, phone
++numbers, and dates of birth after "geb.". Layer 2 adds the details Gemini Nano found, checked against the letter. No
++pattern is perfect, which is why you see the exact text before you approve it. If your Settings are empty, LetterLens
++asks for your name and address and opens the preview before the first cloud send.
+ 
+ The rules are enforced by tests as well: [`src/privacy.invariants.test.ts`](src/privacy.invariants.test.ts) scans the
+ source and fails if, for example, a `PREFER_*` mode appears outside the checklist. Signing in, App Check and Remote
+@@ -159,8 +162,9 @@ start without the network.
+ 
+ - Gemini Nano is slow without a GPU, and it needs Chrome on desktop.
+ - Heavy OCR damage can stop a quote from matching; the field then shows _Please verify_.
+-- Names that don't follow Frau/Herr/Herrn are only caught by Gemini Nano or your Settings. A reference number with a
+-  misread digit can slip past the patterns. Check the preview before approving.
++- Without Gemini Nano, other people's names in the body (not in the address block, not after Frau/Herr or a greeting)
++  are only caught by your Settings. An unlabelled reference number with fewer than 9 digits, or one with a misread
++  label, can slip past the patterns. Check the preview before approving.
+ - Explain more needs the cloud: Urdu and Arabic output isn't supported on-device.
+ - LetterLens explains letters. It doesn't give legal advice.
+ 
+diff --git a/src/components/ConsentDialog.tsx b/src/components/ConsentDialog.tsx
+index 9472389..47f7507 100644
+--- a/src/components/ConsentDialog.tsx
++++ b/src/components/ConsentDialog.tsx
+@@ -6,6 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
+ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+ import { Label } from "@/components/ui/label";
+ import { Progress } from "@/components/ui/progress";
++import ProfilePrompt from "@/components/ProfilePrompt";
+ import RedactionPreview from "@/components/RedactionPreview";
+ import { getNanoStatus, useNano } from "@/hooks/useNano";
+ import { CLOUD_HINT, useCloud } from "@/hooks/useCloud";
+@@ -20,6 +21,8 @@ interface Props {
+   onApprove: (opts: { rememberForSession: boolean }) => void;
+   onCancel: () => void;
+   onRetryOnDevice: () => void;
++  /** the user saved their details from the dialog: redact again (LL-001) */
++  onProfileSaved: () => void;
+ }
+ 
+ const TITLE: Record<ConsentReason, string> = {
+@@ -29,7 +32,7 @@ const TITLE: Record<ConsentReason, string> = {
+   device_error: "The private model ran into a problem",
+ };
+ 
+-export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDevice }: Props) {
++export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDevice, onProfileSaved }: Props) {
+   const [remember, setRemember] = useState(false);
+   const [enabling, setEnabling] = useState(false);
+   const primaryRef = useRef<HTMLButtonElement>(null);
+@@ -38,9 +41,11 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
+   const nano = useNano();
+   const cloud = useCloud();
+   const summary = removedSummary(state.counts);
+-  // Open by default when nothing was found, so the user checks the text before sending.
+-  const [showPreview, setShowPreview] = useState(!summary);
+-  const [profileSet] = useState(() => isProfileSet(getProfile()));
++  const isSample = state.inputKind === "sample";
++  const [profileSet, setProfileSet] = useState(() => isProfileSet(getProfile()));
++  // LL-001: open by default when nothing was found OR when Settings is empty: pattern rules alone can miss a name,
++  // so the user must see the text before sending.
++  const [showPreview, setShowPreview] = useState(!summary || (!profileSet && !isSample));
+ 
+   const downloadingNow = enabling && nano.status === "downloading";
+ 
+@@ -71,6 +76,15 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
+           {summary ?? "We didn't find personal details to remove. Check the text below before sending."}
+         </p>
+ 
++        {!profileSet && !isSample && (
++          <ProfilePrompt
++            onSaved={() => {
++              setProfileSet(true);
++              onProfileSaved();
++            }}
++          />
++        )}
++
+         <Collapsible open={showPreview} onOpenChange={setShowPreview}>
+           <CollapsibleTrigger asChild>
+             <Button variant="ghost" size="sm" className="group -ml-2">
+@@ -84,7 +98,7 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
+               original={state.text}
+               redacted={state.redactedText}
+               counts={state.counts}
+-              layers={{ route: "B", nanoSpans: 0, profileSet, isSample: state.inputKind === "sample" }}
++              layers={{ route: "B", nanoSpans: 0, profileSet, isSample }}
+               showSummary={false}
+             />
+           </CollapsibleContent>
+diff --git a/s2/src/components/ProfilePrompt.tsx b/src/components/ProfilePrompt.tsx
+new file mode 100644
+index 0000000..bee0674
+--- /dev/null
++++ b/src/components/ProfilePrompt.tsx
+@@ -0,0 +1,69 @@
++import { useId, useState, type FormEvent } from "react";
++import { UserRound } from "lucide-react";
++import { Button } from "@/components/ui/button";
++import { Input } from "@/components/ui/input";
++import { Label } from "@/components/ui/label";
++import { Textarea } from "@/components/ui/textarea";
++import { ADDRESS_MAX, cleanAddress, cleanName, isProfileSet, NAME_MAX, setProfile } from "@/lib/profile";
++
++// LL-001: asked in the consent dialog before a cloud send when Settings is empty. Pattern rules can't recognise every
++// name, so the user's own details are the most reliable thing to remove. Saved in localStorage only (profile.ts).
++
++interface Props {
++  /** called after the details were saved, so the caller can redact again */
++  onSaved: () => void;
++}
++
++export default function ProfilePrompt({ onSaved }: Props) {
++  const nameId = useId();
++  const addressId = useId();
++  const [fullName, setFullName] = useState("");
++  const [address, setAddress] = useState("");
++  const [problem, setProblem] = useState<string | null>(null);
++
++  function save(e: FormEvent) {
++    e.preventDefault();
++    const next = { fullName: cleanName(fullName), address: cleanAddress(address) };
++    if (!isProfileSet(next)) return setProblem("Enter your name or your address.");
++    if (!setProfile(next)) return setProblem("This browser didn't let LetterLens save your details.");
++    setProblem(null);
++    onSaved();
++  }
++
++  return (
++    <form onSubmit={save} className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
++      <p className="flex items-start gap-2">
++        <UserRound className="mt-0.5 size-4 shrink-0" aria-hidden />
++        <span>
++          <strong>Add your name and address first.</strong> LetterLens then removes them for sure. They stay in this browser
++          only and are never uploaded.
++        </span>
++      </p>
++      <div className="grid gap-3 sm:grid-cols-2">
++        <div className="space-y-1">
++          <Label htmlFor={nameId}>Your full name</Label>
++          <Input id={nameId} value={fullName} maxLength={NAME_MAX} autoComplete="name" onChange={(e) => setFullName(e.target.value)} />
++        </div>
++        <div className="space-y-1">
++          <Label htmlFor={addressId}>Your address</Label>
++          <Textarea
++            id={addressId}
++            value={address}
++            rows={2}
++            maxLength={ADDRESS_MAX}
++            autoComplete="street-address"
++            onChange={(e) => setAddress(e.target.value)}
++          />
++        </div>
++      </div>
++      {problem && (
++        <p role="alert" className="text-destructive">
++          {problem}
++        </p>
++      )}
++      <Button type="submit" size="sm" variant="outline">
++        Save and remove them
++      </Button>
++    </form>
++  );
++}
+diff --git a/src/components/RedactionPreview.tsx b/src/components/RedactionPreview.tsx
+index 1b4adba..6229953 100644
+--- a/src/components/RedactionPreview.tsx
++++ b/src/components/RedactionPreview.tsx
+@@ -45,7 +45,7 @@ function layerNotes({ route, nanoSpans, profileSet, isSample }: RedactionLayers,
+     );
+   } else {
+     notes.push(
+-      "Gemini Nano didn't read this letter, so only your Settings details and standard patterns (IBAN, email, phone, reference numbers, names after Frau/Herr) were removed. Check the text.",
++      "Gemini Nano didn't read this letter, so only your Settings details and standard patterns (address block, IBAN, email, phone, tax and reference numbers, names after Frau/Herr or a greeting) were removed. Other names can slip through: check the text.",
+     );
+   }
+   if (!profileSet && !isSample) {
+diff --git a/src/hooks/useLetterAnalysis.ts b/src/hooks/useLetterAnalysis.ts
+index 2f31850..1350888 100644
+--- a/src/hooks/useLetterAnalysis.ts
++++ b/src/hooks/useLetterAnalysis.ts
+@@ -137,6 +137,25 @@ export function useLetterAnalysis() {
+     [runCloud],
+   );
+ 
++  /** LL-001: the user just saved their name/address from the consent dialog: redact again with the new profile. */
++  const refreshRedaction = useCallback(() => {
++    const s = stateRef.current;
++    const pending = pendingRef.current;
++    if (s.phase !== "needs_consent" || !pending || pending.runId !== s.runId) return;
++    const { redacted, map, counts } = redact(pending.text, { profile: profileFor(pending.input) });
++    pendingRef.current = { ...pending, redactedText: redacted, map, counts };
++    dispatch({
++      type: "needs_consent",
++      runId: s.runId,
++      reason: s.reason,
++      inputKind: s.inputKind,
++      text: s.text,
++      redactedText: redacted,
++      counts,
++      deviceError: s.deviceError,
++    });
++  }, []);
++
+   const runDevice = useCallback(
+     async (ctx: RunContext) => {
+       const truncated = ctx.text.length > MAX_DEVICE_CHARS;
+@@ -239,5 +258,5 @@ export function useLetterAnalysis() {
+     void runDevice({ runId, input, text, ocrConfidence, ocrMs });
+   }, [isCurrent, runDevice]);
+ 
+-  return { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice };
++  return { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice, refreshRedaction };
+ }
+diff --git a/s2/src/lib/orgs.ts b/src/lib/orgs.ts
+new file mode 100644
+index 0000000..67b1f64
+--- /dev/null
++++ b/src/lib/orgs.ts
+@@ -0,0 +1,23 @@
++// Pure module: is a line or a sender name clearly an organisation (company, authority, insurer, university …)?
++// Used by redact.ts (an organisation's address block is not personal data) and by the sender-name rule (LL-007:
++// a private person's name is never stored or sent to Google Calendar). When unsure, it answers false, so callers
++// fall back to the safe choice (redact / don't store).
++
++// Legal forms and well-known names, as whole words.
++const ORG_WORD_RE =
++  /(?<![\p{L}\p{N}])(?:GmbH|gGmbH|mbH|AG|KG|OHG|UG|SE|eG|e\.\s?V\.|AOK|BARMER|DAK|IKK|TK|ARD|ZDF|Rundfunk|Jobcenter|Stadt|Gemeinde|Landkreis|Kreis|Bezirk|Freistaat|Land|Bundes\p{L}*|Landes\p{L}*)(?![\p{L}\p{N}])/u;
++
++// Compound nouns that END in an organisation word: "Finanzamt", "Ausländerbehörde", "Stadtwerke", "Musterkasse".
++const ORG_SUFFIX_RE = new RegExp(
++  String.raw`\p{L}*(?:amt|ämter|behörde|verwaltung|werke?|kasse|versicherung|service|bank|sparkasse|zentrum|center|` +
++    String.raw`universität|hochschule|schule|gericht|polizei|rathaus|ministerium|agentur|institut|studierendenwerk|` +
++    String.raw`studentenwerk|beitragsservice|deutschlandradio|telekom|genossenschaft|immobilien|verband|verein|` +
++    String.raw`stiftung|kanzlei|inkasso|gesellschaft|büro|kammer|anstalt|dienst|klinik|klinikum|krankenhaus)(?![\p{L}\p{N}])`,
++  "iu",
++);
++
++export function looksLikeOrganisation(name: string): boolean {
++  const s = name.trim();
++  if (!s) return false;
++  return ORG_WORD_RE.test(s) || ORG_SUFFIX_RE.test(s);
++}
+diff --git a/src/lib/profile.ts b/src/lib/profile.ts
+index e8db320..83ddae6 100644
+--- a/src/lib/profile.ts
++++ b/src/lib/profile.ts
+@@ -50,6 +50,17 @@ export function clearProfile(): void {
+   }
+ }
+ 
++export const NAME_MAX = 100;
++export const ADDRESS_MAX = 300;
++
++export const cleanName = (s: string) => s.trim().replace(/\s+/g, " ");
++export const cleanAddress = (s: string) =>
++  s
++    .split(/\r?\n/)
++    .map((line) => line.trim().replace(/\s+/g, " "))
++    .filter(Boolean)
++    .join("\n");
++
+ /** Sample letters are addressed to the fictional SAMPLE_RECIPIENT; everything else uses the user's profile. */
+ export function profileFor(input: { kind: AnalysisInput["kind"] }): UserProfile {
+   return input.kind === "sample" ? SAMPLE_RECIPIENT : getProfile();
+diff --git a/s2/src/lib/redact.recipient.test.ts b/src/lib/redact.recipient.test.ts
+new file mode 100644
+index 0000000..a26ef0a
+--- /dev/null
++++ b/src/lib/redact.recipient.test.ts
+@@ -0,0 +1,163 @@
++import { describe, expect, it } from "vitest";
++import { findGermanDates } from "./dates";
++import { redact } from "./redact";
++import letter01 from "../../docs/test-letters/01-stadtwerke-zahlungserinnerung.txt?raw";
++import letter02 from "../../docs/test-letters/02-auslaenderbehoerde-termin.txt?raw";
++import letter03 from "../../docs/test-letters/03-krankenkasse-14-tage.txt?raw";
++import letter04 from "../../docs/test-letters/04-mieterhoehung-privater-vermieter.txt?raw";
++import letter05 from "../../docs/test-letters/05-finanzamt-nachzahlung.txt?raw";
++import letter06 from "../../docs/test-letters/06-wohnheim-schaden-settings-test.txt?raw";
++import { TEST_LETTER } from "./testLetter";
++
++// LL-001: Route B (no Gemini Nano) with an EMPTY Settings profile relies on layer 1 alone.
++// ALL names, addresses and numbers below are FICTIONAL.
++
++// The audit's reproduction text, verbatim. None of these values may survive redaction.
++const AUDIT_REPRO = `Ayesha Khan
++Leopoldstraße 112
++80802 München
++Steuernummer: 143/815/08150
++Aktenzeichen 123/45678-2026
++Kundennummer: 12345678
++Versicherungsnummer 12 150385 K 123
++An Max Mustermann
++Tel. 089 1234567
++Geb. am 01.01.2000
++IBAN de89 3704 0044 0532 0130 00`;
++
++const AUDIT_SECRETS = [
++  "Ayesha",
++  "Khan",
++  "Leopoldstraße",
++  "112",
++  "80802",
++  "München",
++  "143/815/08150",
++  "123/45678-2026",
++  "12345678",
++  "150385",
++  "K 123",
++  "Max",
++  "Mustermann",
++  "1234567",
++  "01.01.2000",
++  "de89",
++  "3704",
++  "0130",
++];
++
++describe("redact without a profile — audit reproduction (LL-001)", () => {
++  const { redacted } = redact(AUDIT_REPRO);
++
++  it.each(AUDIT_SECRETS)("removes %s", (secret) => {
++    expect(redacted).not.toContain(secret);
++  });
++
++  it("keeps the labels, so the letter still makes sense", () => {
++    for (const label of ["Steuernummer:", "Aktenzeichen", "Kundennummer:", "Versicherungsnummer", "Tel.", "IBAN"]) {
++      expect(redacted).toContain(label);
++    }
++  });
++
++  it("redacts a lower-case IBAN as ONE placeholder (not eaten by the phone rule)", () => {
++    expect(redacted).toMatch(/IBAN \[IBAN_1\]$/);
++  });
++});
++
++// Realistic recipient blocks: name line without a salutation, street + house number, postcode + city.
++const RECIPIENT_BLOCKS: { text: string; secrets: string[] }[] = [
++  { text: "Frau\nLena Hoffmann\nMusterstraße 12\n12345 Musterstadt", secrets: ["Lena", "Hoffmann", "Musterstraße 12", "12345"] },
++  { text: "Herrn\nDr. Jonas Weber\nAm Lindenhof 7a\n04109 Leipzig", secrets: ["Jonas", "Weber", "Lindenhof", "7a", "04109", "Leipzig"] },
++  { text: "Priya Sharma\nc/o Becker\nKaiserstr. 45-47\n60311 Frankfurt am Main", secrets: ["Priya", "Sharma", "Becker", "Kaiserstr", "60311", "Frankfurt"] },
++  { text: "An\nMehmet Yılmaz\nWohnheim Am Park, Zimmer B-12\n12345 Musterstadt", secrets: ["Mehmet", "Yılmaz", "Wohnheim Am Park", "B-12", "12345"] },
++  { text: "Chen Wei\nAppartement 3.14\nHochschulring 2\n01069 Dresden", secrets: ["Chen", "Wei", "Appartement", "Hochschulring", "01069", "Dresden"] },
++  { text: "Familie Okafor\nGartenweg 3\n50667 Köln", secrets: ["Okafor", "Gartenweg", "50667", "Köln"] },
++  { text: "Herrn Max Mustermann\nBahnhofstraße 1\n10115 Berlin", secrets: ["Max", "Mustermann", "Bahnhofstraße", "10115", "Berlin"] },
++];
++
++describe("redact without a profile — recipient blocks (LL-001)", () => {
++  it.each(RECIPIENT_BLOCKS)("removes every detail of $text", ({ text, secrets }) => {
++    const { redacted } = redact(`Absender GmbH · Postfach 1 · 99999 Irgendwo\n\n${text}\n\nDatum: 20.11.2026\n\nSehr geehrte Damen und Herren,`);
++    for (const s of secrets) expect(redacted, s).not.toContain(s);
++    expect(redacted).toContain("Datum: 20.11.2026");
++    expect(redacted).toContain("Sehr geehrte Damen und Herren,");
++  });
++
++  it("labels a name line as a name, not an address ('Hoffmann' is not a street)", () => {
++    const { redacted } = redact("An\nLena Hoffmann\nWohnheim Am Park, Zimmer B-12\n12345 Musterstadt\n\nHallo Lena Hoffmann,");
++    expect(redacted).toBe("An\n[NAME_1]\n[ADDRESS_2]\n[ADDRESS_1]\n\nHallo [NAME_1],");
++  });
++
++  it("removes a name after a greeting", () => {
++    expect(redact("Hallo Lena Hoffmann,\nbitte zahlen Sie.").redacted).toBe("Hallo [NAME_1],\nbitte zahlen Sie.");
++  });
++
++  it("does not treat 'Liebe Grüße' as a name", () => {
++    expect(redact("Liebe Grüße\nIhre Verwaltung").redacted).toBe("Liebe Grüße\nIhre Verwaltung");
++  });
++
++  it("leaves an organisation's address block alone", () => {
++    const text = "Bitte kommen Sie zur\nAusländerbehörde Musterstadt\nRathausplatz 1\n12345 Musterstadt";
++    expect(redact(text).redacted).toBe(text);
++  });
++});
++
++describe("labelled identifiers of any length (LL-001)", () => {
++  it.each([
++    ["Kundennummer: 4711", "Kundennummer: [ID_1]"],
++    ["Kunden-Nr. 12-34", "Kunden-Nr. [ID_1]"],
++    ["Vertragsnummer 2026/77", "Vertragsnummer [ID_1]"],
++    ["Mietkonto: 55 66 77 88 99", "Mietkonto: [ID_1]"],
++    ["Ihr Zeichen: AB/123", "Ihr Zeichen: [ID_1]"],
++    ["Az.: 3 K 512/26", "Az.: [ID_1]"],
++    ["Steuer-ID 12 345 678 901", "Steuer-ID [ID_1]"],
++    ["St.-Nr. 21/815/08150.", "St.-Nr. [ID_1]."],
++  ])("%s", (input, expected) => {
++    expect(redact(input).redacted).toBe(expected);
++  });
++
++  it("never swallows a date or an amount after the number", () => {
++    expect(redact("Rechnungsnummer 2026-11 vom 20.11.2026 über 55,08 Euro").redacted).toBe(
++      "Rechnungsnummer [ID_1] vom 20.11.2026 über 55,08 Euro",
++    );
++    expect(redact("Nr. 15.12.2026").redacted).toBe("Nr. 15.12.2026");
++    expect(redact("Nr. 55,08 Euro").redacted).toBe("Nr. 55,08 Euro");
++  });
++
++  it("finds an unlabelled Steuernummer", () => {
++    expect(redact("unter 21/815/08150 geführt").redacted).toBe("unter [ID_1] geführt");
++  });
++});
++
++// Redaction must never remove the deadline dates, amounts or currency that validation depends on.
++const AMOUNT_RE = /\d{1,3}(?:\.\d{3})*,\d{2}/g;
++const LETTERS: [string, string][] = [
++  ["testLetter", TEST_LETTER],
++  ["01", letter01],
++  ["02", letter02],
++  ["03", letter03],
++  ["04", letter04],
++  ["05", letter05],
++  ["06", letter06],
++];
++
++describe("dates, amounts and currency survive redaction (LL-001)", () => {
++  it.each(LETTERS)("letter %s", (_name, text) => {
++    const { redacted } = redact(text);
++    expect(findGermanDates(redacted)).toEqual(findGermanDates(text));
++    expect(redacted.match(AMOUNT_RE) ?? []).toEqual(text.match(AMOUNT_RE) ?? []);
++    expect(redacted.match(/\b(?:Euro|EUR)\b|€/g) ?? []).toEqual(text.match(/\b(?:Euro|EUR)\b|€/g) ?? []);
++  });
++
++  it("removes the fictional recipient of every test letter", () => {
++    for (const [, text] of LETTERS.slice(1)) {
++      const { redacted } = redact(text);
++      expect(redacted).not.toMatch(/Lena|Hoffmann|Musterstraße 12/);
++    }
++  });
++
++  it("removes the private landlord's name and address in letter 04", () => {
++    const { redacted } = redact(letter04);
++    expect(redacted).not.toMatch(/Klaus|Beispiel|Lindenallee/);
++  });
++});
+diff --git a/src/lib/redact.ts b/src/lib/redact.ts
+index 01c40c6..44e0b3f 100644
+--- a/src/lib/redact.ts
++++ b/src/lib/redact.ts
+@@ -10,6 +10,7 @@
+ // and periods always stay, because the explanation needs them.
+ 
+ import { findGermanDates, GERMAN_DATE_PATTERN } from "./dates";
++import { looksLikeOrganisation } from "./orgs";
+ 
+ export type PiiKind = "name" | "address" | "iban" | "id" | "email" | "phone" | "dob";
+ 
+@@ -67,7 +68,8 @@ function literalRe(value: string): RegExp | null {
+   return new RegExp(WB_START + parts.map(escapeRe).join(String.raw`\s+`) + WB_END, "giu");
+ }
+ 
+-const IBAN_RE = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/g;
++// Case-insensitive ("de89 3704 …" too, LL-001); ≥ 10 digits required below, so ordinary words never match.
++const IBAN_RE = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/gi;
+ // The same IBAN as OCR may read it: "DEOO 1234 …", "DE89 37O4 …" (O/Q/D for 0, I/l/| for 1, S for 5, B for 8, Z for 2).
+ // Found on Day 5 with sample 01. Needs ≥ 10 real digits, so ordinary words never match.
+ const IBAN_OCR_RE =
+@@ -99,6 +101,43 @@ const SALUTATION_RE = new RegExp(
+   "gu",
+ );
+ 
++// ---- LL-001: rules that work WITHOUT a Settings profile (Route B has no Gemini Nano to find names) ----
++
++// Labelled identifiers: "Kundennummer: 4711", "Kunden-Nr. 12-34", "Aktenzeichen 123/45678-2026", "Az.: 3 K 512/26",
++// "Mietkonto: 55 66 77 88 99", "Ihr Zeichen: AB/123", "Steuer-ID …". Any length: the label says it's an identifier.
++const ID_LABEL_RE = new RegExp(
++  String.raw`(?<![\p{L}\p{N}])(?:\p{L}*(?:nummer|zeichen|konto)|[\p{L}.]*-?nr\.?|az\.?|steuer-?id|id-?nr\.?)(?![\p{L}\p{N}])`,
++  "giu",
++);
++// One token of an identifier: contains a digit, or is 1–3 capitals ("K" in "12 150385 K 123").
++const ID_TOKEN = String.raw`(?:[\p{L}\p{N}]*\d[\p{L}\p{N}./-]*|\p{Lu}{1,3})`;
++// The value right after the label (sticky). Case-sensitive, so "vom" / "über" end it. Never ends right before
++// ",08" or ".5", so an amount like "55,08" can't be split. Dates inside are cut off in redactLabelledIds().
++const ID_VALUE_RE = new RegExp(
++  String.raw`([ \t]*[:#]?[ \t]*(?:\r?\n[ \t]*)?)(${ID_TOKEN}(?:(?:[ \t]?[-/][ \t]?|[ \t])${ID_TOKEN})*)(?![\p{L}\p{N}]|[.,]\d)`,
++  "uy",
++);
++const DATE_IN_VALUE_RE = new RegExp(String.raw`(?:^|[ \t])(?:${GERMAN_DATE_PATTERN})`, "u");
++// Steuernummer without a label: "21/815/08150".
++const STEUERNUMMER_RE = /(?<![\d/])\d{2,3}\/\d{3,4}\/\d{4,5}(?![\d/])/g;
++
++// Address block: a line that is ONLY "12345 City" (also "D-12345"), plus the 1–3 lines right above it.
++const POSTCODE_LINE_RE = /^[ \t]*(?:D-)?\d{5}[ \t]+(?!(?:Euro|EUR)\b)\p{Lu}[\p{L}.' ()-]*?[ \t]*$/u;
++const BLOCK_LINES_ABOVE = 3;
++const CONTACT_LINE_RE = /@|\b(?:Tel|Telefon|Fax|Mail|E-Mail|www)\b/iu;
++// Lines that are only a salutation or "An": kept as they are.
++const ADDRESS_WORD_LINE_RE = /^[ \t]*(?:Frau|Herrn?|An(?:[ \t]+(?:die|den|das))?|Familie|z\.[ \t]?Hd\.?)[ \t]*$/u;
++// A leading "Frau " / "Herrn " / "An " / "Familie " on a name line is kept; only the rest is replaced.
++const LINE_PREFIX_RE = /^([ \t]*(?:(?:Frau|Herrn?|An|Familie|c\/o)[ \t]+)?)(.*?)([ \t,.]*)$/u;
++// Single line "An Max Mustermann" (not "An die …").
++const AN_NAME_LINE_RE = /^([ \t]*An[ \t]+)(?!(?:die|den|das|der)\b)(\p{Lu}[\p{L}'’.-]*(?:[ \t]+\p{Lu}[\p{L}'’.-]*){1,3})[ \t]*$/gmu;
++// Greeting names: "Hallo Lena Hoffmann," / "Liebe Lena,". Not "Liebe Grüße", "Hallo Frau …" (SALUTATION_RE does that).
++const GREETING_RE = new RegExp(
++  String.raw`(?<![\p{L}\p{N}])(Hallo|Guten Tag|Moin|Liebe[rs]?)([ \t]+)(?!(?:Frau|Herrn?|Damen|Dr|Prof|Grüße|Grüßen|Gruß)(?![\p{L}]))` +
++    String.raw`(\p{Lu}[\p{L}'’-]*(?:[ \t]+\p{Lu}[\p{L}'’-]*)?)(?=[ \t]*[,!]|[ \t]*$)`,
++  "gmu",
++);
++
+ class Redactor {
+   text: string;
+   map: RedactionMap = {};
+@@ -126,6 +165,74 @@ class Redactor {
+     if (!re) return;
+     this.text = this.text.replace(re, (m) => (accept(m) ? this.placeholder(kind, m) : m));
+   }
++
++  /** Replaces the parts of a line that aren't placeholders yet, keeping a "Frau " / "An " prefix (never nests placeholders). */
++  line(line: string, kind: PiiKind): string {
++    return splitPlaceholders(line)
++      .map((part, i) => {
++        if (i % 2 === 1) return part;
++        const [, prefix, core, suffix] = LINE_PREFIX_RE.exec(part) ?? ["", "", part, ""];
++        return (core.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 2 ? prefix + this.placeholder(kind, core) + suffix : part;
++      })
++      .join("");
++  }
++}
++
++const hasDigit = (s: string) => /\d/.test(s);
++
++function redactLabelledIds(r: Redactor) {
++  let out = "";
++  let last = 0;
++  for (const m of r.text.matchAll(ID_LABEL_RE)) {
++    const labelEnd = m.index + m[0].length;
++    if (m.index < last) continue;
++    ID_VALUE_RE.lastIndex = labelEnd;
++    const v = ID_VALUE_RE.exec(r.text);
++    if (!v) continue;
++    let value = v[2];
++    const date = DATE_IN_VALUE_RE.exec(value);
++    if (date) value = value.slice(0, date.index);
++    value = value.replace(/[ \t./-]+$/, "");
++    if (!hasDigit(value)) continue;
++    const valueStart = labelEnd + v[1].length;
++    out += r.text.slice(last, valueStart) + r.placeholder("id", value);
++    last = valueStart + value.length;
++  }
++  r.text = out + r.text.slice(last);
++}
++
++const STREET_RE =
++  /(?:straße|strasse|str\.|weg|platz|allee|gasse|ring|damm|ufer|chaussee|steig|pfad|markt|hof|park|berg|garten|zeile|bogen|wall|graben|kamp)(?!\p{L})/iu;
++
++/** Recipient (or private sender) address blocks. An organisation's block is left alone: it isn't personal data. */
++function redactAddressBlocks(r: Redactor) {
++  const lines = r.text.split(/(?<=\n)/);
++  const bare = (l: string) => l.replace(/\r?\n$/, "");
++  const names: string[] = [];
++  for (let i = 0; i < lines.length; i++) {
++    if (!POSTCODE_LINE_RE.test(bare(lines[i]))) continue;
++    const above: number[] = [];
++    for (let j = i - 1; j >= 0 && above.length < BLOCK_LINES_ABOVE && bare(lines[j]).trim(); j--) {
++      if (!ADDRESS_WORD_LINE_RE.test(bare(lines[j]))) above.push(j);
++    }
++    // An organisation's block, or a contact footer ("Tel. … / Mail …"), is not the recipient.
++    if (above.some((j) => looksLikeOrganisation(bare(lines[j])) || CONTACT_LINE_RE.test(bare(lines[j])))) continue;
++    for (const j of [i, ...above]) {
++      const text = bare(lines[j]);
++      const kind: PiiKind = j === i || hasDigit(text) || STREET_RE.test(text) ? "address" : "name";
++      if (kind === "name") names.push(text);
++      lines[j] = r.line(text, kind) + lines[j].slice(text.length);
++    }
++  }
++  r.text = lines.join("");
++  // The same name elsewhere (a private landlord's sign-off, "Frau Hoffmann"): same placeholder.
++  for (const name of names) {
++    const core = LINE_PREFIX_RE.exec(name)?.[2] ?? name;
++    r.replace(literalRe(core), "name");
++    for (const part of core.split(/\s+/)) {
++      if ((part.match(/\p{L}/gu)?.length ?? 0) >= 3 && !/^(?:Frau|Herrn?|Familie)$/u.test(part)) r.replace(literalRe(part), "name");
++    }
++  }
+ }
+ 
+ export function redact(text: string, opts: RedactOptions = {}): RedactResult {
+@@ -158,9 +265,19 @@ export function redact(text: string, opts: RedactOptions = {}): RedactResult {
+   });
+ 
+   // c–f. Pattern rules, longest / most specific first.
+-  r.replace(IBAN_RE, "iban");
++  r.replace(IBAN_RE, "iban", (m) => (m.match(/\d/g)?.length ?? 0) >= 10);
+   r.replace(IBAN_OCR_RE, "iban", (m) => (m.match(/\d/g)?.length ?? 0) >= 10);
+   r.replace(EMAIL_RE, "email");
++
++  // LL-001: without a profile, the recipient's name, address and labelled numbers must still go.
++  redactLabelledIds(r);
++  r.replace(STEUERNUMMER_RE, "id");
++  redactAddressBlocks(r);
++  r.text = r.text.replace(AN_NAME_LINE_RE, (m, an: string, name: string) =>
++    looksLikeOrganisation(name) ? m : an + r.placeholder("name", name),
++  );
++  r.text = r.text.replace(GREETING_RE, (_m, greeting: string, gap: string, name: string) => greeting + gap + r.placeholder("name", name));
++
+   r.replace(PHONE_RE, "phone");
+   r.replace(ID_DIGITS_RE, "id");
+   r.replace(ID_ALNUM_RE, "id", (m) => (m.match(/\d/g)?.length ?? 0) >= 6);
+diff --git a/src/pages/Home.tsx b/src/pages/Home.tsx
+index 4dbf2dd..7457c4e 100644
+--- a/src/pages/Home.tsx
++++ b/src/pages/Home.tsx
+@@ -29,7 +29,7 @@ const FIRST_SAMPLE: AnalysisInput = {
+ };
+ 
+ export default function Home() {
+-  const { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice } = useLetterAnalysis();
++  const { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice, refreshRedaction } = useLetterAnalysis();
+   // Back at the upload panel while the dialog is open: nothing has been sent yet.
+   const showUpload = state.phase === "idle" || state.phase === "needs_consent";
+   const [showWelcome, setShowWelcome] = useState(() => !hasOnboarded());
+@@ -107,6 +107,7 @@ export default function Home() {
+           key={state.runId}
+           state={state}
+           onApprove={approveCloud}
++          onProfileSaved={refreshRedaction}
+           onCancel={cancel}
+           onRetryOnDevice={retryOnDevice}
+         />
+diff --git a/src/pages/HowItWorks.tsx b/src/pages/HowItWorks.tsx
+index a6b844c..7a8daba 100644
+--- a/src/pages/HowItWorks.tsx
++++ b/src/pages/HowItWorks.tsx
+@@ -47,7 +47,7 @@ const UNDER_THE_HOOD: { title: string; text: string }[] = [
+   },
+   {
+     title: "Cloud: ONLY_IN_CLOUD, after redaction and approval",
+-    text: "Without Gemini Nano, and for Explain more, the text first goes through redaction on the device (your profile, pattern rules for IBANs, reference numbers, emails, phone numbers, names after Frau/Herr and dates of birth, plus personal details Gemini Nano found). You see exactly what will be sent and approve it; only then is it sent with ONLY_IN_CLOUD. The placeholders in the answer are filled back in on your device.",
++    text: "Without Gemini Nano, and for Explain more, the text first goes through redaction on the device (your profile, pattern rules for the recipient address block, IBANs, tax and reference numbers, emails, phone numbers, names after Frau/Herr or a greeting, and dates of birth, plus personal details Gemini Nano found). You see exactly what will be sent and approve it; only then is it sent with ONLY_IN_CLOUD. The placeholders in the answer are filled back in on your device.",
+   },
+   {
+     title: "Checklist: PREFER_ON_DEVICE",
+diff --git a/src/pages/Settings.tsx b/src/pages/Settings.tsx
+index 841f6bd..8a82cea 100644
+--- a/src/pages/Settings.tsx
++++ b/src/pages/Settings.tsx
+@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
+ import { Textarea } from "@/components/ui/textarea";
+ import PageHeader from "@/components/PageHeader";
+ import StateMessage from "@/components/StateMessage";
+-import { clearProfile, getProfile, isProfileSet, setProfile } from "@/lib/profile";
++import { ADDRESS_MAX, cleanAddress, cleanName, clearProfile, getProfile, isProfileSet, NAME_MAX, setProfile } from "@/lib/profile";
+ import type { UserProfile } from "@/lib/redact";
+ 
+ // The user's own name + address for local redaction (D3.1). localStorage only (profile.ts), never uploaded.
+@@ -15,22 +15,15 @@ import type { UserProfile } from "@/lib/redact";
+ // What redact.ts (layer 1) removes. Keep in step with the rules there.
+ const REMOVED = [
+   "Your name and address from this page",
+-  "Names after Frau or Herr",
+-  "IBANs and reference numbers",
++  "The recipient address block (name, street, postcode and city lines above it)",
++  "Names after Frau, Herr, An or a greeting like “Hallo”",
++  "IBANs, a Steuernummer, and numbers after labels like Kundennummer, Aktenzeichen or Mietkonto",
+   "Email addresses and phone numbers",
+   "Dates of birth after “geb.” or “geboren am”",
+ ];
+ 
+-const NAME_MAX = 100;
+-const ADDRESS_MAX = 300;
+-
+-const cleanName = (s: string) => s.trim().replace(/\s+/g, " ");
+-const cleanAddress = (s: string) =>
+-  s
+-    .split(/\r?\n/)
+-    .map((line) => line.trim().replace(/\s+/g, " "))
+-    .filter(Boolean)
+-    .join("\n");
++// Pattern rules can't recognise every name (e.g. other people mentioned in the text). Saving your own details
++// here is the most reliable way to keep them out.
+ 
+ export default function Settings() {
+   const nameId = useId();

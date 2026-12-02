@@ -1,0 +1,135 @@
+diff --git a/firebase.json b/firebase.json
+index 47d3ebc..b29ac55 100644
+--- a/firebase.json
++++ b/firebase.json
+@@ -10,6 +10,18 @@
+     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+     "rewrites": [{ "source": "**", "destination": "/index.html" }],
+     "headers": [
++      {
++        "source": "**",
++        "headers": [
++          {
++            "key": "Content-Security-Policy",
++            "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; worker-src 'self'; connect-src 'self' https://firebasevertexai.googleapis.com https://content-firebaseappcheck.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://firebaseinstallations.googleapis.com https://firebaseremoteconfig.googleapis.com https://firebaseremoteconfigrealtime.googleapis.com https://www.google.com/recaptcha/; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
++          },
++          { "key": "X-Content-Type-Options", "value": "nosniff" },
++          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
++          { "key": "Permissions-Policy", "value": "camera=(self), microphone=(), geolocation=(), payment=()" }
++        ]
++      },
+       { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+       { "source": "/registerSW.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+       { "source": "/index.html", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+diff --git a/u4/src/hosting.headers.test.ts b/src/hosting.headers.test.ts
+new file mode 100644
+index 0000000..772044f
+--- /dev/null
++++ b/src/hosting.headers.test.ts
+@@ -0,0 +1,56 @@
++import { readFileSync } from "node:fs";
++import { describe, expect, it } from "vitest";
++
++// LL-014: Firebase Hosting security headers. Reads firebase.json, so it needs Node's types: type-checked by
++// tsconfig.node.json (like privacy.invariants.test.ts).
++
++interface Header {
++  key: string;
++  value: string;
++}
++const hosting = JSON.parse(readFileSync("firebase.json", "utf8")).hosting as { headers: { source: string; headers: Header[] }[] };
++const all = hosting.headers.find((h) => h.source === "**")?.headers ?? [];
++const header = (key: string) => all.find((h) => h.key.toLowerCase() === key.toLowerCase())?.value ?? "";
++const directive = (name: string) =>
++  header("Content-Security-Policy")
++    .split(";")
++    .map((d) => d.trim())
++    .find((d) => d.startsWith(`${name} `)) ?? "";
++
++describe("Hosting security headers (LL-014)", () => {
++  it("applies to every file, including the Tesseract worker and the service worker", () => {
++    expect(all.length).toBeGreaterThan(0);
++  });
++
++  it("blocks framing, sniffing and leaking the URL", () => {
++    expect(directive("frame-ancestors")).toBe("frame-ancestors 'none'");
++    expect(header("X-Content-Type-Options")).toBe("nosniff");
++    expect(header("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
++    expect(header("Permissions-Policy")).toMatch(/camera=\(self\)/);
++  });
++
++  it("allows only our own scripts, plus reCAPTCHA, and WebAssembly for Tesseract (no unsafe-eval / unsafe-inline)", () => {
++    const script = directive("script-src");
++    expect(script).toContain("'self'");
++    expect(script).toContain("'wasm-unsafe-eval'");
++    expect(script).toContain("https://www.google.com/recaptcha/");
++    expect(script).not.toMatch(/'unsafe-eval'|'unsafe-inline'/);
++    expect(directive("object-src")).toBe("object-src 'none'");
++    expect(directive("worker-src")).toBe("worker-src 'self'");
++  });
++
++  it("lets the Firebase SDKs reach every service the app uses", () => {
++    const connect = directive("connect-src");
++    for (const host of [
++      "firebasevertexai.googleapis.com", // AI Logic (cloud)
++      "content-firebaseappcheck.googleapis.com", // App Check
++      "identitytoolkit.googleapis.com", // Auth
++      "securetoken.googleapis.com", // Auth token refresh
++      "firestore.googleapis.com", // Firestore
++      "firebaseinstallations.googleapis.com", // Remote Config
++      "firebaseremoteconfig.googleapis.com", // Remote Config
++    ]) {
++      expect(connect, host).toContain(`https://${host}`);
++    }
++  });
++});
+diff --git a/tsconfig.app.json b/tsconfig.app.json
+index d12d8c9..16ad3c0 100644
+--- a/tsconfig.app.json
++++ b/tsconfig.app.json
+@@ -33,6 +33,7 @@
+   ],
+   "exclude": [
+     "src/privacy.invariants.test.ts",
+-    "src/firestoreRules.sync.test.ts"
++    "src/firestoreRules.sync.test.ts",
++    "src/hosting.headers.test.ts"
+   ]
+ }
+diff --git a/tsconfig.node.json b/tsconfig.node.json
+index 4ab2f56..2c2dea5 100644
+--- a/tsconfig.node.json
++++ b/tsconfig.node.json
+@@ -19,5 +19,5 @@
+     "erasableSyntaxOnly": true,
+     "noFallthroughCasesInSwitch": true
+   },
+-  "include": ["vite.config.ts", "vitest.rules.config.ts", "src/privacy.invariants.test.ts", "src/firestoreRules.sync.test.ts", "tests/rules/**/*.ts"]
++  "include": ["vite.config.ts", "vitest.rules.config.ts", "src/privacy.invariants.test.ts", "src/firestoreRules.sync.test.ts", "src/hosting.headers.test.ts", "tests/rules/**/*.ts"]
+ }
+diff --git a/vite.config.ts b/vite.config.ts
+index b084bfa..1ec9390 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -1,3 +1,4 @@
++import { readFileSync } from "node:fs";
+ import path from "node:path";
+ import react from "@vitejs/plugin-react";
+ import tailwindcss from "@tailwindcss/vite";
+@@ -34,4 +35,16 @@ export default defineConfig({
+     }),
+   ],
+   resolve: { alias: { "@": path.resolve(import.meta.dirname, "./src") } },
++  // LL-014: `npm run preview` serves the same security headers (CSP etc.) as Firebase Hosting, so the CSP can be tested
++  // locally before deploying. Not used by `npm run dev` (Vite's dev server needs inline scripts the CSP would block).
++  preview: { headers: hostingHeaders() },
+ });
++
++/** The headers firebase.json applies to every file ("source": "**"). */
++function hostingHeaders(): Record<string, string> {
++  const config = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "firebase.json"), "utf8")) as {
++    hosting: { headers: { source: string; headers: { key: string; value: string }[] }[] };
++  };
++  const all = config.hosting.headers.find((h) => h.source === "**")?.headers ?? [];
++  return Object.fromEntries(all.map((h) => [h.key, h.value]));
++}

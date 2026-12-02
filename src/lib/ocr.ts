@@ -31,6 +31,11 @@ function getWorker() {
   return workerPromise;
 }
 
+export const OCR_CANCELLED = "OCR_CANCELLED";
+
+// LL-017: the reads waiting on the current worker. cancelOcr() rejects them, because a terminated worker never answers.
+const pendingReads = new Set<(e: Error) => void>();
+
 /** onProgress (optional) receives 0…1 while Tesseract recognises text. */
 export async function runOcr(
   image: File | Blob | string,
@@ -39,10 +44,32 @@ export async function runOcr(
   const t0 = performance.now();
   const worker = await getWorker();
   onActiveProgress = onProgress ?? null;
+  let rejectRead!: (e: Error) => void;
+  const cancelled = new Promise<never>((_, reject) => (rejectRead = reject));
+  pendingReads.add(rejectRead);
   try {
-    const { data } = await worker.recognize(image);
+    const { data } = await Promise.race([worker.recognize(image), cancelled]);
     return { text: data.text.trim(), confidence: Math.round(data.confidence), ms: Math.round(performance.now() - t0) };
   } finally {
+    pendingReads.delete(rejectRead);
     if (onActiveProgress === onProgress) onActiveProgress = null;
+  }
+}
+
+/**
+ * LL-017: stops a running read. Tesseract can't abort one recognize() call, so the worker is terminated (freeing its
+ * WASM memory) and the next runOcr starts a new one instead of queueing behind the abandoned image.
+ */
+export async function cancelOcr(): Promise<void> {
+  const current = workerPromise;
+  if (!current) return;
+  workerPromise = null;
+  onActiveProgress = null;
+  for (const reject of pendingReads) reject(new Error(OCR_CANCELLED));
+  pendingReads.clear();
+  try {
+    await (await current).terminate();
+  } catch {
+    // startup failed or already gone: nothing to stop
   }
 }

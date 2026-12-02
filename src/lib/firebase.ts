@@ -81,8 +81,9 @@ export const auth = getAuth(app);
 let signInPromise: Promise<User> | null = null;
 
 /**
- * Waits for Auth to restore the saved session first. Otherwise a returning (e.g. Google) user would
- * be replaced by a new anonymous one on reload. Only signs in anonymously if there is still no user.
+ * Waits for Auth to restore the saved session first. Otherwise the returning anonymous user would be replaced by a
+ * new one on reload (and lose their saved deadlines). Only signs in anonymously if there is still no user.
+ * Anonymous only: clearing site data or a new browser means a new uid (LL-011; the Deadlines page says so).
  */
 export function ensureSignedIn(): Promise<User> {
   signInPromise ??= (async () => {

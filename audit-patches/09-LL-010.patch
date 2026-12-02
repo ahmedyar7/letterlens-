@@ -1,0 +1,1609 @@
+diff --git a/package-lock.json b/package-lock.json
+index 958541d..0e3cab3 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -26,11 +26,14 @@
+         "tw-animate-css": "^1.4.0"
+       },
+       "devDependencies": {
++        "@firebase/rules-unit-testing": "^6.0.0",
+         "@tailwindcss/vite": "^4.3.5",
++        "@testing-library/react": "^16.3.3",
+         "@types/node": "^24.19.2",
+         "@types/react": "^19.3.0",
+         "@types/react-dom": "^19.3.0",
+         "@vitejs/plugin-react": "^6.1.2",
++        "jsdom": "^29.1.1",
+         "oxlint": "^1.90.0",
+         "tailwindcss": "^4.3.5",
+         "typescript": "~7.0.2",
+@@ -56,6 +59,57 @@
+         "ajv": ">=8"
+       }
+     },
++    "node_modules/@asamuzakjp/css-color": {
++      "version": "5.1.11",
++      "resolved": "https://registry.npmjs.org/@asamuzakjp/css-color/-/css-color-5.1.11.tgz",
++      "integrity": "sha512-KVw6qIiCTUQhByfTd78h2yD1/00waTmm9uy/R7Ck/ctUyAPj+AEDLkQIdJW0T8+qGgj3j5bpNKK7Q3G+LedJWg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@asamuzakjp/generational-cache": "^1.0.1",
++        "@csstools/css-calc": "^3.2.0",
++        "@csstools/css-color-parser": "^4.1.0",
++        "@csstools/css-parser-algorithms": "^4.0.0",
++        "@csstools/css-tokenizer": "^4.0.0"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
++    "node_modules/@asamuzakjp/dom-selector": {
++      "version": "7.1.1",
++      "resolved": "https://registry.npmjs.org/@asamuzakjp/dom-selector/-/dom-selector-7.1.1.tgz",
++      "integrity": "sha512-67RZDnYRc8H/8MLDgQCDE//zoqVFwajkepHZgmXrbwybzXOEwOWGPYGmALYl9J2DOLfFPPs6kKCqmbzV895hTQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@asamuzakjp/generational-cache": "^1.0.1",
++        "@asamuzakjp/nwsapi": "^2.3.9",
++        "bidi-js": "^1.0.3",
++        "css-tree": "^3.2.1",
++        "is-potential-custom-element-name": "^1.0.1"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
++    "node_modules/@asamuzakjp/generational-cache": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/@asamuzakjp/generational-cache/-/generational-cache-1.0.1.tgz",
++      "integrity": "sha512-wajfB8KqzMCN2KGNFdLkReeHncd0AslUSrvHVvvYWuU8ghncRJoA50kT3zP9MVL0+9g4/67H+cdvBskj9THPzg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
++    "node_modules/@asamuzakjp/nwsapi": {
++      "version": "2.3.9",
++      "resolved": "https://registry.npmjs.org/@asamuzakjp/nwsapi/-/nwsapi-2.3.9.tgz",
++      "integrity": "sha512-n8GuYSrI9bF7FFZ/SjhwevlHc8xaVlb/7HmHelnc/PZXBD2ZR49NnN9sMMuDdEGPeeRQ5d0hqlSlEpgCX3Wl0Q==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/@babel/code-frame": {
+       "version": "7.29.7",
+       "resolved": "https://registry.npmjs.org/@babel/code-frame/-/code-frame-7.29.7.tgz",
+@@ -1643,6 +1697,159 @@
+         "node": ">=6.9.0"
+       }
+     },
++    "node_modules/@bramus/specificity": {
++      "version": "2.4.5",
++      "resolved": "https://registry.npmjs.org/@bramus/specificity/-/specificity-2.4.5.tgz",
++      "integrity": "sha512-TWjoxMCb5z1j19ZAVlGIkRkoq22F9F1+s+sTcJcw3GN+sEj/ZhWD+PPyol0feaRGZyajOA22FTCv95Ow26i6iA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "css-tree": "^3.2.1"
++      },
++      "bin": {
++        "specificity": "bin/cli.js"
++      }
++    },
++    "node_modules/@csstools/color-helpers": {
++      "version": "6.1.3",
++      "resolved": "https://registry.npmjs.org/@csstools/color-helpers/-/color-helpers-6.1.3.tgz",
++      "integrity": "sha512-c6CpX5G1pvuOKTXiRFJ54Lzc8zQrZ3qUjp44QC5DJNt1OmA1vmfUxOMCcKdDqsvffVDG0/MHnY63J+Mn0nmdUg==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT-0",
++      "engines": {
++        "node": ">=20.19.0"
++      }
++    },
++    "node_modules/@csstools/css-calc": {
++      "version": "3.4.4",
++      "resolved": "https://registry.npmjs.org/@csstools/css-calc/-/css-calc-3.4.4.tgz",
++      "integrity": "sha512-Jwo1Z8DUsZ8xVOLBdLMfhjJFvWD6pqaUTlBNQZ+qIB2i9g7yG8kd/UBJj2c9J9Twr+u87cjy9BjkmfvMbyOk3Q==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT",
++      "engines": {
++        "node": ">=20.19.0"
++      },
++      "peerDependencies": {
++        "@csstools/css-parser-algorithms": "^4.0.3",
++        "@csstools/css-tokenizer": "^4.0.3"
++      }
++    },
++    "node_modules/@csstools/css-color-parser": {
++      "version": "4.2.8",
++      "resolved": "https://registry.npmjs.org/@csstools/css-color-parser/-/css-color-parser-4.2.8.tgz",
++      "integrity": "sha512-JLsKBee9dmnA3L+H+vYK4lQ6n5CoY3yEnh33zdlMutRfrTxtqt+hFeoZ1maHRt5vLw67huDLpOkDb3rl9A51MQ==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT",
++      "dependencies": {
++        "@csstools/color-helpers": "^6.1.3",
++        "@csstools/css-calc": "^3.4.4"
++      },
++      "engines": {
++        "node": ">=20.19.0"
++      },
++      "peerDependencies": {
++        "@csstools/css-parser-algorithms": "^4.0.3",
++        "@csstools/css-tokenizer": "^4.0.3"
++      }
++    },
++    "node_modules/@csstools/css-parser-algorithms": {
++      "version": "4.0.3",
++      "resolved": "https://registry.npmjs.org/@csstools/css-parser-algorithms/-/css-parser-algorithms-4.0.3.tgz",
++      "integrity": "sha512-EpCfUDaJtwohPHC7egoXxPGT/R1/WyyAhw87MKB/7BPPZvZU+IcEqo4er5FpLnby2Gvwt9Lpxy+WNEDyFjoXtA==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT",
++      "engines": {
++        "node": ">=20.19.0"
++      },
++      "peerDependencies": {
++        "@csstools/css-tokenizer": "^4.0.3"
++      }
++    },
++    "node_modules/@csstools/css-syntax-patches-for-csstree": {
++      "version": "1.1.17",
++      "resolved": "https://registry.npmjs.org/@csstools/css-syntax-patches-for-csstree/-/css-syntax-patches-for-csstree-1.1.17.tgz",
++      "integrity": "sha512-IPx9W33+t0Yt5TVb+Y7oICrThOIry0TY6GuXfSHOatxA0uiHqbzi98Gai905lpBAX1m/LH7iI96e9jcI7Dkvxw==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT-0",
++      "peerDependencies": {
++        "css-tree": "^3.2.1"
++      },
++      "peerDependenciesMeta": {
++        "css-tree": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/@csstools/css-tokenizer": {
++      "version": "4.0.3",
++      "resolved": "https://registry.npmjs.org/@csstools/css-tokenizer/-/css-tokenizer-4.0.3.tgz",
++      "integrity": "sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT",
++      "engines": {
++        "node": ">=20.19.0"
++      }
++    },
+     "node_modules/@dotenvx/dotenvx": {
+       "version": "1.75.1",
+       "resolved": "https://registry.npmjs.org/@dotenvx/dotenvx/-/dotenvx-1.75.1.tgz",
+@@ -1858,6 +2065,24 @@
+         "tslib": "^2.4.0"
+       }
+     },
++    "node_modules/@exodus/bytes": {
++      "version": "1.16.0",
++      "resolved": "https://registry.npmjs.org/@exodus/bytes/-/bytes-1.16.0.tgz",
++      "integrity": "sha512-IcpW84uEn3N7ETtNZMlxKhfl6Pec8rUNGOTBtWbK1FKhJxIFAptZyVrvVRVBimAJxJCgc3PxepxkdWWG4DVzfA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      },
++      "peerDependencies": {
++        "@noble/hashes": "^1.8.0 || ^2.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@noble/hashes": {
++          "optional": true
++        }
++      }
++    },
+     "node_modules/@firebase/ai": {
+       "version": "3.1.0",
+       "resolved": "https://registry.npmjs.org/@firebase/ai/-/ai-3.1.0.tgz",
+@@ -2486,6 +2711,19 @@
+       "integrity": "sha512-i8k1omVfoAnaT1ZPv2FFjxMZrATYsO/GnFgHEj5+7fAJLzi8wLnGGv1WK06oEAD6ltrWXSO1HzeNyajn/NjMWw==",
+       "license": "Apache-2.0"
+     },
++    "node_modules/@firebase/rules-unit-testing": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmjs.org/@firebase/rules-unit-testing/-/rules-unit-testing-6.0.0.tgz",
++      "integrity": "sha512-BsBqAoClN55cj9rVIruzA1vHzxl2WyS2+G/r93hjp7wM0UatlVHblvp5SPLCKylWBFMHWL4/JdFnFnYwrLdJjg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=24.12.0"
++      },
++      "peerDependencies": {
++        "firebase": "^13.0.0"
++      }
++    },
+     "node_modules/@firebase/storage": {
+       "version": "0.14.6",
+       "resolved": "https://registry.npmjs.org/@firebase/storage/-/storage-0.14.6.tgz",
+@@ -5501,9 +5739,6 @@
+         "arm"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5518,9 +5753,6 @@
+         "arm"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5535,9 +5767,6 @@
+         "arm64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5552,9 +5781,6 @@
+         "arm64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5569,9 +5795,6 @@
+         "loong64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5586,9 +5809,6 @@
+         "loong64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5603,9 +5823,6 @@
+         "ppc64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5620,9 +5837,6 @@
+         "ppc64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5637,9 +5851,6 @@
+         "riscv64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5654,9 +5865,6 @@
+         "riscv64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5671,9 +5879,6 @@
+         "s390x"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5688,9 +5893,6 @@
+         "x64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "glibc"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -5705,9 +5907,6 @@
+         "x64"
+       ],
+       "dev": true,
+-      "libc": [
+-        "musl"
+-      ],
+       "license": "MIT",
+       "optional": true,
+       "os": [
+@@ -6200,6 +6399,55 @@
+         "vite": "^5.2.0 || ^6 || ^7 || ^8"
+       }
+     },
++    "node_modules/@testing-library/dom": {
++      "version": "10.4.2",
++      "resolved": "https://registry.npmjs.org/@testing-library/dom/-/dom-10.4.2.tgz",
++      "integrity": "sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true,
++      "dependencies": {
++        "@babel/code-frame": "^7.10.4",
++        "@babel/runtime": "^7.12.5",
++        "@types/aria-query": "^5.0.1",
++        "aria-query": "5.3.0",
++        "dom-accessibility-api": "^0.5.9",
++        "lz-string": "^1.5.0",
++        "picocolors": "1.1.1",
++        "pretty-format": "^27.0.2"
++      },
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/@testing-library/react": {
++      "version": "16.3.3",
++      "resolved": "https://registry.npmjs.org/@testing-library/react/-/react-16.3.3.tgz",
++      "integrity": "sha512-Uo193NgQbPMz6lrrhtRQQFcMC6Re/ELLFbbuVL30WDlZxlpZf9/lMHTAVxPRLw1q1iu9OJmR1c2BLiENRstdBg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/runtime": "^7.12.5"
++      },
++      "engines": {
++        "node": ">=18"
++      },
++      "peerDependencies": {
++        "@testing-library/dom": "^10.0.0",
++        "@types/react": "^18.0.0 || ^19.0.0",
++        "@types/react-dom": "^18.0.0 || ^19.0.0",
++        "react": "^18.0.0 || ^19.0.0",
++        "react-dom": "^18.0.0 || ^19.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@types/react": {
++          "optional": true
++        },
++        "@types/react-dom": {
++          "optional": true
++        }
++      }
++    },
+     "node_modules/@trickfilm400/rollup-plugin-off-main-thread": {
+       "version": "3.0.0-pre1",
+       "resolved": "https://registry.npmjs.org/@trickfilm400/rollup-plugin-off-main-thread/-/rollup-plugin-off-main-thread-3.0.0-pre1.tgz",
+@@ -6248,6 +6496,14 @@
+         "tslib": "^2.4.0"
+       }
+     },
++    "node_modules/@types/aria-query": {
++      "version": "5.0.4",
++      "resolved": "https://registry.npmjs.org/@types/aria-query/-/aria-query-5.0.4.tgz",
++      "integrity": "sha512-rfT93uj5s0PRL7EzccGMs3brplhcrghnDoV26NqKhCAS1hVo+WdNsPvE/yb6ilfr5hi2MEk6d5EWJTKdxg8jVw==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true
++    },
+     "node_modules/@types/chai": {
+       "version": "5.2.3",
+       "resolved": "https://registry.npmjs.org/@types/chai/-/chai-5.2.3.tgz",
+@@ -6821,6 +7077,17 @@
+         "node": ">=10"
+       }
+     },
++    "node_modules/aria-query": {
++      "version": "5.3.0",
++      "resolved": "https://registry.npmjs.org/aria-query/-/aria-query-5.3.0.tgz",
++      "integrity": "sha512-b0P0sZPKtyu8HkeRAfCq0IfURZK+SuwMjY1UXGBU27wpAiTwQAIlq56IbIO+ytk/JjS1fMR14ee5WBBfKi5J6A==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "peer": true,
++      "dependencies": {
++        "dequal": "^2.0.3"
++      }
++    },
+     "node_modules/array-buffer-byte-length": {
+       "version": "1.0.2",
+       "resolved": "https://registry.npmjs.org/array-buffer-byte-length/-/array-buffer-byte-length-1.0.2.tgz",
+@@ -6997,6 +7264,16 @@
+         "node": ">=6.0.0"
+       }
+     },
++    "node_modules/bidi-js": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmjs.org/bidi-js/-/bidi-js-1.1.0.tgz",
++      "integrity": "sha512-fX1Onk0tdVPC7obPWB5EbJ1z7NVhLq4m2xZLq2YXBkxzMXIGRpNMU88n0EPgWseKl12J7zXs7qrDxPK4sRs2fg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "require-from-string": "^2.0.2"
++      }
++    },
+     "node_modules/bmp-js": {
+       "version": "0.1.0",
+       "resolved": "https://registry.npmjs.org/bmp-js/-/bmp-js-0.1.0.tgz",
+@@ -7414,6 +7691,20 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/css-tree": {
++      "version": "3.2.1",
++      "resolved": "https://registry.npmjs.org/css-tree/-/css-tree-3.2.1.tgz",
++      "integrity": "sha512-X7sjQzceUhu1u7Y/ylrRZFU2FS6LRiFVp6rKLPg23y3x3c3DOKAwuXGDp+PAGjh6CSnCjYeAul8pcT8bAl+lSA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "mdn-data": "2.27.1",
++        "source-map-js": "^1.2.1"
++      },
++      "engines": {
++        "node": "^10 || ^12.20.0 || ^14.13.0 || >=15.0.0"
++      }
++    },
+     "node_modules/csstype": {
+       "version": "3.2.4",
+       "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.4.tgz",
+@@ -7421,6 +7712,58 @@
+       "devOptional": true,
+       "license": "MIT"
+     },
++    "node_modules/data-urls": {
++      "version": "7.0.0",
++      "resolved": "https://registry.npmjs.org/data-urls/-/data-urls-7.0.0.tgz",
++      "integrity": "sha512-23XHcCF+coGYevirZceTVD7NdJOqVn+49IHyxgszm+JIiHLoB2TkmPtsYkNWT1pvRSGkc35L6NHs0yHkN2SumA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "whatwg-mimetype": "^5.0.0",
++        "whatwg-url": "^16.0.0"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
++    "node_modules/data-urls/node_modules/tr46": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmjs.org/tr46/-/tr46-6.0.0.tgz",
++      "integrity": "sha512-bLVMLPtstlZ4iMQHpFHTR7GAGj2jxi8Dg0s2h2MafAE4uSWF98FC/3MomU51iQAMf8/qDUbKWf5GxuvvVcXEhw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "punycode": "^2.3.1"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/data-urls/node_modules/webidl-conversions": {
++      "version": "8.0.1",
++      "resolved": "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-8.0.1.tgz",
++      "integrity": "sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==",
++      "dev": true,
++      "license": "BSD-2-Clause",
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/data-urls/node_modules/whatwg-url": {
++      "version": "16.0.1",
++      "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-16.0.1.tgz",
++      "integrity": "sha512-1to4zXBxmXHV3IiSSEInrreIlu02vUOvrhxJJH5vcxYTBDAx51cqZiKdyTxlecdKNSjj8EcxGBxNf6Vg+945gw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@exodus/bytes": "^1.11.0",
++        "tr46": "^6.0.0",
++        "webidl-conversions": "^8.0.1"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
+     "node_modules/data-view-buffer": {
+       "version": "1.0.2",
+       "resolved": "https://registry.npmjs.org/data-view-buffer/-/data-view-buffer-1.0.2.tgz",
+@@ -7517,6 +7860,13 @@
+         }
+       }
+     },
++    "node_modules/decimal.js": {
++      "version": "10.6.0",
++      "resolved": "https://registry.npmjs.org/decimal.js/-/decimal.js-10.6.0.tgz",
++      "integrity": "sha512-YpgQiITW3JXGntzdUmyUR1V812Hn8T1YVXhCu+wO3OpS4eU9l4YdD3qjyiKdV6mvV29zapkMeD390UVEf2lkUg==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/dedent": {
+       "version": "1.7.2",
+       "resolved": "https://registry.npmjs.org/dedent/-/dedent-1.7.2.tgz",
+@@ -7616,6 +7966,17 @@
+         "url": "https://github.com/sponsors/ljharb"
+       }
+     },
++    "node_modules/dequal": {
++      "version": "2.0.3",
++      "resolved": "https://registry.npmjs.org/dequal/-/dequal-2.0.3.tgz",
++      "integrity": "sha512-0je+qPKHEMohvfRTCEo3CrPG6cAzAYgmzKyxRiYSSDkS6eGJdyVJm7WaYA5ECaAD9wLB2T4EEeymA5aFVcYXCA==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true,
++      "engines": {
++        "node": ">=6"
++      }
++    },
+     "node_modules/detect-libc": {
+       "version": "2.1.2",
+       "resolved": "https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz",
+@@ -7641,6 +8002,14 @@
+         "node": ">=0.3.1"
+       }
+     },
++    "node_modules/dom-accessibility-api": {
++      "version": "0.5.16",
++      "resolved": "https://registry.npmjs.org/dom-accessibility-api/-/dom-accessibility-api-0.5.16.tgz",
++      "integrity": "sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true
++    },
+     "node_modules/dot-prop": {
+       "version": "6.0.1",
+       "resolved": "https://registry.npmjs.org/dot-prop/-/dot-prop-6.0.1.tgz",
+@@ -7738,6 +8107,19 @@
+         "node": ">=8.6"
+       }
+     },
++    "node_modules/entities": {
++      "version": "9.0.0",
++      "resolved": "https://registry.npmjs.org/entities/-/entities-9.0.0.tgz",
++      "integrity": "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==",
++      "dev": true,
++      "license": "BSD-2-Clause",
++      "engines": {
++        "node": ">=20.19.0"
++      },
++      "funding": {
++        "url": "https://github.com/fb55/entities?sponsor=1"
++      }
++    },
+     "node_modules/env-paths": {
+       "version": "2.2.1",
+       "resolved": "https://registry.npmjs.org/env-paths/-/env-paths-2.2.1.tgz",
+@@ -8636,6 +9018,19 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/html-encoding-sniffer": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmjs.org/html-encoding-sniffer/-/html-encoding-sniffer-6.0.0.tgz",
++      "integrity": "sha512-CV9TW3Y3f8/wT0BRFc1/KAVQ3TUHiXmaAb6VW9vtiMFf7SLoMd1PdAc4W3KFOFETBJUb90KatHqlsZMWV+R9Gg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@exodus/bytes": "^1.6.0"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
+     "node_modules/http-parser-js": {
+       "version": "0.5.10",
+       "resolved": "https://registry.npmjs.org/http-parser-js/-/http-parser-js-0.5.10.tgz",
+@@ -9064,6 +9459,13 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
++    "node_modules/is-potential-custom-element-name": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/is-potential-custom-element-name/-/is-potential-custom-element-name-1.0.1.tgz",
++      "integrity": "sha512-bCYeRA2rVibKZd+s2625gGnGF/t7DSqDs4dP7CrLA1m7jKWz6pps0LpYLJN8Q64HtmPKJ1hrN3nzPNKFEKOUiQ==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/is-regex": {
+       "version": "1.2.1",
+       "resolved": "https://registry.npmjs.org/is-regex/-/is-regex-1.2.1.tgz",
+@@ -9332,6 +9734,95 @@
+       "integrity": "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==",
+       "license": "MIT"
+     },
++    "node_modules/jsdom": {
++      "version": "29.1.1",
++      "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-29.1.1.tgz",
++      "integrity": "sha512-ECi4Fi2f7BdJtUKTflYRTiaMxIB0O6zfR1fX0GXpUrf6flp8QIYn1UT20YQqdSOfk2dfkCwS8LAFoJDEppNK5Q==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@asamuzakjp/css-color": "^5.1.11",
++        "@asamuzakjp/dom-selector": "^7.1.1",
++        "@bramus/specificity": "^2.4.2",
++        "@csstools/css-syntax-patches-for-csstree": "^1.1.3",
++        "@exodus/bytes": "^1.15.0",
++        "css-tree": "^3.2.1",
++        "data-urls": "^7.0.0",
++        "decimal.js": "^10.6.0",
++        "html-encoding-sniffer": "^6.0.0",
++        "is-potential-custom-element-name": "^1.0.1",
++        "lru-cache": "^11.3.5",
++        "parse5": "^8.0.1",
++        "saxes": "^6.0.0",
++        "symbol-tree": "^3.2.4",
++        "tough-cookie": "^6.0.1",
++        "undici": "^7.25.0",
++        "w3c-xmlserializer": "^5.0.0",
++        "webidl-conversions": "^8.0.1",
++        "whatwg-mimetype": "^5.0.0",
++        "whatwg-url": "^16.0.1",
++        "xml-name-validator": "^5.0.0"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
++      },
++      "peerDependencies": {
++        "canvas": "^3.0.0"
++      },
++      "peerDependenciesMeta": {
++        "canvas": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/jsdom/node_modules/lru-cache": {
++      "version": "11.5.4",
++      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.5.4.tgz",
++      "integrity": "sha512-B8nJCTi8JuSaDBg0tBdnImV6j5O2CXaqKfdj24ZTCFbyivN8KZ2Z+RL3aHjwJAfLutD9cNnObG4SIgW4gMufiw==",
++      "dev": true,
++      "license": "BlueOak-1.0.0",
++      "engines": {
++        "node": "20 || >=22"
++      }
++    },
++    "node_modules/jsdom/node_modules/tr46": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmjs.org/tr46/-/tr46-6.0.0.tgz",
++      "integrity": "sha512-bLVMLPtstlZ4iMQHpFHTR7GAGj2jxi8Dg0s2h2MafAE4uSWF98FC/3MomU51iQAMf8/qDUbKWf5GxuvvVcXEhw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "punycode": "^2.3.1"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/jsdom/node_modules/webidl-conversions": {
++      "version": "8.0.1",
++      "resolved": "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-8.0.1.tgz",
++      "integrity": "sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==",
++      "dev": true,
++      "license": "BSD-2-Clause",
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/jsdom/node_modules/whatwg-url": {
++      "version": "16.0.1",
++      "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-16.0.1.tgz",
++      "integrity": "sha512-1to4zXBxmXHV3IiSSEInrreIlu02vUOvrhxJJH5vcxYTBDAx51cqZiKdyTxlecdKNSjj8EcxGBxNf6Vg+945gw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@exodus/bytes": "^1.11.0",
++        "tr46": "^6.0.0",
++        "webidl-conversions": "^8.0.1"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
+     "node_modules/jsesc": {
+       "version": "3.1.0",
+       "resolved": "https://registry.npmjs.org/jsesc/-/jsesc-3.1.0.tgz",
+@@ -9754,6 +10245,17 @@
+         }
+       }
+     },
++    "node_modules/lz-string": {
++      "version": "1.5.0",
++      "resolved": "https://registry.npmjs.org/lz-string/-/lz-string-1.5.0.tgz",
++      "integrity": "sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true,
++      "bin": {
++        "lz-string": "bin/bin.js"
++      }
++    },
+     "node_modules/magic-string": {
+       "version": "1.4.5",
+       "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz",
+@@ -9774,6 +10276,13 @@
+         "node": ">= 0.4"
+       }
+     },
++    "node_modules/mdn-data": {
++      "version": "2.27.1",
++      "resolved": "https://registry.npmjs.org/mdn-data/-/mdn-data-2.27.1.tgz",
++      "integrity": "sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==",
++      "dev": true,
++      "license": "CC0-1.0"
++    },
+     "node_modules/merge-stream": {
+       "version": "2.0.0",
+       "resolved": "https://registry.npmjs.org/merge-stream/-/merge-stream-2.0.0.tgz",
+@@ -10283,6 +10792,19 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
++    "node_modules/parse5": {
++      "version": "8.1.1",
++      "resolved": "https://registry.npmjs.org/parse5/-/parse5-8.1.1.tgz",
++      "integrity": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "entities": "^9.0.0"
++      },
++      "funding": {
++        "url": "https://github.com/inikulin/parse5?sponsor=1"
++      }
++    },
+     "node_modules/path-browserify": {
+       "version": "1.0.1",
+       "resolved": "https://registry.npmjs.org/path-browserify/-/path-browserify-1.0.1.tgz",
+@@ -10446,6 +10968,36 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
++    "node_modules/pretty-format": {
++      "version": "27.5.1",
++      "resolved": "https://registry.npmjs.org/pretty-format/-/pretty-format-27.5.1.tgz",
++      "integrity": "sha512-Qb1gy5OrP5+zDf2Bvnzdl3jsTf1qXVMazbvCoKhtKqVs4/YK4ozX4gKQJJVyNe+cajNPn0KoC0MC3FUmaHWEmQ==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true,
++      "dependencies": {
++        "ansi-regex": "^5.0.1",
++        "ansi-styles": "^5.0.0",
++        "react-is": "^17.0.1"
++      },
++      "engines": {
++        "node": "^10.13.0 || ^12.13.0 || ^14.15.0 || >=15.0.0"
++      }
++    },
++    "node_modules/pretty-format/node_modules/ansi-styles": {
++      "version": "5.2.0",
++      "resolved": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-5.2.0.tgz",
++      "integrity": "sha512-Cxwpt2SfTzTtXcfOlzGEee8O+c+MmUgGrNiBcXnuWxuFJHe6a5Hz7qwhwe5OgaSYI0IJvkLqWX1ASG+cJOkEiA==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true,
++      "engines": {
++        "node": ">=10"
++      },
++      "funding": {
++        "url": "https://github.com/chalk/ansi-styles?sponsor=1"
++      }
++    },
+     "node_modules/pretty-ms": {
+       "version": "9.3.1",
+       "resolved": "https://registry.npmjs.org/pretty-ms/-/pretty-ms-9.3.1.tgz",
+@@ -10506,6 +11058,16 @@
+         "node": ">=12.0.0"
+       }
+     },
++    "node_modules/punycode": {
++      "version": "2.3.1",
++      "resolved": "https://registry.npmjs.org/punycode/-/punycode-2.3.1.tgz",
++      "integrity": "sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
+     "node_modules/queue-microtask": {
+       "version": "1.2.3",
+       "resolved": "https://registry.npmjs.org/queue-microtask/-/queue-microtask-1.2.3.tgz",
+@@ -10633,6 +11195,14 @@
+         "react": "^19.3.1"
+       }
+     },
++    "node_modules/react-is": {
++      "version": "17.0.2",
++      "resolved": "https://registry.npmjs.org/react-is/-/react-is-17.0.2.tgz",
++      "integrity": "sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==",
++      "dev": true,
++      "license": "MIT",
++      "peer": true
++    },
+     "node_modules/react-remove-scroll": {
+       "version": "2.7.2",
+       "resolved": "https://registry.npmjs.org/react-remove-scroll/-/react-remove-scroll-2.7.2.tgz",
+@@ -11153,6 +11723,19 @@
+         "url": "https://github.com/sponsors/ljharb"
+       }
+     },
++    "node_modules/saxes": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmjs.org/saxes/-/saxes-6.0.0.tgz",
++      "integrity": "sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==",
++      "dev": true,
++      "license": "ISC",
++      "dependencies": {
++        "xmlchars": "^2.2.0"
++      },
++      "engines": {
++        "node": ">=v12.22.7"
++      }
++    },
+     "node_modules/scheduler": {
+       "version": "0.28.0",
+       "resolved": "https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz",
+@@ -11705,6 +12288,13 @@
+         "url": "https://github.com/sponsors/ljharb"
+       }
+     },
++    "node_modules/symbol-tree": {
++      "version": "3.2.4",
++      "resolved": "https://registry.npmjs.org/symbol-tree/-/symbol-tree-3.2.4.tgz",
++      "integrity": "sha512-9QNk5KwDF+Bvz+PyObkmSYjI5ksVUYtjW7AU22r2NKcfLJcXp96hkDWU3+XndOsUb+AQ9QhfzfCT2O+CNWT5Tw==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/systeminformation": {
+       "version": "5.33.26",
+       "resolved": "https://registry.npmjs.org/systeminformation/-/systeminformation-5.33.26.tgz",
+@@ -11899,6 +12489,26 @@
+         "url": "https://github.com/sponsors/SuperchupuDev"
+       }
+     },
++    "node_modules/tldts": {
++      "version": "7.6.4",
++      "resolved": "https://registry.npmjs.org/tldts/-/tldts-7.6.4.tgz",
++      "integrity": "sha512-wp+ZdvQyov404xynNcjbXoJyeGM28W/aCwMmry/rJ+Y0SsObukJYkWwuxWGbNpIjeqMaEbNUtXPNtPPfI5cTFA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "tldts-core": "^7.6.4"
++      },
++      "bin": {
++        "tldts": "bin/cli.js"
++      }
++    },
++    "node_modules/tldts-core": {
++      "version": "7.6.4",
++      "resolved": "https://registry.npmjs.org/tldts-core/-/tldts-core-7.6.4.tgz",
++      "integrity": "sha512-QywQ9lgQyZMuc3NVlqmuxHOhlwirSdvgD/vDLvX8dZYcYgy1cdri5rY/TXDHcF4J3VBSdJLcJNIJI6zGJ7jE+w==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/to-regex-range": {
+       "version": "5.0.1",
+       "resolved": "https://registry.npmjs.org/to-regex-range/-/to-regex-range-5.0.1.tgz",
+@@ -11911,6 +12521,19 @@
+         "node": ">=8.0"
+       }
+     },
++    "node_modules/tough-cookie": {
++      "version": "6.1.0",
++      "resolved": "https://registry.npmjs.org/tough-cookie/-/tough-cookie-6.1.0.tgz",
++      "integrity": "sha512-FTxc8u8Kl2tz0Lat1u8ksvcy8bwHRyEMawwTWybo51JqaC6O7SvfuhAKg+Ld6VqyIe2QRJBzY9HA7y2WyFRT2w==",
++      "dev": true,
++      "license": "BSD-3-Clause",
++      "dependencies": {
++        "tldts": "^7.0.5"
++      },
++      "engines": {
++        "node": ">=16"
++      }
++    },
+     "node_modules/tr46": {
+       "version": "0.0.3",
+       "resolved": "https://registry.npmjs.org/tr46/-/tr46-0.0.3.tgz",
+@@ -12490,6 +13113,19 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/w3c-xmlserializer": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmjs.org/w3c-xmlserializer/-/w3c-xmlserializer-5.0.0.tgz",
++      "integrity": "sha512-o8qghlI8NZHU1lLPrpi2+Uq7abh4GGPpYANlalzWxyWteJOCsr/P+oPBA49TOLu5FTZO4d3F9MnWJfiMo4BkmA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "xml-name-validator": "^5.0.0"
++      },
++      "engines": {
++        "node": ">=18"
++      }
++    },
+     "node_modules/wasm-feature-detect": {
+       "version": "1.10.1",
+       "resolved": "https://registry.npmjs.org/wasm-feature-detect/-/wasm-feature-detect-1.10.1.tgz",
+@@ -12531,6 +13167,16 @@
+         "node": ">=0.10.0"
+       }
+     },
++    "node_modules/whatwg-mimetype": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmjs.org/whatwg-mimetype/-/whatwg-mimetype-5.0.0.tgz",
++      "integrity": "sha512-sXcNcHOC51uPGF0P/D4NVtrkjSU2fNsm9iog4ZvZJsL3rjoDAzXZhkm2MWt1y+PUdggKAYVoMAIYcs78wJ51Cw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=20"
++      }
++    },
+     "node_modules/whatwg-url": {
+       "version": "5.0.0",
+       "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-5.0.0.tgz",
+@@ -12972,6 +13618,23 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
++    "node_modules/xml-name-validator": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmjs.org/xml-name-validator/-/xml-name-validator-5.0.0.tgz",
++      "integrity": "sha512-EvGK8EJ3DhaHfbRlETOWAS5pO9MZITeauHKJyb8wyajUfQUenkIg2MvLDTZ4T/TgIcm3HU0TFBgWWboAZ30UHg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/xmlchars": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/xmlchars/-/xmlchars-2.2.0.tgz",
++      "integrity": "sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/y18n": {
+       "version": "5.0.8",
+       "resolved": "https://registry.npmjs.org/y18n/-/y18n-5.0.8.tgz",
+diff --git a/package.json b/package.json
+index e2abb48..74c226c 100644
+--- a/package.json
++++ b/package.json
+@@ -10,6 +10,7 @@
+     "build": "tsc -b && vite build",
+     "lint": "oxlint",
+     "test": "vitest run",
++    "test:rules": "firebase emulators:exec --only firestore --project demo-letterlens \"vitest run --config vitest.rules.config.ts\"",
+     "preview": "vite preview"
+   },
+   "dependencies": {
+@@ -31,11 +32,14 @@
+     "tw-animate-css": "^1.4.0"
+   },
+   "devDependencies": {
++    "@firebase/rules-unit-testing": "^6.0.0",
+     "@tailwindcss/vite": "^4.3.5",
++    "@testing-library/react": "^16.3.3",
+     "@types/node": "^24.19.2",
+     "@types/react": "^19.3.0",
+     "@types/react-dom": "^19.3.0",
+     "@vitejs/plugin-react": "^6.1.2",
++    "jsdom": "^29.1.1",
+     "oxlint": "^1.90.0",
+     "tailwindcss": "^4.3.5",
+     "typescript": "~7.0.2",
+diff --git a/t1/src/hooks/useChecklist.test.ts b/src/hooks/useChecklist.test.ts
+new file mode 100644
+index 0000000..41b2c6f
+--- /dev/null
++++ b/src/hooks/useChecklist.test.ts
+@@ -0,0 +1,85 @@
++// @vitest-environment jsdom
++import { act, renderHook, waitFor } from "@testing-library/react";
++import { beforeEach, describe, expect, it, vi } from "vitest";
++import type { ChecklistInput } from "@/lib/checklist";
++
++// LL-010: the checklist may go to the cloud without asking (PREFER_ON_DEVICE), so it must never get letter text.
++const { runChecklist } = vi.hoisted(() => ({
++  runChecklist: vi.fn<(input: ChecklistInput) => Promise<{ items: string[]; source: "in_cloud"; ms: number }>>(),
++}));
++vi.mock("@/lib/checklistRun", () => ({ runChecklist }));
++
++import type { AnalysisResult } from "@/lib/analysis";
++import { clearProfile } from "@/lib/profile";
++import { validate } from "@/lib/validate";
++import { useChecklist } from "./useChecklist";
++
++// Fictional letter, Route B: "Khan" was caught by context and restored into the model's action.
++const LETTER = "Sehr geehrte Frau Khan,\nbitte zahlen Sie 55,08 Euro bis zum 15.12.2026.\nKundennummer: 12345678";
++
++const RESULT: AnalysisResult = {
++  input: { kind: "text" },
++  text: LETTER,
++  ocrConfidence: null,
++  route: "B",
++  source: "in_cloud",
++  sourceMismatch: false,
++  ms: { ocr: null, model: 1 },
++  extraction: validate(
++    {
++      letterType: "utility",
++      senderName: "Stadtwerke",
++      summaryEn: "SECRET SUMMARY",
++      deadlines: [{ dateIso: "2026-12-15", what: "Pay", sourceQuote: "bis zum 15.12.2026" }],
++      amounts: [{ value: 55.08, currency: "EUR", sourceQuote: "55,08 Euro" }],
++      actions: ["Reply to Khan"],
++      urgency: "medium",
++      piiSpans: [],
++    },
++    LETTER,
++  ),
++  piiSpans: [],
++  redactionCounts: null,
++  truncated: false,
++  knownSpans: [{ text: "Khan", kind: "name" }],
++};
++
++beforeEach(() => {
++  runChecklist.mockReset();
++  runChecklist.mockImplementation(async (input) => ({
++    items: [`Write to ${/\[NAME_\d+\]/.exec(input)?.[0] ?? "?"}`],
++    source: "in_cloud",
++    ms: 1,
++  }));
++  clearProfile();
++});
++
++describe("useChecklist (LL-010)", () => {
++  it("sends only redacted extracted facts, never letter text, and restores the items", async () => {
++    const { result } = renderHook(() => useChecklist(RESULT));
++    act(() => result.current.make());
++    await waitFor(() => expect(result.current.state.phase).toBe("done"));
++
++    const sent = String(runChecklist.mock.calls[0][0]);
++    expect(sent).not.toContain("Khan");
++    expect(sent).not.toContain("Sehr geehrte");
++    expect(sent).not.toContain("SECRET SUMMARY");
++    expect(sent).not.toContain("12345678");
++    const s = result.current.state;
++    if (s.phase !== "done") throw new Error("unreachable");
++    expect(s.items).toEqual(["Write to Khan"]);
++  });
++
++  it("ignores the answer after cancel", async () => {
++    let finish!: () => void;
++    runChecklist.mockImplementationOnce(
++      () => new Promise((resolve) => (finish = () => resolve({ items: ["late"], source: "in_cloud", ms: 1 }))),
++    );
++    const { result } = renderHook(() => useChecklist(RESULT));
++    act(() => result.current.make());
++    await waitFor(() => expect(runChecklist).toHaveBeenCalled());
++    act(() => result.current.cancel());
++    await act(async () => finish());
++    expect(result.current.state.phase).toBe("idle");
++  });
++});
+diff --git a/t1/src/hooks/useExplain.test.ts b/src/hooks/useExplain.test.ts
+new file mode 100644
+index 0000000..c693884
+--- /dev/null
++++ b/src/hooks/useExplain.test.ts
+@@ -0,0 +1,115 @@
++// @vitest-environment jsdom
++import { act, renderHook, waitFor } from "@testing-library/react";
++import { beforeEach, describe, expect, it, vi } from "vitest";
++
++// LL-010: Explain more needs its own approval for every request, and only sends what was previewed.
++const { generateContent } = vi.hoisted(() => ({ generateContent: vi.fn() }));
++vi.mock("@/lib/models", () => ({ makeExplainModel: () => ({ generateContent }) }));
++vi.mock("@/lib/firebase", () => ({ isAppCheckStalled: () => false }));
++
++import type { AnalysisResult } from "@/lib/analysis";
++import { clearProfile } from "@/lib/profile";
++import { resetSessionConsent } from "@/lib/sessionConsent";
++import { validate } from "@/lib/validate";
++import { useExplain } from "./useExplain";
++
++// Fictional letter.
++const LETTER = "Sehr geehrte Frau Khan,\nbitte zahlen Sie 55,08 Euro bis zum 15.12.2026.\nKundennummer: 12345678";
++
++const RESULT: AnalysisResult = {
++  input: { kind: "text" },
++  text: LETTER,
++  ocrConfidence: null,
++  route: "B",
++  source: "in_cloud",
++  sourceMismatch: false,
++  ms: { ocr: null, model: 1 },
++  extraction: validate(
++    {
++      letterType: "utility",
++      senderName: "Stadtwerke",
++      summaryEn: "",
++      deadlines: [],
++      amounts: [{ value: 55.08, currency: "EUR", sourceQuote: "55,08 Euro" }],
++      actions: [],
++      urgency: "medium",
++      piiSpans: [],
++    },
++    LETTER,
++  ),
++  piiSpans: [],
++  redactionCounts: null,
++  truncated: false,
++  knownSpans: [],
++};
++
++const sentText = () => String(generateContent.mock.calls.at(-1)?.[0] ?? "");
++
++beforeEach(() => {
++  generateContent.mockReset();
++  generateContent.mockImplementation(async (prompt: string) => ({
++    response: {
++      text: () => JSON.stringify({ explanation: `Hi ${/\[NAME_\d+\]/.exec(prompt)?.[0] ?? ""}`, replyDe: "Danke." }),
++      inferenceSource: "in_cloud",
++    },
++  }));
++  clearProfile();
++  resetSessionConsent();
++});
++
++describe("useExplain (LL-010)", () => {
++  it("shows a preview and sends nothing until approved", () => {
++    const { result } = renderHook(() => useExplain(RESULT));
++    act(() => result.current.request("en"));
++    const s = result.current.state;
++    if (s.phase !== "previewing") throw new Error("unreachable");
++    expect(s.preview.redacted).not.toContain("Khan");
++    expect(generateContent).not.toHaveBeenCalled();
++  });
++
++  it("sends exactly the previewed redacted text, and restores the answer", async () => {
++    const { result } = renderHook(() => useExplain(RESULT));
++    act(() => result.current.request("en"));
++    const s = result.current.state;
++    if (s.phase !== "previewing") throw new Error("unreachable");
++    act(() => result.current.approve());
++    await waitFor(() => expect(result.current.done.en).toBeDefined());
++
++    expect(generateContent).toHaveBeenCalledTimes(1);
++    expect(sentText()).toContain(s.preview.redacted);
++    expect(sentText()).not.toContain("Khan");
++    expect(result.current.done.en?.explanation).toBe("Hi Khan");
++  });
++
++  it("approve after cancel sends nothing", () => {
++    const { result } = renderHook(() => useExplain(RESULT));
++    act(() => result.current.request("en"));
++    act(() => result.current.cancel());
++    act(() => result.current.approve());
++    expect(generateContent).not.toHaveBeenCalled();
++  });
++
++  it("every language needs its own approval; a cached one sends nothing", async () => {
++    const { result } = renderHook(() => useExplain(RESULT));
++    act(() => result.current.request("en"));
++    act(() => result.current.approve());
++    await waitFor(() => expect(result.current.done.en).toBeDefined());
++
++    act(() => result.current.request("en")); // cached
++    expect(result.current.state.phase).toBe("idle");
++    act(() => result.current.request("tr")); // new language: preview again, nothing sent yet
++    expect(result.current.state.phase).toBe("previewing");
++    expect(generateContent).toHaveBeenCalledTimes(1);
++  });
++
++  it("a second approve click doesn't send a second request", async () => {
++    const { result } = renderHook(() => useExplain(RESULT));
++    act(() => result.current.request("en"));
++    act(() => {
++      result.current.approve();
++      result.current.approve();
++    });
++    await waitFor(() => expect(result.current.done.en).toBeDefined());
++    expect(generateContent).toHaveBeenCalledTimes(1);
++  });
++});
+diff --git a/t1/src/hooks/useLetterAnalysis.test.ts b/src/hooks/useLetterAnalysis.test.ts
+new file mode 100644
+index 0000000..55a083e
+--- /dev/null
++++ b/src/hooks/useLetterAnalysis.test.ts
+@@ -0,0 +1,192 @@
++// @vitest-environment jsdom
++import { act, renderHook, waitFor } from "@testing-library/react";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import type { Extraction, ExtractionResult } from "@/types";
++
++// LL-010: the consent / run state machine. Models, Nano and OCR are mocked: nothing is sent anywhere.
++const { extractInCloudRoute, extractOnDeviceRoute, nanoStatus } = vi.hoisted(() => ({
++  extractInCloudRoute: vi.fn<(text: string) => Promise<ExtractionResult>>(),
++  extractOnDeviceRoute: vi.fn<(text: string) => Promise<ExtractionResult>>(),
++  nanoStatus: vi.fn<() => Promise<string>>(),
++}));
++vi.mock("@/lib/extract", () => ({ extractInCloudRoute, extractOnDeviceRoute }));
++vi.mock("@/lib/nano", () => ({ nanoStatus }));
++vi.mock("@/lib/ocr", () => ({ runOcr: vi.fn() }));
++
++import { EXTRACT_BAD_JSON } from "@/lib/analysis";
++import { clearProfile, setProfile } from "@/lib/profile";
++import { resetSessionConsent } from "@/lib/sessionConsent";
++import { useLetterAnalysis } from "./useLetterAnalysis";
++
++// Fictional letter. No Settings profile: "Khan" is only caught by context ("Frau Khan").
++const LETTER = "Sehr geehrte Frau Khan,\nbitte zahlen Sie 55,08 Euro bis zum 15.12.2026.\nKundennummer: 12345678\nMit freundlichen Grüßen";
++const TEXT_INPUT = { kind: "text" as const, text: LETTER };
++
++function answer(summaryEn = "A payment reminder."): ExtractionResult {
++  const data: Extraction = {
++    letterType: "utility",
++    senderName: "Stadtwerke Musterstadt GmbH",
++    summaryEn,
++    deadlines: [{ dateIso: "2026-12-15", what: "Pay", sourceQuote: "bis zum 15.12.2026" }],
++    amounts: [{ value: 55.08, currency: "EUR", sourceQuote: "55,08 Euro" }],
++    actions: ["Pay 55.08 EUR"],
++    urgency: "medium",
++    piiSpans: [],
++  };
++  return { data, source: "in_cloud", ms: 5 };
++}
++
++/** A promise the test resolves by hand, to control the order of answers. */
++function deferred<T>() {
++  let resolve!: (v: T) => void;
++  const promise = new Promise<T>((r) => (resolve = r));
++  return { promise, resolve };
++}
++
++beforeEach(() => {
++  vi.clearAllMocks();
++  resetSessionConsent();
++  clearProfile();
++  nanoStatus.mockResolvedValue("unavailable");
++  extractInCloudRoute.mockResolvedValue(answer());
++});
++afterEach(() => vi.restoreAllMocks());
++
++async function toConsent(input = TEXT_INPUT) {
++  const hook = renderHook(() => useLetterAnalysis());
++  act(() => hook.result.current.analyze(input));
++  await waitFor(() => expect(hook.result.current.state.phase).toBe("needs_consent"));
++  return hook;
++}
++
++describe("useLetterAnalysis — Route B consent (LL-010)", () => {
++  it("asks first: nothing is sent before approval, and the dialog shows redacted text", async () => {
++    const { result } = await toConsent();
++    expect(extractInCloudRoute).not.toHaveBeenCalled();
++    const s = result.current.state;
++    if (s.phase !== "needs_consent") throw new Error("unreachable");
++    expect(s.reason).toBe("unavailable");
++    expect(s.redactedText).not.toContain("Khan");
++    expect(s.redactedText).not.toContain("12345678");
++  });
++
++  it("sends exactly the redacted text once after approval and restores the answer on the device", async () => {
++    extractInCloudRoute.mockImplementation(async (sent) => {
++      const ph = /\[NAME_\d+\]/.exec(sent)?.[0] ?? "";
++      return answer(`A reminder for ${ph}.`);
++    });
++    const { result } = await toConsent();
++    act(() => result.current.approveCloud());
++    await waitFor(() => expect(result.current.state.phase).toBe("done"));
++
++    expect(extractInCloudRoute).toHaveBeenCalledTimes(1);
++    const sent = extractInCloudRoute.mock.calls[0][0];
++    expect(sent).not.toContain("Khan");
++    expect(sent).not.toBe(LETTER);
++    const s = result.current.state;
++    if (s.phase !== "done") throw new Error("unreachable");
++    expect(s.result.extraction.summaryEn).toBe("A reminder for Khan.");
++    expect(s.result.route).toBe("B");
++    expect(s.result.knownSpans.map((k) => k.text)).toContain("Khan");
++  });
++
++  it("a second approve click doesn't send a second request", async () => {
++    const { result } = await toConsent();
++    act(() => {
++      result.current.approveCloud();
++      result.current.approveCloud();
++    });
++    await waitFor(() => expect(result.current.state.phase).toBe("done"));
++    expect(extractInCloudRoute).toHaveBeenCalledTimes(1);
++  });
++
++  it("approve after cancel sends nothing", async () => {
++    const { result } = await toConsent();
++    act(() => result.current.cancel());
++    act(() => result.current.approveCloud());
++    expect(result.current.state.phase).toBe("idle");
++    expect(extractInCloudRoute).not.toHaveBeenCalled();
++  });
++
++  it("ignores the answer of an older run", async () => {
++    const first = deferred<ExtractionResult>();
++    extractInCloudRoute.mockReturnValueOnce(first.promise);
++    const { result } = await toConsent();
++    act(() => result.current.approveCloud());
++    await waitFor(() => expect(result.current.state.phase).toBe("extracting"));
++
++    // The user starts another letter while the first is still in the cloud.
++    act(() => result.current.analyze({ kind: "text", text: `${LETTER}\nZweiter Brief.` }));
++    await waitFor(() => expect(result.current.state.phase).toBe("needs_consent"));
++    await act(async () => first.resolve(answer("OLD ANSWER")));
++    expect(result.current.state.phase).toBe("needs_consent");
++  });
++
++  it("a malformed model answer ends in an error, not a stuck spinner (LL-005)", async () => {
++    extractInCloudRoute.mockRejectedValueOnce(new Error(EXTRACT_BAD_JSON));
++    const { result } = await toConsent();
++    act(() => result.current.approveCloud());
++    await waitFor(() => expect(result.current.state.phase).toBe("error"));
++  });
++});
++
++describe("useLetterAnalysis — Route A (LL-010)", () => {
++  it("sends the raw letter only to the on-device route", async () => {
++    nanoStatus.mockResolvedValue("available");
++    extractOnDeviceRoute.mockResolvedValue({ ...answer(), source: "on_device" });
++    const { result } = renderHook(() => useLetterAnalysis());
++    act(() => result.current.analyze(TEXT_INPUT));
++    await waitFor(() => expect(result.current.state.phase).toBe("done"));
++    expect(extractOnDeviceRoute).toHaveBeenCalledWith(LETTER);
++    expect(extractInCloudRoute).not.toHaveBeenCalled();
++  });
++
++  it("an on-device failure asks the user and never falls back to the cloud by itself", async () => {
++    nanoStatus.mockResolvedValue("available");
++    extractOnDeviceRoute.mockRejectedValue(new Error("ON_DEVICE_UNAVAILABLE"));
++    const { result } = await toConsent();
++    const s = result.current.state;
++    if (s.phase !== "needs_consent") throw new Error("unreachable");
++    expect(s.reason).toBe("device_error");
++    expect(extractInCloudRoute).not.toHaveBeenCalled();
++  });
++});
++
++describe("useLetterAnalysis — don't ask again (LL-004)", () => {
++  it("skips the dialog for the next letter only with the same profile, and still sends redacted text", async () => {
++    setProfile({ fullName: "Ayesha Khan", address: "Leopoldstraße 112\n80802 München" });
++    const { result } = await toConsent();
++    act(() => result.current.approveCloud({ rememberForSession: true }));
++    await waitFor(() => expect(result.current.state.phase).toBe("done"));
++
++    act(() => result.current.analyze({ kind: "text", text: `${LETTER}\nAyesha Khan` }));
++    await waitFor(() => expect(extractInCloudRoute).toHaveBeenCalledTimes(2));
++    expect(extractInCloudRoute.mock.calls[1][0]).not.toContain("Khan");
++    expect(result.current.autoSent).not.toBeNull();
++  });
++
++  it("asks again after the profile changed", async () => {
++    setProfile({ fullName: "Ayesha Khan" });
++    const { result } = await toConsent();
++    act(() => result.current.approveCloud({ rememberForSession: true }));
++    await waitFor(() => expect(result.current.state.phase).toBe("done"));
++
++    setProfile({ fullName: "Ayesha Malik" });
++    act(() => result.current.analyze(TEXT_INPUT));
++    await waitFor(() => expect(result.current.state.phase).toBe("needs_consent"));
++    expect(extractInCloudRoute).toHaveBeenCalledTimes(1);
++  });
++
++  it("never skips the dialog for an on-device failure", async () => {
++    setProfile({ fullName: "Ayesha Khan" });
++    const { result } = await toConsent();
++    act(() => result.current.approveCloud({ rememberForSession: true }));
++    await waitFor(() => expect(result.current.state.phase).toBe("done"));
++
++    nanoStatus.mockResolvedValue("available");
++    extractOnDeviceRoute.mockRejectedValue(new Error("boom"));
++    act(() => result.current.analyze(TEXT_INPUT));
++    await waitFor(() => expect(result.current.state.phase).toBe("needs_consent"));
++    expect(extractInCloudRoute).toHaveBeenCalledTimes(1);
++  });
++});
+diff --git a/t1/tests/rules/deadlines.rules.ts b/tests/rules/deadlines.rules.ts
+new file mode 100644
+index 0000000..d102d20
+--- /dev/null
++++ b/tests/rules/deadlines.rules.ts
+@@ -0,0 +1,81 @@
++// Firestore rules tests against the local emulator (LL-010). NOT part of `npx vitest run`: they need the emulator,
++// which needs Java 21+. Run: `npm run test:rules` (starts the emulator for a "demo-" project, so nothing real is touched).
++import { readFileSync } from "node:fs";
++import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
++import { doc, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc } from "firebase/firestore";
++import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
++
++let env: RulesTestEnvironment;
++
++const VALID = () => ({
++  title: "Pay utility bill",
++  letterType: "utility",
++  senderName: "Stadtwerke Musterstadt GmbH",
++  dueDateIso: "2026-12-15",
++  dueDate: Timestamp.fromMillis(Date.UTC(2026, 11, 15, 12)),
++  amount: { value: 55.08, currency: "EUR" },
++  status: "open",
++  inferenceSource: "in_cloud",
++  verified: false,
++  createdAt: serverTimestamp(),
++});
++
++const alice = () => env.authenticatedContext("alice").firestore();
++const aliceDoc = (id = "d1") => doc(alice(), "users/alice/deadlines", id);
++
++beforeAll(async () => {
++  env = await initializeTestEnvironment({
++    projectId: "demo-letterlens",
++    firestore: { rules: readFileSync("firestore.rules", "utf8") },
++  });
++});
++afterAll(async () => env?.cleanup());
++beforeEach(async () => env.clearFirestore());
++
++describe("firestore.rules — users/{uid}/deadlines/{id}", () => {
++  it("lets the owner create a valid deadline (with verified)", async () => {
++    await assertSucceeds(setDoc(aliceDoc(), VALID()));
++  });
++
++  it("rejects any field outside the allow-list (letter text can't be stored)", async () => {
++    await assertFails(setDoc(aliceDoc(), { ...VALID(), ocrText: "Sehr geehrte Frau …" }));
++  });
++
++  it("rejects a non-boolean verified", async () => {
++    await assertFails(setDoc(aliceDoc(), { ...VALID(), verified: "yes" }));
++  });
++
++  it("rejects an unknown letter type and an over-long currency", async () => {
++    await assertFails(setDoc(aliceDoc(), { ...VALID(), letterType: "lottery" }));
++    await assertFails(setDoc(aliceDoc(), { ...VALID(), amount: { value: 1, currency: "Euro brutto inkl." } }));
++  });
++
++  it("rejects a client-chosen createdAt", async () => {
++    await assertFails(setDoc(aliceDoc(), { ...VALID(), createdAt: Timestamp.fromMillis(0) }));
++  });
++
++  it("keeps other users and signed-out visitors out", async () => {
++    await env.withSecurityRulesDisabled(async (ctx) => {
++      await setDoc(doc(ctx.firestore(), "users/alice/deadlines/d1"), { ...VALID(), createdAt: Timestamp.now() });
++    });
++    const bob = env.authenticatedContext("bob").firestore();
++    await assertFails(getDoc(doc(bob, "users/alice/deadlines/d1")));
++    await assertFails(setDoc(doc(bob, "users/alice/deadlines/d2"), VALID()));
++    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "users/alice/deadlines/d1")));
++    await assertSucceeds(getDoc(aliceDoc()));
++  });
++
++  it("lets the owner mark a deadline saved before `verified` existed as done", async () => {
++    await env.withSecurityRulesDisabled(async (ctx) => {
++      const old: Record<string, unknown> = { ...VALID(), createdAt: Timestamp.now() };
++      delete old.verified;
++      await setDoc(doc(ctx.firestore(), "users/alice/deadlines/old"), old);
++    });
++    await assertSucceeds(updateDoc(aliceDoc("old"), { status: "done" }));
++  });
++
++  it("denies everything outside users/{uid}/deadlines", async () => {
++    await assertFails(setDoc(doc(alice(), "users/alice"), { any: 1 }));
++    await assertFails(setDoc(doc(alice(), "other/x"), { any: 1 }));
++  });
++});
+diff --git a/tsconfig.node.json b/tsconfig.node.json
+index e780e2c..4ab2f56 100644
+--- a/tsconfig.node.json
++++ b/tsconfig.node.json
+@@ -19,5 +19,5 @@
+     "erasableSyntaxOnly": true,
+     "noFallthroughCasesInSwitch": true
+   },
+-  "include": ["vite.config.ts", "src/privacy.invariants.test.ts", "src/firestoreRules.sync.test.ts"]
++  "include": ["vite.config.ts", "vitest.rules.config.ts", "src/privacy.invariants.test.ts", "src/firestoreRules.sync.test.ts", "tests/rules/**/*.ts"]
+ }
+diff --git a/t1/vitest.rules.config.ts b/vitest.rules.config.ts
+new file mode 100644
+index 0000000..fe38e6d
+--- /dev/null
++++ b/vitest.rules.config.ts
+@@ -0,0 +1,10 @@
++import { defineConfig } from "vitest/config";
++
++// Firestore rules emulator tests only (LL-010). Run through `npm run test:rules`, which starts the emulator.
++export default defineConfig({
++  test: {
++    include: ["tests/rules/**/*.rules.ts"],
++    environment: "node",
++    testTimeout: 20_000,
++  },
++});

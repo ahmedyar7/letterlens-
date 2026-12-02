@@ -15,6 +15,7 @@ import {
   type FirestoreError,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
+import { LETTER_TYPES } from "@/types";
 import { db } from "./db";
 import { deadlineId, noonUtcMillis, type DeadlineData, type DeadlineStatus } from "./deadlineModel";
 
@@ -28,7 +29,7 @@ export interface StoredDeadline extends DeadlineData {
   createdAt: Date | null;
 }
 
-const LETTER_TYPES = new Set(["broadcast_fee", "residence_permit", "health_insurance", "tax", "rent", "utility", "other"]);
+const LETTER_TYPE_SET: ReadonlySet<string> = new Set(LETTER_TYPES);
 
 /** Reads are validated, so a malformed document can't break the Deadlines page. */
 export const deadlineConverter: FirestoreDataConverter<StoredDeadline> = {
@@ -42,12 +43,14 @@ export const deadlineConverter: FirestoreDataConverter<StoredDeadline> = {
     return {
       id: snap.id,
       title: String(d.title ?? ""),
-      letterType: LETTER_TYPES.has(d.letterType) ? d.letterType : "other",
+      letterType: LETTER_TYPE_SET.has(d.letterType) ? d.letterType : "other",
       senderName: String(d.senderName ?? ""),
       dueDateIso: String(d.dueDateIso ?? ""),
       amount,
       status: d.status === "done" ? "done" : "open",
       inferenceSource: d.inferenceSource === "in_cloud" ? "in_cloud" : "on_device",
+      // LL-003: only an explicit true counts. Documents saved before the field existed show "Please verify".
+      verified: d.verified === true,
       createdAt: d.createdAt instanceof Timestamp ? d.createdAt.toDate() : null,
     };
   },
@@ -67,6 +70,7 @@ function fields(data: DeadlineData) {
     amount: data.amount ? { value: data.amount.value, currency: data.amount.currency } : null,
     status: data.status,
     inferenceSource: data.inferenceSource,
+    verified: data.verified,
   };
 }
 

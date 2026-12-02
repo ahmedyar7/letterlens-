@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import PageHeader from "@/components/PageHeader";
 import StateMessage from "@/components/StateMessage";
-import { clearProfile, getProfile, isProfileSet, setProfile } from "@/lib/profile";
+import { ADDRESS_MAX, cleanAddress, cleanName, clearProfile, getProfile, isProfileSet, NAME_MAX, setProfile } from "@/lib/profile";
 import type { UserProfile } from "@/lib/redact";
 
 // The user's own name + address for local redaction (D3.1). localStorage only (profile.ts), never uploaded.
@@ -15,22 +15,15 @@ import type { UserProfile } from "@/lib/redact";
 // What redact.ts (layer 1) removes. Keep in step with the rules there.
 const REMOVED = [
   "Your name and address from this page",
-  "Names after Frau or Herr",
-  "IBANs and reference numbers",
+  "The recipient address block (name, street, postcode and city lines above it)",
+  "Names after Frau, Herr, An or a greeting like “Hallo”",
+  "IBANs, a Steuernummer, and numbers after labels like Kundennummer, Aktenzeichen or Mietkonto",
   "Email addresses and phone numbers",
   "Dates of birth after “geb.” or “geboren am”",
 ];
 
-const NAME_MAX = 100;
-const ADDRESS_MAX = 300;
-
-const cleanName = (s: string) => s.trim().replace(/\s+/g, " ");
-const cleanAddress = (s: string) =>
-  s
-    .split(/\r?\n/)
-    .map((line) => line.trim().replace(/\s+/g, " "))
-    .filter(Boolean)
-    .join("\n");
+// Pattern rules can't recognise every name (e.g. other people mentioned in the text). Saving your own details
+// here is the most reliable way to keep them out.
 
 export default function Settings() {
   const nameId = useId();
@@ -97,7 +90,7 @@ export default function Settings() {
           <p className="flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-950">
             <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
             Used only to remove your details before anything is sent to the cloud. Stored in this browser only, never
-            uploaded.
+            uploaded. On a shared computer, press Clear when you&apos;re done.
           </p>
         </div>
 

@@ -127,6 +127,51 @@ describe("validate — amounts", () => {
   });
 });
 
+// LL-002: the quote may match fuzzily, but the date and amount must be read from the LETTER, not the model's quote.
+describe("validate — fuzzy quote with a wrong digit (LL-002)", () => {
+  const LETTER = `Sehr geehrte Frau Khan,
+bitte zahlen Sie den Betrag bis zum 16.12.2026 auf unser Konto.
+ein Betrag von 55,08 Euro ist offen
+Mit freundlichen Grüßen`;
+  const dec1 = new Date(2026, 11, 1);
+
+  it("flags a date that differs from the letter only in one digit", () => {
+    const q = "bitte zahlen Sie den Betrag bis zum 15.12.2026";
+    const v = validate(extraction({ deadlines: [deadline("2026-12-15", q)] }), LETTER, dec1);
+    const d = v.deadlines[0];
+    expect(d.check.span).not.toBeNull(); // still found (fuzzy), so the letter can be highlighted
+    expect(d.check.ok).toBe(false);
+    expect(d.check.reasons).toContain("date_mismatch");
+    expect(v.allOk).toBe(false);
+  });
+
+  it("flags an amount that differs from the letter only in one digit", () => {
+    const v = validate(extraction({ amounts: [amount(56.08, "EUR", "ein Betrag von 56,08 Euro ist offen")] }), LETTER, dec1);
+    expect(v.amounts[0].check.span).not.toBeNull();
+    expect(v.amounts[0].check.ok).toBe(false);
+    expect(v.amounts[0].check.reasons).toContain("amount_not_in_quote");
+  });
+
+  it("still accepts the right date and amount when the quote has OCR noise in the words", () => {
+    const v = validate(
+      extraction({
+        deadlines: [deadline("2026-12-16", "bitte zahIen Sie den Betrag bis zum 16.12.2026")],
+        amounts: [amount(55.08, "EUR", "ein Betrag von 55,08 Eur0 ist offen")],
+      }),
+      LETTER,
+      dec1,
+    );
+    expect(v.deadlines[0].check).toMatchObject({ ok: true, reasons: [] });
+    expect(v.amounts[0].check).toMatchObject({ ok: true, reasons: [] });
+  });
+
+  it("does not trust the model's date when the quote isn't in the letter at all", () => {
+    const v = validate(extraction({ deadlines: [deadline("2026-12-20", "Frist: 20.12.2026")] }), LETTER, dec1);
+    expect(v.deadlines[0].check.ok).toBe(false);
+    expect(v.deadlines[0].check.reasons).toContain("quote_not_found");
+  });
+});
+
 describe("validate — purity", () => {
   it("does not mutate the input", () => {
     const input = extraction({
@@ -140,5 +185,25 @@ describe("validate — purity", () => {
     v.actions.push("x");
     v.piiSpans[0].text = "changed";
     expect(input).toEqual(before);
+  });
+});
+
+// LL-005: whatever reaches validate() comes from parseExtraction(); this documents why that matters.
+describe("validate — needs parsed input (LL-005)", () => {
+  it("throws on a raw answer with missing fields (parseExtraction must run first)", () => {
+    expect(() => validate({} as Extraction, OCR, now)).toThrow();
+  });
+});
+
+// LL-008: an action that names an account number the letter doesn't contain is flagged.
+describe("validate — actions (LL-008)", () => {
+  const ocr = "Bitte überweisen Sie 55,08 Euro bis zum 15.12.2026 auf IBAN DE00 1234 5678 9012 3456 78.";
+  it("flags an IBAN in an action that is not in the letter", () => {
+    const v = validate(
+      extraction({ actions: ["Pay 55.08 EUR to DE99 9999 9999 9999 9999 99", "Pay 55.08 EUR to DE00 1234 5678 9012 3456 78", "Keep the letter"] }),
+      ocr,
+      now,
+    );
+    expect(v.actionChecks).toEqual([false, true, true]);
   });
 });

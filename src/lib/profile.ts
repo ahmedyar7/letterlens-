@@ -50,6 +50,17 @@ export function clearProfile(): void {
   }
 }
 
+export const NAME_MAX = 100;
+export const ADDRESS_MAX = 300;
+
+export const cleanName = (s: string) => s.trim().replace(/\s+/g, " ");
+export const cleanAddress = (s: string) =>
+  s
+    .split(/\r?\n/)
+    .map((line) => line.trim().replace(/\s+/g, " "))
+    .filter(Boolean)
+    .join("\n");
+
 /** Sample letters are addressed to the fictional SAMPLE_RECIPIENT; everything else uses the user's profile. */
 export function profileFor(input: { kind: AnalysisInput["kind"] }): UserProfile {
   return input.kind === "sample" ? SAMPLE_RECIPIENT : getProfile();

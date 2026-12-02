@@ -20,7 +20,7 @@ LetterLens is a #BuildHybridAI (Devpost) hackathon entry. It turns official Germ
 
 ## Stack
 
-Vite 8 + React 19 + TypeScript 7 · Tailwind v4 (`@tailwindcss/vite`) · shadcn/ui · lucide-react · react-router-dom 7 · `firebase` 13.x (`firebase/ai`, `app-check`, `auth`, `firestore`, `remote-config`) · tesseract.js 7 (German `deu`) · date-fns · fastest-levenshtein · Firebase Hosting.
+Node 22.13+ · Vite 8 + React 19 + TypeScript 7 · Tailwind v4 (`@tailwindcss/vite`) · shadcn/ui · lucide-react · react-router-dom 7 · `firebase` 13.x (`firebase/ai`, `app-check`, `auth`, `firestore`, `remote-config`) · tesseract.js 7 (German `deu`) · date-fns · fastest-levenshtein · Firebase Hosting.
 
 No backend server, no Cloud Functions. Everything runs client-side through Firebase.
 
@@ -30,6 +30,8 @@ No backend server, no Cloud Functions. Everything runs client-side through Fireb
 npm run dev      # http://localhost:5173 (open in Chrome 149+)
 npm run build    # tsc -b && vite build — must pass before you report a task done
 npx oxlint       # lint
+npx vitest run   # unit + hook tests — must pass
+npm run test:rules   # Firestore rules in the emulator (needs Java 21+; not part of vitest run)
 firebase deploy --only hosting   # only when the user asks
 ```
 
@@ -51,16 +53,18 @@ firebase deploy --only hosting   # only when the user asks
 - Cloud structured output: `inCloudParams.generationConfig.responseMimeType: "application/json"` + `responseSchema`; system prompt via `inCloudParams.systemInstruction`.
 - On-device limits: 9,216 tokens, single-shot only (no chat, no function calling), JPEG/PNG images only, input languages `en`/`de`, output `en`. Urdu/Arabic output → cloud only.
 - `initializeDeviceModel()` must be called from a user gesture (click).
-- Cloud models: `gemini-3.5-flash-lite` (extraction), `gemini-3.7-flash` (explain). Gemini 2.5 models are shut down — never use them.
+- Cloud models: `gemini-3.5-flash-lite` for both extraction and Explain (defaults in `src/lib/config.ts`, overridable by Remote Config). Gemini 2.5 models are shut down — never use them.
 - App Check is required. Localhost uses the debug token (`self.FIREBASE_APPCHECK_DEBUG_TOKEN = true` in DEV only).
 
 ## Code conventions
 
 - Files: `src/lib/*.ts` for logic, `src/components/*.tsx` for UI, `src/pages/*.tsx` for routes. Import with the `@/` alias.
 - TypeScript strict; `verbatimModuleSyntax` is on → use `import type` for types. No TS `enum` (`erasableSyntaxOnly`); use string unions.
-- Small focused functions; no new dependencies without asking.
+- Small focused functions; no new dependencies without asking. Dev-only test deps: `@testing-library/react`, `jsdom` (29.x; 30+ needs Node 22.22+), `@firebase/rules-unit-testing`.
 - Never use `alert()`, `confirm()` or `prompt()` — use shadcn Dialog / Sonner toast.
-- Keep prompts in `models.ts` (later Remote Config); don't scatter prompt strings across components.
+- Keep prompt text in `src/lib/prompts.ts` (Remote Config can override it via `config.ts`); `models.ts` only builds the models. Wrap letter text with `wrapLetter()`. Don't scatter prompt strings across components.
+- Letter types and urgencies come from `LETTER_TYPES` / `URGENCIES` in `src/types.ts`; never write the list out again (tests check the schemas and `firestore.rules`).
+- Tests: `src/**/*.test.ts` run in Node; hook tests add `// @vitest-environment jsdom` and use `@testing-library/react`. Firestore rules tests live in `tests/rules/` and run only via `npm run test:rules`.
 
 ## Secrets & data
 

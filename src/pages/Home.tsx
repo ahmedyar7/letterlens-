@@ -3,6 +3,7 @@ import { FileQuestion, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CalendarButtons from "@/components/CalendarButtons";
 import ChecklistCard from "@/components/ChecklistCard";
+import AutoSentNotice from "@/components/AutoSentNotice";
 import ConsentDialog from "@/components/ConsentDialog";
 import ExplainPanel from "@/components/ExplainPanel";
 import HeroPreview from "@/components/HeroPreview";
@@ -29,7 +30,7 @@ const FIRST_SAMPLE: AnalysisInput = {
 };
 
 export default function Home() {
-  const { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice } = useLetterAnalysis();
+  const { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice, refreshRedaction, autoSent } = useLetterAnalysis();
   // Back at the upload panel while the dialog is open: nothing has been sent yet.
   const showUpload = state.phase === "idle" || state.phase === "needs_consent";
   const [showWelcome, setShowWelcome] = useState(() => !hasOnboarded());
@@ -107,10 +108,12 @@ export default function Home() {
           key={state.runId}
           state={state}
           onApprove={approveCloud}
+          onProfileSaved={refreshRedaction}
           onCancel={cancel}
           onRetryOnDevice={retryOnDevice}
         />
       )}
+      <AutoSentNotice sent={autoSent} />
     </div>
   );
 }
