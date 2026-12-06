@@ -35,7 +35,13 @@ function dateTone(days: number, done: boolean): DateTone {
 
 export default function Deadlines() {
   const [load, setLoad] = useState<Load>({ phase: "loading" });
-  const [today] = useState(() => new Date()); // "in N days" is relative to when the page was opened
+  // "in N days" is relative to this; renewed when the tab is shown again, so a tab left open overnight isn't a day off.
+  const [today, setToday] = useState(() => new Date());
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === "visible" && setToday(new Date());
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
   const cloud = useCloud();
   // No Firestore offline cache today: offline (or App Check stalled) before anything was loaded → explain instead
   // of showing an empty list.
