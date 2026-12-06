@@ -15,7 +15,9 @@ cloud is only used after your personal details are removed and you approve exact
 Built for the #BuildHybridAI hackathon (Devpost) with Firebase AI Logic hybrid inference.
 
 **Live demo:** https://letterlens-1d31c.web.app (Chrome on desktop)
-**Demo video:** <!-- TODO: add demo video URL --> _coming soon_
+**Demo video:** https://youtu.be/03605B-Qe70
+
+[![Watch the LetterLens demo video on YouTube](https://img.youtube.com/vi/03605B-Qe70/hqdefault.jpg)](https://youtu.be/03605B-Qe70)
 
 ![LetterLens home page: a fictional sample letter and the deadline found in it](docs/screenshots/01-home.png)
 
