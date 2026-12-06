@@ -139,7 +139,8 @@ function ReceivedRow({ period, deadlineActions }: { period: ReceivedPeriod; dead
   const inputId = useId();
   const [now] = useState(() => new Date());
   const today = toIsoDate(now);
-  const [receivedIso, setReceivedIso] = useState(today);
+  // Empty on purpose (audit): defaulting to today gives a LATER deadline than the real one if the letter came earlier.
+  const [receivedIso, setReceivedIso] = useState("");
   const dateIso = addPeriod(receivedIso, period);
   const calculated: Calculated = { amount: period.amount, unit: period.unit, from: "received", fromIso: receivedIso };
   const deadline: ValidatedDeadline | null = dateIso
@@ -155,6 +156,7 @@ function ReceivedRow({ period, deadlineActions }: { period: ReceivedPeriod; dead
         <Label htmlFor={inputId}>Date you received this letter</Label>
         <Input id={inputId} type="date" className="w-auto" max={today} value={receivedIso} onChange={(e) => setReceivedIso(e.target.value)} />
       </div>
+      {!deadline && <p className="text-sm text-muted-foreground">Enter the date you received the letter to see the deadline.</p>}
       {deadline && (
         <div className="space-y-3 border-t pt-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -173,7 +175,8 @@ function ReceivedRow({ period, deadlineActions }: { period: ReceivedPeriod; dead
             <CheckTag check={deadline.check} calculated={calculated} />
           </div>
           <CalculatedNote c={calculated} />
-          {deadlineActions?.(deadline)}
+          {/* keyed by date: a new date gets a fresh Save button, not the old "Saved" state */}
+          <div key={deadline.dateIso}>{deadlineActions?.(deadline)}</div>
         </div>
       )}
     </li>

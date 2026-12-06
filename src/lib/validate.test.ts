@@ -240,13 +240,29 @@ describe("checkLetterType", () => {
       suggested: "health_insurance",
       word: "Krankenkasse",
     });
-    expect(checkLetterType("other", "Ihre Mieterhöhung zum 01.02.2027", hints)).toMatchObject({ suggested: "rent" });
+    expect(checkLetterType("health_insurance", "Ihre Mieterhöhung zum 01.02.2027", hints)).toMatchObject({ suggested: "rent" });
   });
   it("doesn't flag a letter with no keywords at all, or a keyword inside a word", () => {
     expect(checkLetterType("tax", "Bitte melden Sie sich.", hints)).toBeNull();
+    // a university letter is "other" and may ask for health insurance proof
+    expect(checkLetterType("other", "Bitte reichen Sie den Nachweis Ihrer Krankenkasse ein.", hints)).toBeNull();
     expect(checkLetterType("tax", "Ihre Abgasuntersuchung", hints)).toBeNull(); // "Gas" not at a word start
   });
   it("is part of validate()", () => {
     expect(validate(extraction({ letterType: "tax" }), OCR, now, hints).typeMismatch).toEqual(checkLetterType("tax", OCR, hints));
   });
+});
+
+// Sample 03 as Tesseract reads it (fictional): the date line shares a line with the recipient, the phrase is split.
+it("calculates sample 03 from its OCR text", () => {
+  const ocr =
+    "Musterkasse Krankenversicherung\n\nMax Muster Hamburg, 20.11.2026\nMusterweg 1\n\n" +
+    "Bitte reichen Sie die Bescheinigung innerhalb von 14 Tagen\n\nnach Datum dieses Schreibens bei uns ein.";
+  const v = validate(
+    extraction({ deadlines: [deadline("2026-12-05", "innerhalb von 14 Tagen nach Datum dieses Schreibens")] }),
+    ocr,
+    now,
+  );
+  expect(v.deadlines[0]).toMatchObject({ dateIso: "2026-12-04", check: { ok: true }, calculated: { from: "letter" } });
+  expect(v.receivedPeriods).toEqual([]);
 });

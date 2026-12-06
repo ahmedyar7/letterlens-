@@ -163,7 +163,7 @@ Every model answer is checked before it is shown ([`src/lib/validate.ts`](src/li
 - an action that names an IBAN that isn't in the letter is marked _Please verify_;
 - a relative deadline ("innerhalb von 14 Tagen nach Datum dieses Schreibens") is calculated by LetterLens itself from
   the date printed on the letter, and marked _Calculated from letter_. A deadline that runs from the day you received
-  the letter ("innerhalb eines Monats nach Bekanntgabe") gets a date field: you enter that day and LetterLens
+  the letter ("innerhalb eines Monats nach Bekanntgabe") gets an empty date field: you enter that day and LetterLens
   calculates the due date, marked _Calculated from your date_. Neither date is sent anywhere.
 
 Failed fields are not hidden. They are shown with _Please verify_ and the reason. The letter type
@@ -369,7 +369,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 380 tests in 30 files (Vitest)
+npm test             # 382 tests in 30 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```

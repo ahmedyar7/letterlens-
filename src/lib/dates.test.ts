@@ -83,6 +83,7 @@ describe("findRelativePeriods", () => {
     ["binnen zwei Wochen", 2, "week", "received"],
     ["innerhalb eines Monats nach Bekanntgabe", 1, "month", "received"],
     ["innerhalb von 30 Kalendertagen ab Rechnungsdatum", 30, "day", "letter"],
+    ["innerhalb von 14 Tagen\n\nnach Datum dieses Schreibens", 14, "day", "letter"], // OCR of sample 03: split by a blank line
   ])("%s", (text, amount, unit, from) => {
     expect(one(text)).toEqual([{ amount, unit, from }]);
   });

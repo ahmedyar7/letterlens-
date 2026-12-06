@@ -112,8 +112,9 @@ const PERIOD_RE = new RegExp(
   String.raw`(?<![\p{L}\p{N}])(?:(innerhalb|binnen)[ \t]+(?:von[ \t]+)?)?` +
     String.raw`([\dlI|O]{1,3}|${Object.keys(NUMBER_WORDS).join("|")})[ \t]+` +
     String.raw`(Kalendertag(?:e|en)?|Werktag(?:e|en)?|Tag(?:e|en)?|Woche(?:n)?|Monat(?:s|e|en)?)(?![\p{L}])` +
-    // the anchor: "nach Zugang", "ab Datum dieses Schreibens", … (up to 40 characters later, same sentence)
-    String.raw`(?:[^.\n]{0,40}?(?<![\p{L}])(?:nach|ab|seit)[ \t]+(?:(?:dem|der|des|diesem)[ \t]+)?` +
+    // the anchor: "nach Zugang", "ab Datum dieses Schreibens", … (up to 40 characters later, same sentence; line
+    // breaks allowed: OCR splits "innerhalb von 14 Tagen\n\nnach Datum dieses Schreibens", sample 03)
+    String.raw`(?:[^.]{0,40}?(?<![\p{L}])(?:nach|ab|seit)\s+(?:(?:dem|der|des|diesem)\s+)?` +
     String.raw`(Datum|Briefdatum|Ausstellungsdatum|Rechnungsdatum|Zugang|Erhalt|Zustellung|Bekanntgabe|Empfang|Eingang))?`,
   "giu",
 );

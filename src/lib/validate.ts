@@ -238,7 +238,8 @@ function keywordIn(text: string, words: string[] = []): string | null {
  * them). Only flags a clear contradiction, never "no keyword at all": a letter can name its type in other words.
  */
 export function checkLetterType(letterType: Extraction["letterType"], ocrText: string, hints: LetterTypeHints): TypeMismatch | null {
-  if (letterType !== "other" && keywordIn(ocrText, hints[letterType])) return null;
+  // "other" (university, bank, Jobcenter …) letters often name other types' words ("Nachweis Ihrer Krankenkasse").
+  if (letterType === "other" || keywordIn(ocrText, hints[letterType])) return null;
   for (const type of HINT_TYPES) {
     if (type === letterType) continue;
     const word = keywordIn(ocrText, hints[type]);
