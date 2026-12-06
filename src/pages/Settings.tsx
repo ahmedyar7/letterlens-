@@ -1,13 +1,11 @@
-import { useId, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Check, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import PageHeader from "@/components/PageHeader";
+import ProfileFields from "@/components/ProfileFields";
 import StateMessage from "@/components/StateMessage";
-import { ADDRESS_MAX, cleanAddress, cleanName, clearProfile, getProfile, isProfileSet, NAME_MAX, setProfile } from "@/lib/profile";
+import { cleanAddress, cleanName, clearProfile, getProfile, isProfileSet, setProfile } from "@/lib/profile";
 import type { UserProfile } from "@/lib/redact";
 
 // The user's own name + address for local redaction (D3.1). localStorage only (profile.ts), never uploaded.
@@ -16,7 +14,8 @@ import type { UserProfile } from "@/lib/redact";
 const REMOVED = [
   "Your name and address from this page",
   "The recipient address block (name, street, postcode and city lines above it)",
-  "Names after Frau, Herr, An or a greeting like “Hallo”",
+  "Names after Frau, Herr, An or a greeting like “Hallo”, wherever they appear again",
+  "A street address with house number inside a sentence (an office's address is kept)",
   "IBANs, a Steuernummer, and numbers after labels like Kundennummer, Aktenzeichen or Mietkonto",
   "Email addresses and phone numbers",
   "Dates of birth after “geb.” or “geboren am”",
@@ -26,8 +25,6 @@ const REMOVED = [
 // here is the most reliable way to keep them out.
 
 export default function Settings() {
-  const nameId = useId();
-  const addressId = useId();
   const [stored, setStored] = useState<UserProfile>(() => getProfile());
   const [fullName, setFullName] = useState(() => stored.fullName ?? "");
   const [address, setAddress] = useState(() => stored.address ?? "");
@@ -103,33 +100,7 @@ export default function Settings() {
         )}
 
         <form onSubmit={save} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor={nameId}>Your full name</Label>
-            <Input
-              id={nameId}
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              autoComplete="name"
-              maxLength={NAME_MAX}
-              placeholder="e.g. Ayesha Khan"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor={addressId}>Your address</Label>
-            <Textarea
-              id={addressId}
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              autoComplete="street-address"
-              maxLength={ADDRESS_MAX}
-              rows={3}
-              placeholder={"e.g. Leopoldstraße 112\n80802 München"}
-              aria-describedby={`${addressId}-hint`}
-            />
-            <p id={`${addressId}-hint`} className="text-sm text-muted-foreground">
-              One line per row, e.g. street and house number, then postcode and city.
-            </p>
-          </div>
+          <ProfileFields fullName={fullName} address={address} onFullName={setFullName} onAddress={setAddress} className="space-y-4" />
           <div className="flex flex-wrap gap-2">
             <Button type="submit">Save</Button>
             <Button type="button" variant="outline" onClick={clear} disabled={nothingToClear}>

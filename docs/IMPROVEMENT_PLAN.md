@@ -1,7 +1,9 @@
 # LetterLens: improvement plan (audit, 2026-12-06)
 
 Scope: an audit and plan only. No source, config or test file was changed. Branch `fix/readme`, which starts at commit
-`5aff106`. The earlier audit (`AUDIT_REPORT.md`, LL-001 to LL-019) is logged as fixed in `FIX_LOG.md`, except for LL-019.
+`5aff106`. The earlier audit (`AUDIT_REPORT.md`, LL-001 to LL-019, removed from the repo later; see git history) was
+logged as fixed in `FIX_LOG.md`, except for LL-019. LL-019 is still open and only the owner can run it:
+`git rm --cached -r .claude CLAUDE.md docs/LetterLens-ClaudeCode-Prompts-*.md docs/LetterLens-Day*-Prompts.md`, then commit.
 This plan only lists new findings, plus old ones that are still true.
 
 Evidence labels: **[C]** = confirmed by reading or running the code. **[I]** = inferred, not proven. **[U]** = unverified (needs
@@ -55,7 +57,7 @@ accuracy numbers per route. DevLab already computes those numbers.
 
 ### 2.3 TODOs (`grep -rn "TODO\|FIXME\|HACK"`, excluding node_modules and dist)
 
-Every hit is in `README.md`. There are none in `src/`, `scripts/`, `index.html`, `firebase.json` or `docs/DEVPOST-DRAFT.md`.
+Every hit is in `README.md`. There are none in `src/`, `scripts/`, `index.html` or `firebase.json`.
 
 | README line (approx.) | TODO |
 |---|---|
@@ -190,7 +192,7 @@ Re-record the demo only if item 5 or 8 shipped.
   - turn the roadmap into §7 of this plan;
   - replace the "contributing" TODO with "Issues welcome";
   - remove the GIF TODO, or point it to the video;
-  - move `AUDIT_REPORT.md`, `FIX_LOG.md` and `audit-patches/` to `docs/audit/`. This needs `git mv`, which you run.
+  - ~~move `AUDIT_REPORT.md`, `FIX_LOG.md` and `audit-patches/` to `docs/audit/`~~ done: they were deleted (git history keeps them).
 - **Files:** `README.md` (and moving files, which you do).
 - **Verify:** `grep -n TODO README.md` → nothing. Open the README preview on GitHub.
 - **Risks:** none.
@@ -331,4 +333,4 @@ Re-record the demo only if item 5 or 8 shipped.
 3. Can you test in Chrome 149 whether the Prompt API accepts German *output* (`expectedOutputs: [{ type: "text", languages: ["de"] }]`)?
 4. What is the real public repository URL, and which billing plan does the project use (for P-13)?
 5. Can you run `npm run test:rules` on a machine with Java 21+? It was not run here.
-6. Should the audit artifacts (`AUDIT_REPORT.md`, `FIX_LOG.md`, `audit-patches/`) move to `docs/audit/` or be removed?
+6. ~~Should the audit artifacts move to `docs/audit/` or be removed?~~ Removed.

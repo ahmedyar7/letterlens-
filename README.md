@@ -137,7 +137,8 @@ Redaction runs on the device ([`src/lib/redact.ts`](src/lib/redact.ts), [`src/li
 
 1. **Your Settings details:** your full name, each part of it, and your address lines.
 2. **Pattern rules:** the recipient address block (name, street and postcode/city lines), names after _Frau_, _Herr_,
-   _An_ or a greeting such as _Hallo_, IBANs (also lower-case or with typical OCR errors), a Steuernummer, numbers
+   _An_ or a greeting such as _Hallo_ (and the same name anywhere else in the letter), a street address with house
+   number inside a sentence (an office's address, after its name or in the letterhead, is kept), IBANs (also lower-case or with typical OCR errors), a Steuernummer, numbers
    after labels such as Kundennummer, Aktenzeichen, Versicherungsnummer or Mietkonto, other long reference numbers,
    email addresses, phone numbers, and a date of birth after _geb._ / _geboren am_.
 3. **Gemini Nano's suggestions** (Route A only, for Explain more): personal details the on-device model found, each
@@ -147,7 +148,8 @@ Deadline dates, amounts and currencies are never removed, because the answer dep
 
 **Limits.** No pattern catches everything. Without Gemini Nano, other people's names in the body of the letter (not
 in the address block and not after Frau/Herr or a greeting) are only removed if they match your Settings. A short
-unlabelled reference number, or one with a misread label, can also get through. That is why the preview is always
+unlabelled reference number, or one with a misread label, can also get through, and so can a street named in a
+sentence without a house number ("in der Hauptstraße"). That is why the preview is always
 shown before the first send, and why it opens automatically when your Settings are empty. LetterLens also asks for
 your name and address before the first cloud send.
 
@@ -268,7 +270,7 @@ or a permission error.
 5. **reCAPTCHA Enterprise** (Google Cloud console → Security → reCAPTCHA) → create a **Website** key. Add `localhost`
    and your hosting domains (`your-project.web.app`, `your-project.firebaseapp.com`) to its domain list. Put the key in
    `VITE_RECAPTCHA_ENTERPRISE_KEY`.
-6. **App Check** → Apps → your web app → register **reCAPTCHA Enterprise** with that key. Then **enforce** App Check for **Firebase AI Logic** and **Cloud Firestore**. For localhost, register your debug token
+6. **App Check** → Apps → your web app → register **reCAPTCHA Enterprise** with that key. Then **enforce** App Check for **Firebase AI Logic** and **Cloud Firestore**. Optional: the app requests limited-use tokens for AI calls, so you can also enforce **replay protection** for Firebase AI Logic (each AI request then uses one reCAPTCHA Enterprise assessment). For localhost, register your debug token
    (see [Install and run](#install-and-run)).
 7. **Remote Config** (optional; the app has built-in defaults):
    ```bash
@@ -361,7 +363,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 349 tests in 28 files (Vitest)
+npm test             # 355 tests in 29 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
@@ -420,8 +422,8 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 - **Saved deadlines are tied to an anonymous account in this browser.** Clearing site data, another browser profile or
   a new device starts with an empty list, and the old list can't be recovered. Use "Download all as .ics" to keep a
   copy.
-- **Possible duplicates:** a saved deadline's ID is built from its title. If a second reading of the same letter gives
-  a different title, saving creates a second entry.
+- **Merged deadlines:** a saved deadline's ID is built from the due date, letter type, sender and amount, so saving the
+  same letter again updates the entry. Two different tasks from one sender with the same date and amount share one entry.
 - **Explain more always needs the cloud:** Urdu and Arabic output isn't supported on-device.
 
 ## Roadmap

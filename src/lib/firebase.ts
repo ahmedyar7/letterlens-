@@ -73,7 +73,9 @@ export function subscribeAppCheckStalled(listener: () => void): () => void {
   };
 }
 
-export const ai = getAI(app, { backend: new GoogleAIBackend() });
+// Limited-use App Check tokens: each AI request gets a fresh single-use token, so replay protection can be enforced
+// in the console (a copied token can't be reused to spend the Gemini quota).
+export const ai = getAI(app, { backend: new GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
 export const auth = getAuth(app);
 // Firestore lives in db.ts, loaded only when deadlines are used (keeps ~700 kB out of startup).
 

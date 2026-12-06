@@ -1,10 +1,8 @@
-import { useId, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { UserRound } from "lucide-react";
+import ProfileFields from "@/components/ProfileFields";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { ADDRESS_MAX, cleanAddress, cleanName, isProfileSet, NAME_MAX, setProfile } from "@/lib/profile";
+import { cleanAddress, cleanName, isProfileSet, setProfile } from "@/lib/profile";
 
 // LL-001: asked in the consent dialog before a cloud send when Settings is empty. Pattern rules can't recognise every
 // name, so the user's own details are the most reliable thing to remove. Saved in localStorage only (profile.ts).
@@ -15,8 +13,6 @@ interface Props {
 }
 
 export default function ProfilePrompt({ onSaved }: Props) {
-  const nameId = useId();
-  const addressId = useId();
   const [fullName, setFullName] = useState("");
   const [address, setAddress] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -39,23 +35,13 @@ export default function ProfilePrompt({ onSaved }: Props) {
           only and are never uploaded.
         </span>
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor={nameId}>Your full name</Label>
-          <Input id={nameId} value={fullName} maxLength={NAME_MAX} autoComplete="name" onChange={(e) => setFullName(e.target.value)} />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor={addressId}>Your address</Label>
-          <Textarea
-            id={addressId}
-            value={address}
-            rows={2}
-            maxLength={ADDRESS_MAX}
-            autoComplete="street-address"
-            onChange={(e) => setAddress(e.target.value)}
-          />
-        </div>
-      </div>
+      <ProfileFields
+        fullName={fullName}
+        address={address}
+        onFullName={setFullName}
+        onAddress={setAddress}
+        className="grid gap-3 sm:grid-cols-2"
+      />
       {problem && (
         <p role="alert" className="text-destructive">
           {problem}

@@ -31,6 +31,7 @@ export const getNanoStatus = () => snapshot.status;
 export async function refreshNano(): Promise<void> {
   if (enabling) return; // the download flow owns the state until it finishes
   const status = await nanoStatus();
+  if (enabling) return; // a download started while Chrome answered: this answer is stale
   update({ status, progress: status === "downloading" ? snapshot.progress : null });
 }
 

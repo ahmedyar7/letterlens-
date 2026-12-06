@@ -128,7 +128,11 @@ function firstField(result: AnalysisResult): FieldRef | null {
 function ResultView({ result, onReset }: { result: AnalysisResult; onReset: () => void }) {
   const [active, setActive] = useState<FieldRef | null>(() => firstField(result));
   const letterRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [profile] = useState(() => profileFor(result.input));
+
+  // The progress live region unmounts when the result arrives: move focus here so screen readers announce it.
+  useEffect(() => headingRef.current?.focus(), []);
 
   const field = active
     ? active.kind === "deadline"
@@ -153,7 +157,9 @@ function ResultView({ result, onReset }: { result: AnalysisResult; onReset: () =
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight">What this letter wants from you</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-semibold tracking-tight outline-none">
+          What this letter wants from you
+        </h1>
         <Button variant="outline" onClick={onReset}>
           <RotateCcw aria-hidden /> Read another letter
         </Button>

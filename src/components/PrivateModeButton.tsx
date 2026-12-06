@@ -29,7 +29,10 @@ export default function PrivateModeButton() {
     case "downloading":
       return (
         <div className="w-48 space-y-1" role="status" aria-live="polite">
-          <p className="text-xs text-muted-foreground">Downloading private model… {progress ?? 0}%</p>
+          {/* The % is aria-hidden: a live region would read out every tick. The progress bar still exposes it. */}
+          <p className="text-xs text-muted-foreground">
+            Downloading private model… <span aria-hidden>{progress ?? 0}%</span>
+          </p>
           <Progress value={progress ?? 0} aria-label="Private model download" />
         </div>
       );
