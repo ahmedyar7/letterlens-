@@ -57,6 +57,25 @@ export async function runOcr(
 }
 
 /**
+ * P-17: reads the pages one after another (one Tesseract worker) and joins them with a blank line, in order.
+ * Progress runs 0 → 1 over all pages; confidence is the average.
+ */
+export async function runOcrPages(
+  images: (Blob | string)[],
+  onProgress?: (progress: number) => void,
+): Promise<{ text: string; confidence: number; ms: number }> {
+  const pages: { text: string; confidence: number; ms: number }[] = [];
+  for (const [i, image] of images.entries()) {
+    pages.push(await runOcr(image, onProgress && ((p) => onProgress((i + p) / images.length))));
+  }
+  return {
+    text: pages.map((p) => p.text).filter(Boolean).join("\n\n"),
+    confidence: Math.round(pages.reduce((sum, p) => sum + p.confidence, 0) / pages.length),
+    ms: pages.reduce((sum, p) => sum + p.ms, 0),
+  };
+}
+
+/**
  * LL-017: stops a running read. Tesseract can't abort one recognize() call, so the worker is terminated (freeing its
  * WASM memory) and the next runOcr starts a new one instead of queueing behind the abandoned image.
  */

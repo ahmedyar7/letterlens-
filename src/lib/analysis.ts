@@ -8,7 +8,8 @@ import type { ValidatedExtraction } from "./validate";
 // Architecture (plan §3): OCR → nanoStatus() → Route A (ONLY_ON_DEVICE) or consent → redact() → Route B → validate().
 
 export type AnalysisInput =
-  | { kind: "image"; image: Blob; name: string }
+  /** P-17: one photo per page, in reading order (1 to MAX_PAGES) */
+  | { kind: "image"; images: Blob[] }
   | { kind: "text"; text: string }
   | { kind: "sample"; sampleId: string; imageUrl: string };
 
@@ -78,6 +79,8 @@ export type AnalysisAction =
 export const MIN_TEXT_CHARS = 40;
 /** The on-device limit is 9,216 tokens including prompt and output. */
 export const MAX_DEVICE_CHARS = 12_000;
+/** P-17: photos per letter. The text limits below still apply to all pages together. */
+export const MAX_PAGES = 5;
 /** LL-009: longest text LetterLens reads at all (a long letter is ~6,000). Longer input is refused, never sent. */
 export const MAX_INPUT_CHARS = 20_000;
 export const TOO_MUCH_TEXT = `This text is too long. LetterLens reads one letter of up to ${MAX_INPUT_CHARS.toLocaleString("en")} characters: paste only the letter.`;

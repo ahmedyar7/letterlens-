@@ -2,7 +2,7 @@
 
 **Understand official German letters: the deadline, the amount and what to do next. Private by default.**
 
-LetterLens is a web app for international students in Germany. You give it a photo or the text of an official letter.
+LetterLens is a web app for international students in Germany. You give it a photo (one per page, up to five pages) or the text of an official letter.
 It tells you what the letter wants from you and by when. Gemini Nano in Chrome reads the letter on your device. The
 cloud is only used after your personal details are removed and you approve exactly what is sent.
 
@@ -375,7 +375,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 402 tests in 31 files (Vitest)
+npm test             # 403 tests in 31 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
@@ -452,7 +452,6 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 
 The open items, with details, are in [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md):
 
-- [ ] Multi-page letters from several photos (P-17)
 - [ ] Careful "red flag" hints for possible scam letters, without claiming to verify them (P-18)
 - [ ] Optional account linking, so saved deadlines move between devices (P-20)
 - [ ] The app's own interface in more languages (P-21)

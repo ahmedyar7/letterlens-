@@ -19,7 +19,7 @@ import {
 import { logActivity, removedCount } from "@/lib/activityLog";
 import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
 import { nanoStatus } from "@/lib/nano";
-import { cancelOcr, runOcr } from "@/lib/ocr";
+import { cancelOcr, runOcrPages } from "@/lib/ocr";
 import { getProfile, profileFor } from "@/lib/profile";
 import { redact, spansFromMap, type PiiKind, type RedactionMap } from "@/lib/redact";
 import { canSkipConsent, grantSessionConsent } from "@/lib/sessionConsent";
@@ -217,7 +217,7 @@ export function useLetterAnalysis() {
             const onProgress = (progress: number) => {
               if (isCurrent(runId)) dispatch({ type: "progress", runId, progress });
             };
-            const ocr = await runOcr(input.kind === "image" ? input.image : input.imageUrl, onProgress);
+            const ocr = await runOcrPages(input.kind === "image" ? input.images : [input.imageUrl], onProgress);
             ({ text } = ocr);
             ocrConfidence = ocr.confidence;
             ocrMs = ocr.ms;

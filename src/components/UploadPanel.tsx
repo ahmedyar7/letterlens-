@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_INPUT_CHARS, MIN_TEXT_CHARS, TOO_MUCH_TEXT, visibleChars, type AnalysisInput } from "@/lib/analysis";
+import { MAX_INPUT_CHARS, MAX_PAGES, MIN_TEXT_CHARS, TOO_MUCH_TEXT, visibleChars, type AnalysisInput } from "@/lib/analysis";
 import { prepareImage } from "@/lib/image";
 import type { SampleOracle } from "@/types";
 
@@ -76,22 +76,41 @@ function PhotoTab({ onSubmit, disabled }: Props) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const cameraId = useId();
-  const [file, setFile] = useState<File | null>(null);
+  // P-17: one photo per page, in the order they were added.
+  const [files, setFiles] = useState<File[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [preview, setPreview] = useObjectUrl();
+  const full = files.length >= MAX_PAGES;
 
+  /** Adds pages. A bad file is skipped with a message; the good ones are still added. */
   const choose = useCallback(
-    (f: File | undefined | null) => {
-      if (!f) return;
-      const p = fileProblem(f);
+    (picked: Iterable<File> | File | undefined | null) => {
+      if (!picked) return;
+      const list = picked instanceof File ? [picked] : Array.from(picked);
+      if (list.length === 0) return;
+      let p: string | null = null;
+      const next = [...files];
+      for (const f of list) {
+        const bad = fileProblem(f);
+        if (bad) p = bad;
+        else if (next.length >= MAX_PAGES) p = `A letter can have up to ${MAX_PAGES} pages.`;
+        else next.push(f);
+      }
+      if (next[0] && next[0] !== files[0]) setPreview(next[0]);
+      setFiles(next);
       setProblem(p);
-      setFile(p ? null : f);
-      setPreview(p ? null : f);
     },
-    [setPreview],
+    [files, setPreview],
   );
+
+  function removePage(i: number) {
+    const next = files.filter((_, j) => j !== i);
+    if (next[0] !== files[0]) setPreview(next[0] ?? null);
+    setFiles(next);
+    setProblem(null);
+  }
 
   // Ctrl+V an image from the clipboard (e.g. a screenshot).
   // Not while disabled: the panel stays mounted (hidden) while a result is shown.
@@ -111,10 +130,10 @@ function PhotoTab({ onSubmit, disabled }: Props) {
   }, [choose, disabled]);
 
   async function submit() {
-    if (!file) return;
+    if (files.length === 0) return;
     setPreparing(true);
     try {
-      onSubmit({ kind: "image", image: await prepareImage(file), name: file.name });
+      onSubmit({ kind: "image", images: await Promise.all(files.map((f) => prepareImage(f))) });
     } catch {
       setProblem("We couldn't open this image. Try another photo.");
     } finally {
@@ -132,10 +151,11 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         id={inputId}
         type="file"
         accept="image/jpeg,image/png"
+        multiple
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
-          choose(e.target.files?.[0]);
+          choose(e.target.files);
           e.target.value = ""; // allow picking the same file again
         }}
       />
@@ -152,16 +172,16 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
-          choose(e.target.files?.[0]);
+          choose(e.target.files);
           e.target.value = "";
         }}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={() => cameraRef.current?.click()}>
-          <Camera aria-hidden /> Take a photo
+        <Button type="button" variant="outline" disabled={full} onClick={() => cameraRef.current?.click()}>
+          <Camera aria-hidden /> {files.length ? "Photo of the next page" : "Take a photo"}
         </Button>
-        <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}>
-          <FolderOpen aria-hidden /> Choose a file
+        <Button type="button" variant="outline" disabled={full} onClick={() => inputRef.current?.click()}>
+          <FolderOpen aria-hidden /> {files.length ? "Add a page" : "Choose files"}
         </Button>
       </div>
       <div
@@ -183,7 +203,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          choose(e.dataTransfer.files[0]);
+          choose(e.dataTransfer.files);
         }}
         className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 ${
           dragging ? "border-primary bg-secondary" : "border-input bg-muted/40 hover:border-primary/60 hover:bg-secondary/60"
@@ -195,22 +215,35 @@ function PhotoTab({ onSubmit, disabled }: Props) {
           <>
             <Upload className="size-7 text-primary" aria-hidden />
             <span className="font-medium">Drop a photo here, or click to choose</span>
-            <span className="text-sm text-muted-foreground">JPEG or PNG, up to 15 MB. You can also paste with Ctrl+V.</span>
+            <span className="text-sm text-muted-foreground">
+              JPEG or PNG, up to 15 MB each. A letter with several pages: add one photo per page, up to {MAX_PAGES}. You can
+              also paste with Ctrl+V.
+            </span>
           </>
         )}
       </div>
-      {file && (
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <FileImage className="size-3.5" aria-hidden /> {file.name}
-        </p>
+      {files.length > 0 && (
+        <ol className="space-y-1 text-sm text-muted-foreground" aria-label="Pages, in reading order">
+          {files.map((f, i) => (
+            <li key={`${i}-${f.name}`} className="flex items-center gap-1.5">
+              <FileImage className="size-3.5 shrink-0" aria-hidden />
+              <span className="min-w-0 truncate">
+                Page {i + 1}: {f.name}
+              </span>
+              <Button type="button" variant="ghost" size="sm" onClick={() => removePage(i)} aria-label={`Remove page ${i + 1}`}>
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ol>
       )}
       {problem && (
         <p role="alert" className="text-sm text-destructive">
           {problem}
         </p>
       )}
-      <Button size="lg" onClick={submit} disabled={!file || disabled || preparing}>
-        {preparing ? "Preparing…" : "Read letter"}
+      <Button size="lg" onClick={submit} disabled={files.length === 0 || disabled || preparing}>
+        {preparing ? "Preparing…" : files.length > 1 ? `Read letter (${files.length} pages)` : "Read letter"}
       </Button>
     </div>
   );
