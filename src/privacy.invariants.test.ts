@@ -182,6 +182,8 @@ describe("privacy invariants (tripwires)", () => {
     const rules: Record<string, { definedIn: string; importers: string[] }> = {
       extractInCloudRoute: { definedIn: "src/lib/extract.ts", importers: ["src/hooks/useLetterAnalysis.ts", "src/pages/DevLab.tsx"] },
       explainInCloud: { definedIn: "src/lib/explain.ts", importers: ["src/hooks/useExplain.ts"] },
+      // on-device, but must only get REDACTED text (CLAUDE.md rule 1): useExplain is the one place that redacts it
+      explainOnDevice: { definedIn: "src/lib/explain.ts", importers: ["src/hooks/useExplain.ts"] },
       runChecklist: { definedIn: "src/lib/checklistRun.ts", importers: ["src/hooks/useChecklist.ts"] },
     };
     const violations: string[] = [];

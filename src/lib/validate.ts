@@ -156,6 +156,19 @@ function validateDeadline(model: Deadline, ocrText: string, letterDate: string |
   return { ...d, check: check(reasons, span), daysLeft, ...(calc && { calculated: calc.calculated }) };
 }
 
+/**
+ * P-08: the deadline for a "within N days of receipt" period, from the date the user typed. Only a date from the
+ * past year counts (audit): a typo like 2062 or 0202 must not become a far-off deadline that looks verified.
+ */
+export function deadlineFromReceived(period: ReceivedPeriod, receivedIso: string, now: Date): ValidatedDeadline | null {
+  const ago = -daysUntil(receivedIso, now);
+  if (!(ago >= 0 && ago <= -MIN_DAYS)) return null;
+  const dateIso = addPeriod(receivedIso, period);
+  if (!dateIso) return null;
+  const calculated: Calculated = { amount: period.amount, unit: period.unit, from: "received", fromIso: receivedIso };
+  return { dateIso, what: "", sourceQuote: "", check: { ok: true, reasons: [], span: period.span }, daysLeft: daysUntil(dateIso, now), calculated };
+}
+
 /** "Received"-anchored periods in the letter that no deadline quote already covers. */
 function receivedPeriods(ocrText: string, deadlines: ValidatedDeadline[]): ReceivedPeriod[] {
   const covered = (s: number, e: number) => deadlines.some((d) => d.check.span && d.check.span.start < e && s < d.check.span.end);

@@ -8,9 +8,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import DateTile, { type DateTone } from "@/components/DateTile";
 import RouteBadge from "@/components/RouteBadge";
 import type { AnalysisResult } from "@/lib/analysis";
-import { addPeriod, daysUntil, formatDe, formatLong, relativeLabel, toIsoDate } from "@/lib/dates";
+import { formatDe, formatLong, relativeLabel, toIsoDate } from "@/lib/dates";
 import { formatAmount, LETTER_TYPE_LABEL, URGENCY_LABEL } from "@/lib/labels";
-import { REASON_TEXT, type Calculated, type FieldCheck, type ReceivedPeriod, type ValidatedDeadline } from "@/lib/validate";
+import { deadlineFromReceived, REASON_TEXT, type Calculated, type FieldCheck, type ReceivedPeriod, type ValidatedDeadline } from "@/lib/validate";
 import type { Urgency } from "@/types";
 import { chipClass, type ChipTone } from "@/lib/chip";
 
@@ -141,11 +141,7 @@ function ReceivedRow({ period, deadlineActions }: { period: ReceivedPeriod; dead
   const today = toIsoDate(now);
   // Empty on purpose (audit): defaulting to today gives a LATER deadline than the real one if the letter came earlier.
   const [receivedIso, setReceivedIso] = useState("");
-  const dateIso = addPeriod(receivedIso, period);
-  const calculated: Calculated = { amount: period.amount, unit: period.unit, from: "received", fromIso: receivedIso };
-  const deadline: ValidatedDeadline | null = dateIso
-    ? { dateIso, what: "", sourceQuote: "", check: { ok: true, reasons: [], span: period.span }, daysLeft: daysUntil(dateIso, now), calculated }
-    : null;
+  const deadline = deadlineFromReceived(period, receivedIso, now);
 
   return (
     <li className="space-y-3 rounded-lg border p-4">
@@ -156,7 +152,11 @@ function ReceivedRow({ period, deadlineActions }: { period: ReceivedPeriod; dead
         <Label htmlFor={inputId}>Date you received this letter</Label>
         <Input id={inputId} type="date" className="w-auto" max={today} value={receivedIso} onChange={(e) => setReceivedIso(e.target.value)} />
       </div>
-      {!deadline && <p className="text-sm text-muted-foreground">Enter the date you received the letter to see the deadline.</p>}
+      {!deadline && (
+        <p className="text-sm text-muted-foreground">
+          {receivedIso ? "Enter a date from the past year." : "Enter the date you received the letter to see the deadline."}
+        </p>
+      )}
       {deadline && (
         <div className="space-y-3 border-t pt-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -172,9 +172,9 @@ function ReceivedRow({ period, deadlineActions }: { period: ReceivedPeriod; dead
                 <span className="block text-sm text-muted-foreground">{formatLong(deadline.dateIso)}</span>
               </span>
             </span>
-            <CheckTag check={deadline.check} calculated={calculated} />
+            <CheckTag check={deadline.check} calculated={deadline.calculated} />
           </div>
-          <CalculatedNote c={calculated} />
+          {deadline.calculated && <CalculatedNote c={deadline.calculated} />}
           {/* keyed by date: a new date gets a fresh Save button, not the old "Saved" state */}
           <div key={deadline.dateIso}>{deadlineActions?.(deadline)}</div>
         </div>

@@ -1,7 +1,7 @@
 import { DEFAULT_LETTER_TYPE_HINTS } from "./prompts";
 import { describe, expect, it } from "vitest";
 import type { Extraction } from "@/types";
-import { checkLetterType, amountSpellings, validate } from "./validate";
+import { checkLetterType, deadlineFromReceived, amountSpellings, validate } from "./validate";
 
 const now = new Date(2026, 10, 27); // 27 Nov 2026, local
 
@@ -272,4 +272,13 @@ it("calculates sample 03 from its OCR text", () => {
 it("shows a repeated 'within one month of receipt' period once", () => {
   const ocr = "Sie können innerhalb eines Monats nach Bekanntgabe Einspruch einlegen.\nRechtsbehelfsbelehrung: innerhalb eines Monats nach Bekanntgabe.";
   expect(validate(extraction({ deadlines: [] }), ocr, now).receivedPeriods).toHaveLength(1);
+});
+
+// Audit: a typed received date outside the past year must not become a deadline that looks verified.
+it("calculates a received-date deadline only from a date in the past year", () => {
+  const period = { amount: 1, unit: "month" as const, span: { start: 0, end: 1 } };
+  expect(deadlineFromReceived(period, "2026-11-20", now)).toMatchObject({ dateIso: "2026-12-20", check: { ok: true } });
+  for (const typo of ["2062-11-20", "0202-11-20", "2026-11-28", "2025-11-01", ""]) {
+    expect(deadlineFromReceived(period, typo, now), typo).toBeNull();
+  }
 });
