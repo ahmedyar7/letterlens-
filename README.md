@@ -21,8 +21,6 @@ Built for the #BuildHybridAI hackathon (Devpost) with Firebase AI Logic hybrid i
 
 ![LetterLens home page: a fictional sample letter and the deadline found in it](docs/screenshots/01-home.png)
 
-<!-- TODO: optional demo GIF (upload → result → Explain more), e.g. docs/screenshots/demo.gif -->
-
 ---
 
 ## The problem
@@ -225,8 +223,8 @@ Nano were unavailable, and a banner says so. `?nano=on` ends it. This switch can
 ### Install and run
 
 ```bash
-git clone https://github.com/your-account/letterlens.git   # TODO: replace with the real repository URL
-cd letterlens
+git clone https://github.com/ahmedyar7/letterlens-.git
+cd letterlens-
 npm ci
 cp .env.example .env.local      # then fill in the values (see the table below)
 npm run dev                     # http://localhost:5173 — open it in Chrome
@@ -290,9 +288,9 @@ or a permission error.
 9. **Quotas** (recommended): in Google Cloud console → APIs & Services → Gemini API (Generative Language API) →
    Quotas, set a per-minute limit, and set a budget alert under Billing.
 
-**Billing:** <!-- TODO: confirm which plan this project needs (Spark or Blaze) and whether reCAPTCHA Enterprise required a billing account --> check
-whether your project needs a billing account for the Gemini Developer API usage you expect and for reCAPTCHA
-Enterprise.
+**Billing:** the project behind the live demo runs on the free **Spark** plan. Free quotas apply to the Gemini
+Developer API and to reCAPTCHA Enterprise assessments (one per AI request if you enforce replay protection), so check
+them against the usage you expect.
 
 <details>
 <summary><strong>Troubleshooting: "Security check failed"</strong></summary>
@@ -446,12 +444,14 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 
 ## Roadmap
 
-<!-- TODO: confirm or replace these roadmap items -->
+The open items, with details, are in [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md):
 
-- [ ] More letter types and Explain languages
-- [ ] Reminders before a deadline
-- [ ] Optional account linking, so saved deadlines move between devices
-- [ ] Android with Gemini Nano
+- [ ] More letter types for students: university, bank, Inkasso, fines, Jobcenter (P-19)
+- [ ] Multi-page letters from several photos (P-17)
+- [ ] Careful "red flag" hints for possible scam letters, without claiming to verify them (P-18)
+- [ ] Optional account linking, so saved deadlines move between devices (P-20)
+- [ ] The app's own interface in more languages (P-21)
+- [ ] PDF upload and HEIC photos (P-22, P-23)
 
 ## Disclaimer
 
@@ -464,9 +464,8 @@ All letters in `public/samples/` and `docs/test-letters/` are fictional samples.
 
 ## Contributing
 
-<!-- TODO: add contribution guidelines (or a CONTRIBUTING.md), and a contact for questions -->
-
-Issues and pull requests are welcome. Before you open a pull request, run `npm run build`, `npm test` and
+Issues and pull requests are welcome: use [GitHub issues](https://github.com/ahmedyar7/letterlens-/issues) for
+questions too. Before you open a pull request, run `npm run build`, `npm test` and
 `npm run lint`. Never add real personal data to the repository. Sample and test letters must be fictional.
 
 ## Acknowledgments
@@ -474,8 +473,6 @@ Issues and pull requests are welcome. Before you open a pull request, run `npm r
 - [Firebase AI Logic](https://firebase.google.com/docs/ai-logic) and Gemini Nano in Chrome
 - [Tesseract.js](https://github.com/naptha/tesseract.js) and the Tesseract German language data
 - [shadcn/ui](https://ui.shadcn.com) and [lucide](https://lucide.dev)
-
-<!-- TODO: add team members / credits -->
 
 ## License
 
