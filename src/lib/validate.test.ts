@@ -282,3 +282,25 @@ it("calculates a received-date deadline only from a date in the past year", () =
     expect(deadlineFromReceived(period, typo, now), typo).toBeNull();
   }
 });
+
+// P-19: student letter types. All text is fictional.
+describe("checkLetterType — student letter types", () => {
+  const hints = DEFAULT_LETTER_TYPE_HINTS;
+  it.each([
+    ["university", "Hochschule Musterstadt, Studierendensekretariat: Rückmeldung für das Sommersemester. Bitte Nachweis Ihrer Krankenkasse."],
+    ["bank", "Ihr Girokonto: neue Kontoführungsgebühren ab 01.02.2027."],
+    ["debt_collection", "Muster Inkasso GmbH: Hauptforderung 120,00 € der Stadtwerke Musterstadt."],
+    ["fine", "Anhörungsbogen zur Ordnungswidrigkeit: Verwarnungsgeld 35,00 €."],
+    ["jobcenter", "Jobcenter Musterstadt: Ihr Antrag auf Bürgergeld."],
+  ] as const)("accepts %s", (type, text) => expect(checkLetterType(type, text, hints)).toBeNull());
+
+  it("flags an Inkasso letter typed as a utility bill, but not the Bankverbindung line", () => {
+    expect(checkLetterType("utility", "Muster Inkasso GmbH fordert 120,00 €.", hints)).toMatchObject({ suggested: "debt_collection" });
+    expect(checkLetterType("utility", "Stadtwerke Musterstadt. Bankverbindung: Sparkasse Musterstadt", hints)).toBeNull();
+  });
+
+  it("doesn't flag a student health insurance letter that asks for the enrolment certificate", () => {
+    const text = "Musterkasse Krankenversicherung: bitte senden Sie Ihre Immatrikulationsbescheinigung.";
+    expect(checkLetterType("health_insurance", text, hints)).toBeNull();
+  });
+});

@@ -35,7 +35,8 @@ your name, address and bank details into a chatbot is a privacy risk.
 
 - **Read a letter** from a photo (JPEG or PNG, up to 15 MB; paste a screenshot with Ctrl+V), pasted text, or one of
   five fictional sample letters. Text recognition (OCR) runs in the browser.
-- **Find the deadlines, amounts and next steps**, with a short English summary, the letter type and an urgency level.
+- **Find the deadlines, amounts and next steps**, with a short English summary, the letter type (broadcast fee, residence permit, health insurance, tax, rent, utilities,
+  university, bank, debt collection, fine, Jobcenter or other) and an urgency level.
 - **Check the answer against the letter.** Every deadline and amount must be found in the letter text. It shows
   _Found in letter_ and highlights the sentence, or _Please verify_ with the reason.
 - **Ask before using the cloud.** Without Gemini Nano, you see your letter next to the redacted text that would be
@@ -369,7 +370,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 389 tests in 30 files (Vitest)
+npm test             # 396 tests in 30 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
@@ -446,7 +447,6 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 
 The open items, with details, are in [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md):
 
-- [ ] More letter types for students: university, bank, Inkasso, fines, Jobcenter (P-19)
 - [ ] Multi-page letters from several photos (P-17)
 - [ ] Careful "red flag" hints for possible scam letters, without claiming to verify them (P-18)
 - [ ] Optional account linking, so saved deadlines move between devices (P-20)

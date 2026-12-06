@@ -9,6 +9,11 @@ export const LETTER_TYPE_LABEL: Record<LetterType, string> = {
   tax: "Tax office (Finanzamt)",
   rent: "Rent (Miete)",
   utility: "Utilities (Stadtwerke)",
+  university: "University (Hochschule)",
+  bank: "Bank account (Bank)",
+  debt_collection: "Debt collection (Inkasso)",
+  fine: "Fine (Bußgeld)",
+  jobcenter: "Jobcenter / employment agency",
   other: "Other letter",
 };
 
