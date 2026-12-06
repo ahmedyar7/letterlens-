@@ -269,7 +269,7 @@ or a permission error.
 5. **reCAPTCHA Enterprise** (Google Cloud console → Security → reCAPTCHA) → create a **Website** key. Add `localhost`
    and your hosting domains (`your-project.web.app`, `your-project.firebaseapp.com`) to its domain list. Put the key in
    `VITE_RECAPTCHA_ENTERPRISE_KEY`.
-6. **App Check** → Apps → your web app → register **reCAPTCHA Enterprise** with that key. Then **enforce** App Check for **Firebase AI Logic** and **Cloud Firestore**. For localhost, register your debug token
+6. **App Check** → Apps → your web app → register **reCAPTCHA Enterprise** with that key. Then **enforce** App Check for **Firebase AI Logic** and **Cloud Firestore**. Optional: the app requests limited-use tokens for AI calls, so you can also enforce **replay protection** for Firebase AI Logic (each AI request then uses one reCAPTCHA Enterprise assessment). For localhost, register your debug token
    (see [Install and run](#install-and-run)).
 7. **Remote Config** (optional; the app has built-in defaults):
    ```bash
@@ -362,7 +362,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 354 tests in 29 files (Vitest)
+npm test             # 355 tests in 29 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
@@ -421,8 +421,8 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 - **Saved deadlines are tied to an anonymous account in this browser.** Clearing site data, another browser profile or
   a new device starts with an empty list, and the old list can't be recovered. Use "Download all as .ics" to keep a
   copy.
-- **Possible duplicates:** a saved deadline's ID is built from its title. If a second reading of the same letter gives
-  a different title, saving creates a second entry.
+- **Merged deadlines:** a saved deadline's ID is built from the due date, letter type, sender and amount, so saving the
+  same letter again updates the entry. Two different tasks from one sender with the same date and amount share one entry.
 - **Explain more always needs the cloud:** Urdu and Arabic output isn't supported on-device.
 
 ## Roadmap

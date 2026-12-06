@@ -86,9 +86,15 @@ export function fnv1a(s: string): string {
   return h.toString(16).padStart(8, "0");
 }
 
-/** Deterministic id, so saving the same deadline twice overwrites instead of duplicating. */
-export function deadlineId(data: Pick<DeadlineData, "dueDateIso" | "letterType" | "title">): string {
-  return `${data.dueDateIso}_${data.letterType}_${fnv1a(data.title)}`;
+/**
+ * Deterministic id, so saving the same deadline twice overwrites instead of duplicating. Built from facts that stay
+ * the same when the letter is read again (audit 3): not the model-worded title. The sender is reduced to lower-case
+ * letters and digits, so "Stadtwerke Musterstadt GmbH," and "stadtwerke musterstadt gmbh" match; the amount is
+ * validated against the letter text.
+ */
+export function deadlineId(data: Pick<DeadlineData, "dueDateIso" | "letterType" | "senderName" | "amount">): string {
+  const sender = data.senderName.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  return `${data.dueDateIso}_${data.letterType}_${fnv1a(`${sender}|${data.amount?.value ?? ""}`)}`;
 }
 
 /** 12:00 UTC of the calendar day: used ONLY for ordering. Display always uses dueDateIso. */

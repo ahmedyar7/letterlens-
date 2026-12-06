@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Extraction } from "@/types";
-import { deadlineId, DEADLINE_FIELDS, noonUtcMillis, storedToEvent, toDeadlineData } from "./deadlineModel";
+import { deadlineId, DEADLINE_FIELDS, noonUtcMillis, storedToEvent, toDeadlineData, type DeadlineData } from "./deadlineModel";
 import { validate } from "./validate";
 
 const OCR = "Beitragsnummer 512 345 678. Bitte zahlen Sie 55,08 Euro bis zum 15.12.2026 auf DE00 1234 5678 9012 3456 78.";
@@ -74,6 +74,18 @@ describe("deadlineId", () => {
     expect(deadlineId(a)).toBe(deadlineId(b));
     expect(deadlineId(a)).toMatch(/^2026-12-15_broadcast_fee_[0-9a-f]{8}$/);
     expect(deadlineId({ ...a, dueDateIso: "2026-12-16" })).not.toBe(deadlineId(a));
+  });
+
+  // Audit 3: the title is worded by the model and changes between reads; it made a second copy.
+  it("ignores the title and sender formatting, but not the sender or amount", () => {
+    const x = validated();
+    const a = toDeadlineData({ deadline: x.deadlines[0], extraction: x, source: "on_device" });
+    const first: DeadlineData = { ...a, title: "Pay fee" };
+    const reread: DeadlineData = { ...a, title: "Pay the fee" };
+    expect(deadlineId(reread)).toBe(deadlineId(first));
+    expect(deadlineId({ ...a, senderName: "ARD ZDF, Beitragsservice" })).toBe(deadlineId({ ...a, senderName: "ard zdf beitragsservice" }));
+    expect(deadlineId({ ...a, senderName: "Stadtwerke" })).not.toBe(deadlineId({ ...a, senderName: "Finanzamt" }));
+    expect(deadlineId({ ...a, amount: { value: 55.08, currency: "EUR" } })).not.toBe(deadlineId({ ...a, amount: null }));
   });
 });
 
