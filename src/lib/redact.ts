@@ -9,7 +9,7 @@
 // "Geburtsdatum" / "Geb.-Datum" / "Geburtstag" becomes [DOB_n] (Day 4 Part A, finding 7). Deadlines, letter dates
 // and periods always stay, because the explanation needs them.
 
-import { findGermanDates, GERMAN_DATE_PATTERN } from "./dates";
+import { findGermanDates, GERMAN_DATE_PATTERN, MONTH_NAMES } from "./dates";
 import { looksLikeOrganisation } from "./orgs";
 import { escapeRe } from "./text";
 
@@ -79,11 +79,12 @@ function literalRe(value: string): RegExp | null {
 }
 
 // Case-insensitive ("de89 3704 …" too, LL-001); ≥ 10 digits required below, so ordinary words never match.
-const IBAN_RE = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/gi;
+// A space or tab may follow the country code ("DE 89 3704 …", P-03): without it the bank code leaked.
+const IBAN_RE = /\b[A-Z]{2}[ \t]?\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b/gi;
 // The same IBAN as OCR may read it: "DEOO 1234 …", "DE89 37O4 …" (O/Q/D for 0, I/l/| for 1, S for 5, B for 8, Z for 2).
 // Found on Day 5 with sample 01. Needs ≥ 10 real digits, so ordinary words never match.
 const IBAN_OCR_RE =
-  /(?<![\p{L}\p{N}])[A-Z]{2}[\dOoQDIl|SBZ]{2}(?:[ \t]?[\dOoQDIl|SBZ]{4}){3,7}(?:[ \t]?[\dOoQDIl|SBZ]{1,3})?(?![\p{L}\p{N}])/gu;
+  /(?<![\p{L}\p{N}])[A-Z]{2}[ \t]?[\dOoQDIl|SBZ]{2}(?:[ \t]?[\dOoQDIl|SBZ]{4}){3,7}(?:[ \t]?[\dOoQDIl|SBZ]{1,3})?(?![\p{L}\p{N}])/gu;
 const EMAIL_RE = /\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g;
 // Spaces/tabs only (not newlines), so a phone number can't swallow the next line's postcode.
 const PHONE_RE = /(?:\+49|\b0)[\d \t/()-]{7,}\d/g;
@@ -147,11 +148,19 @@ const GREETING_RE = new RegExp(
     String.raw`(\p{Lu}[\p{L}'’-]*(?:[ \t]+\p{Lu}[\p{L}'’-]*)?)(?=[ \t]*[,!]|[ \t]*$)`,
   "gmu",
 );
+// Capitalised words that can follow a name in a sentence ("wie Frau Weber Ihnen mitteilte") but are never names.
+// Months too, so a surname rule can never take "Mai" out of "15. Mai 2026". Used only for propagation (P-02).
+const NOT_A_NAME_RE = new RegExp(
+  String.raw`^(?:${MONTH_NAMES}|Frau|Herrn?|Familie|Sie|Ihnen|Ihr[emnrs]?|Wir|Uns|Und|Oder|D(?:er|ie|as|en|em|es)|Ein[emnrs]?)$`,
+  "u",
+);
 
 class Redactor {
   text: string;
   map: RedactionMap = {};
   counts: Record<PiiKind, number> = { name: 0, address: 0, iban: 0, id: 0, email: 0, phone: 0, dob: 0 };
+  /** Every name a pattern rule found; propagateNames() replaces them elsewhere in the letter too. */
+  names: string[] = [];
   private byValue = new Map<string, string>();
 
   constructor(text: string) {
@@ -169,6 +178,12 @@ class Redactor {
       this.map[ph] = original;
     }
     return ph;
+  }
+
+  /** A name found by a pattern rule: its placeholder, remembered for propagateNames(). */
+  name(original: string): string {
+    this.names.push(original);
+    return this.placeholder("name", original);
   }
 
   replace(re: RegExp | null, kind: PiiKind, accept: (match: string) => boolean = () => true) {
@@ -218,7 +233,6 @@ const STREET_RE =
 function redactAddressBlocks(r: Redactor) {
   const lines = r.text.split(/(?<=\n)/);
   const bare = (l: string) => l.replace(/\r?\n$/, "");
-  const names: string[] = [];
   for (let i = 0; i < lines.length; i++) {
     if (!POSTCODE_LINE_RE.test(bare(lines[i]))) continue;
     const above: number[] = [];
@@ -230,17 +244,23 @@ function redactAddressBlocks(r: Redactor) {
     for (const j of [i, ...above]) {
       const text = bare(lines[j]);
       const kind: PiiKind = j === i || hasDigit(text) || STREET_RE.test(text) ? "address" : "name";
-      if (kind === "name") names.push(text);
+      if (kind === "name") r.names.push(LINE_PREFIX_RE.exec(text)?.[2] ?? text);
       lines[j] = r.line(text, kind) + lines[j].slice(text.length);
     }
   }
   r.text = lines.join("");
-  // The same name elsewhere (a private landlord's sign-off, "Frau Hoffmann"): same placeholder.
-  for (const name of names) {
-    const core = LINE_PREFIX_RE.exec(name)?.[2] ?? name;
-    r.replace(literalRe(core), "name");
-    for (const part of core.split(/\s+/)) {
-      if ((part.match(/\p{L}/gu)?.length ?? 0) >= 3 && !/^(?:Frau|Herrn?|Familie)$/u.test(part)) r.replace(literalRe(part), "name");
+}
+
+/**
+ * The same name elsewhere in the letter gets the same placeholder: a private landlord's sign-off, or "Anna
+ * Musterfrau" in the body after "Sehr geehrte Frau Musterfrau" (P-02). The whole name first, then each part.
+ */
+function propagateNames(r: Redactor) {
+  for (const name of r.names) {
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (parts.length > 1) r.replace(literalRe(name), "name");
+    for (const part of parts) {
+      if ((part.match(/\p{L}/gu)?.length ?? 0) >= 3 && !NOT_A_NAME_RE.test(part)) r.replace(literalRe(part), "name");
     }
   }
 }
@@ -267,12 +287,10 @@ export function redact(text: string, opts: RedactOptions = {}): RedactResult {
   r.text = r.text.replace(DOB_RE, (m, trigger: string, gap: string, date: string) =>
     findGermanDates(date).length === 1 ? trigger + gap + r.placeholder("dob", date) : m,
   );
-  r.text = r.text.replace(MAIDEN_NAME_RE, (_m, geb: string, gap: string, name: string) => geb + gap + r.placeholder("name", name));
+  r.text = r.text.replace(MAIDEN_NAME_RE, (_m, geb: string, gap: string, name: string) => geb + gap + r.name(name));
 
   // Salutation names: keep "Frau" / "Herrn" and any title, replace only the name.
-  r.text = r.text.replace(SALUTATION_RE, (_m, salutation: string, gap: string, name: string) => {
-    return salutation + gap + r.placeholder("name", name);
-  });
+  r.text = r.text.replace(SALUTATION_RE, (_m, salutation: string, gap: string, name: string) => salutation + gap + r.name(name));
 
   // c–f. Pattern rules, longest / most specific first.
   r.replace(IBAN_RE, "iban", (m) => (m.match(/\d/g)?.length ?? 0) >= 10);
@@ -284,9 +302,10 @@ export function redact(text: string, opts: RedactOptions = {}): RedactResult {
   r.replace(STEUERNUMMER_RE, "id");
   redactAddressBlocks(r);
   r.text = r.text.replace(AN_NAME_LINE_RE, (m, an: string, name: string) =>
-    looksLikeOrganisation(name) ? m : an + r.placeholder("name", name),
+    looksLikeOrganisation(name) ? m : an + r.name(name),
   );
-  r.text = r.text.replace(GREETING_RE, (_m, greeting: string, gap: string, name: string) => greeting + gap + r.placeholder("name", name));
+  r.text = r.text.replace(GREETING_RE, (_m, greeting: string, gap: string, name: string) => greeting + gap + r.name(name));
+  propagateNames(r);
 
   r.replace(PHONE_RE, "phone");
   r.replace(ID_DIGITS_RE, "id");

@@ -27,7 +27,7 @@ const MONTHS: [RegExp, number][] = [
   [/^jan/, 1], [/^feb/, 2], [/^(mär|maer|mrz)/, 3], [/^apr/, 4], [/^mai/, 5], [/^jun/, 6],
   [/^jul/, 7], [/^aug/, 8], [/^sep/, 9], [/^okt/, 10], [/^nov/, 11], [/^dez/, 12],
 ];
-const MONTH_NAMES =
+export const MONTH_NAMES =
   "Januar|Jan\\.?|Februar|Feb\\.?|März|Maerz|Mär\\.?|Mrz\\.?|April|Apr\\.?|Mai|Juni|Jun\\.?|Juli|Jul\\.?|" +
   "August|Aug\\.?|September|Sept\\.?|Sep\\.?|Oktober|Okt\\.?|November|Nov\\.?|Dezember|Dez\\.?";
 // Written: "15. Dezember 2026", "1. Februar 2027", "15 Dezember 2026", "3. Jan. 2027"

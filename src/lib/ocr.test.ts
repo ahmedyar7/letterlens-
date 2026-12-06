@@ -29,9 +29,13 @@ describe("cancelOcr (LL-017)", () => {
     await expect(first).rejects.toThrow(OCR_CANCELLED);
 
     workers.length = 0;
-    void runOcr("b.png");
+    const second = runOcr("b.png");
     await vi.waitFor(() => expect(workers[0]?.recognize).toHaveBeenCalledWith("b.png"));
     expect(createWorker).toHaveBeenCalledTimes(2);
+
+    // Settle the second read here, so no worker or pending read leaks into the next test (unhandled rejection).
+    await cancelOcr();
+    await expect(second).rejects.toThrow(OCR_CANCELLED);
   });
 
   it("does nothing when no worker was started", async () => {

@@ -25,6 +25,21 @@ describe("redact — layer 1 patterns", () => {
     }
   });
 
+  // P-03: "DE 89 3704 …" (space after the country code) wasn't matched; "DE 89 3704" went to the cloud.
+  it("replaces an IBAN with a space after the country code", () => {
+    for (const iban of ["DE 89 3704 0044 0532 0130 00", "de 89 3704 0044 0532 0130 00", "DE 8O 37O4 OO44 0532 O13O OO"]) {
+      const { redacted, map, counts } = redact(`IBAN: ${iban}\nVerwendungszweck`);
+      expect(redacted, iban).toBe("IBAN: [IBAN_1]\nVerwendungszweck");
+      expect(counts.phone, iban).toBe(0);
+      expect(restore(redacted, map)).toContain(iban);
+    }
+  });
+
+  it("doesn't take a short spaced number after two letters for an IBAN", () => {
+    const text = "Ab 12 Uhr am 15.12.2026, Betrag DE 12,50 €";
+    expect(redact(text).redacted).toBe(text);
+  });
+
   it("doesn't take capital words, dates or amounts for an IBAN", () => {
     const text = "WICHTIG: BIS ZUM 15.12.2026 SIND 55,08 EURO ZU ZAHLEN. DIE ZOLL BOSS LOS";
     expect(redact(text).redacted).toBe(text);
@@ -97,6 +112,32 @@ describe("redact — profile and names", () => {
 
   it("does not touch 'Sehr geehrte Damen und Herren'", () => {
     expect(redact("Sehr geehrte Damen und Herren,").redacted).toBe("Sehr geehrte Damen und Herren,");
+  });
+
+  // P-02: a name found after Frau / Herr / Hallo / "An" was replaced only there; the body still sent it.
+  it("replaces a salutation surname everywhere in the letter, without a profile", () => {
+    const { redacted, map } = redact("Sehr geehrte Frau Musterfrau,\nwir schreiben Ihnen, Anna Musterfrau, wegen Ihrer Wohnung.");
+    expect(redacted).not.toMatch(/Musterfrau/);
+    expect(redacted).toMatch(/^Sehr geehrte Frau \[NAME_1\],\nwir schreiben Ihnen, Anna \[NAME_1\], wegen Ihrer Wohnung\.$/);
+    expect(map["[NAME_1]"]).toBe("Musterfrau");
+  });
+
+  it("replaces a greeting name everywhere in the letter", () => {
+    const { redacted } = redact("Hallo Lena,\ndanke für Ihre Nachricht. Lena Fiktiv hat uns geschrieben.");
+    expect(redacted).not.toMatch(/Lena/);
+  });
+
+  it("replaces an 'An' name and a maiden name everywhere", () => {
+    const { redacted } = redact("An Jonas Fiktiv\n\nHerr Fiktiv, geb. Probe, bitte melden Sie sich. Ihre Frau Probe.");
+    expect(redacted).not.toMatch(/Fiktiv|Probe/);
+  });
+
+  it("never spreads a month name or a pronoun that follows a salutation name", () => {
+    const text = "Sehr geehrter Herr Mai,\nwie Frau Weber Ihnen mitteilte, zahlen Sie bis zum 15. Mai 2026. Wir danken Ihnen.";
+    const { redacted } = redact(text);
+    expect(redacted).toContain("bis zum 15. Mai 2026");
+    expect(redacted).toContain("Wir danken Ihnen.");
+    expect(redacted).not.toMatch(/Weber/);
   });
 });
 
