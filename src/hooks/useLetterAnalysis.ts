@@ -16,6 +16,7 @@ import {
   type ConsentReason,
   type Route,
 } from "@/lib/analysis";
+import { logActivity, removedCount } from "@/lib/activityLog";
 import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
 import { nanoStatus } from "@/lib/nano";
 import { cancelOcr, runOcr } from "@/lib/ocr";
@@ -112,6 +113,7 @@ export function useLetterAnalysis() {
       // LL-005: restore + validate are inside the try, so ANY failure ends in an error state, never a stuck spinner.
       try {
         const r: ExtractionResult = await extractInCloudRoute(pending.redactedText);
+        logActivity({ feature: "read", source: r.source, ms: r.ms, charsSent: pending.redactedText.length, removed: removedCount(pending.counts) });
         if (!isCurrent(runId)) return;
         const restored = restoreExtraction(r.data, map);
         finish(pending, "B", r, { piiSpans: [], redactionCounts: pending.counts, truncated: false, knownSpans: spansFromMap(map) }, restored);
@@ -179,6 +181,7 @@ export function useLetterAnalysis() {
         if (isCurrent(ctx.runId)) toConsent(ctx, "device_error", toUserError(e).message);
         return;
       }
+      logActivity({ feature: "read", source: r.source, ms: r.ms, charsSent: 0, removed: null });
       if (!isCurrent(ctx.runId)) return;
       try {
         finish(ctx, "A", r, { piiSpans: r.data.piiSpans.map((p) => ({ ...p })), redactionCounts: null, truncated, knownSpans: [] });

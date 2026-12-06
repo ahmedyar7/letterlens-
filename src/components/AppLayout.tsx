@@ -4,6 +4,7 @@ import { FlaskConical, RefreshCw, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
+import ActivityPanel from "@/components/ActivityPanel";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import Logo from "@/components/Logo";
 import PrivateModeButton from "@/components/PrivateModeButton";
@@ -146,6 +147,7 @@ export default function AppLayout() {
           </Suspense>
         </ErrorBoundary>
       </main>
+      <ActivityPanel />
       <footer className="bg-brand-ink text-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-3">

@@ -167,6 +167,10 @@ Every model answer is checked before it is shown ([`src/lib/validate.ts`](src/li
   the letter ("innerhalb eines Monats nach Bekanntgabe") gets an empty date field: you enter that day and LetterLens
   calculates the due date, marked _Calculated from your date_. Neither date is sent anywhere.
 
+**AI activity.** At the bottom of every page, _AI activity this session_ lists each AI request: what it was for,
+where it ran (on your device or in the cloud), how long it took, how many characters were sent and how many personal
+details were removed first. It keeps only those numbers, in memory, and forgets them when you reload.
+
 Failed fields are not hidden. They are shown with _Please verify_ and the reason. The letter type
 is checked against German keywords per type (the same list the prompt uses): if the letter names another type,
 for example "Krankenkasse" on a letter marked as a tax letter, the type shows _Please verify_. A letter with no
@@ -370,14 +374,14 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 397 tests in 30 files (Vitest)
+npm test             # 401 tests in 31 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
 
 The tests cover:
 
-- **Privacy invariants** ([`src/privacy.invariants.test.ts`](src/privacy.invariants.test.ts)): a source scan with nine
+- **Privacy invariants** ([`src/privacy.invariants.test.ts`](src/privacy.invariants.test.ts)): a source scan with ten
   rules. For example: `PREFER_*` modes only in the checklist model; no runtime caching in the service worker; storage
   and Firestore writes only in allowed files; cloud functions imported only by their hooks; no `innerHTML`;
   `firestore.rules` uses an allow-list; a redaction map never reaches state, storage, Firestore or the console.

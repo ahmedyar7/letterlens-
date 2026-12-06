@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RedactionPreviewProps } from "@/components/RedactionPreview";
 import { toUserError, type AnalysisResult } from "@/lib/analysis";
 import { getNanoStatus } from "@/hooks/useNano";
+import { logActivity } from "@/lib/activityLog";
 import { EXPLAIN_BAD_JSON, explainInCloud, explainOnDevice, restoreExplanation, type ExplainLang } from "@/lib/explain";
 import { isAppCheckStalled } from "@/lib/firebase";
 import { redactForCloud } from "@/lib/pii";
@@ -84,6 +85,7 @@ export function useExplain(result: AnalysisResult) {
       void (async () => {
         try {
           const x = await explainOnDevice(r.redacted, controller.signal);
+          logActivity({ feature: "explain", source: x.source, ms: x.ms, charsSent: 0, removed: null });
           if (requestIdRef.current !== requestId) return;
           const restored = restoreExplanation(x, r.map);
           setDone((d) => ({ ...d, en: { ...restored, source: "on_device", sourceMismatch: false, ms: x.ms } }));
@@ -165,6 +167,7 @@ export function useExplain(result: AnalysisResult) {
     void (async () => {
       try {
         const r = await explainInCloud(pending.redacted, lang);
+        logActivity({ feature: "explain", source: r.source, ms: r.ms, charsSent: pending.redacted.length, removed: Object.keys(pending.map).length });
         if (requestIdRef.current !== requestId) return;
         const restored = restoreExplanation(r, pending.map);
         const sourceMismatch = r.source !== "in_cloud";

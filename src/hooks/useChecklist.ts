@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AnalysisResult } from "@/lib/analysis";
 import { buildChecklistRequest, restoreChecklistItems } from "@/lib/checklist";
+import { logActivity } from "@/lib/activityLog";
 import { runChecklist } from "@/lib/checklistRun";
 import { profileFor } from "@/lib/profile";
 import type { RedactionMap } from "@/lib/redact";
@@ -57,6 +58,8 @@ export function useChecklist(result: AnalysisResult) {
         });
         pendingRef.current = { runId, map };
         const r = await runChecklist(input);
+        const sent = r.source === "in_cloud"; // the SDK chose (PREFER_ON_DEVICE); the input is facts only, redacted
+        logActivity({ feature: "checklist", source: r.source, ms: r.ms, charsSent: sent ? input.length : 0, removed: sent ? Object.keys(map).length : null });
         const pending = pendingRef.current;
         if (runIdRef.current !== runId || !pending || pending.runId !== runId) return;
         const restored = restoreChecklistItems(r.items, pending.map);

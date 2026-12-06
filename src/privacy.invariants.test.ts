@@ -237,4 +237,18 @@ describe("privacy invariants (tripwires)", () => {
     }
     expect(violations).toEqual([]);
   });
+
+  // R10 (P-06). The session activity log is shown in the UI, so it must hold numbers and fixed labels only: no text
+  // field in its entry type (TypeScript then rejects letter text, redacted text or a map at every logActivity call),
+  // no imports except types, and no storage, Firestore or console.
+  it("R10: the activity log has no text fields and stays in memory", () => {
+    const f = files.find((x) => x.path === "src/lib/activityLog.ts");
+    expect(f, "src/lib/activityLog.ts must exist").toBeDefined();
+    const code = f!.code;
+    const entry = /export interface ActivityEntry \{([^}]*)\}/.exec(code)?.[1] ?? "";
+    expect(entry, "R10 ActivityEntry not found").not.toBe("");
+    expect(entry, "R10 ActivityEntry must not have a string field").not.toMatch(/\bstring\b/);
+    expect(code.match(/^import (?!type )/gm) ?? [], "R10 activityLog.ts may only import types").toEqual([]);
+    expect(code, "R10 activityLog.ts must not use storage, Firestore or the console").not.toMatch(/Storage|firestore|setDoc|console\./i);
+  });
 });
