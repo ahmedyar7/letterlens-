@@ -196,3 +196,16 @@ describe("useExplain on the device (P-07)", () => {
     expect(result.current.done.en?.source).toBe("in_cloud");
   });
 });
+
+// Audit: a failed cloud request may have sent the text, so the AI activity panel must still list it.
+it("logs a failed cloud explanation in the activity panel", async () => {
+  const { clearActivity, getActivity } = await import("@/lib/activityLog");
+  clearActivity();
+  generateContent.mockRejectedValueOnce(new Error("timeout"));
+  const { result } = renderHook(() => useExplain(RESULT));
+  act(() => result.current.request("tr"));
+  act(() => result.current.approve());
+  await waitFor(() => expect(result.current.state.phase).toBe("error"));
+  expect(getActivity()[0]).toMatchObject({ feature: "explain", source: "in_cloud", ok: false });
+  expect(getActivity()[0].charsSent).toBeGreaterThan(0);
+});

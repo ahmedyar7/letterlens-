@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { clearActivity, getActivity, logActivity, removedCount, subscribeActivity } from "./activityLog";
 
-const entry = { feature: "read" as const, source: "on_device" as const, ms: 1200, charsSent: 0, removed: null };
+const entry = { feature: "read" as const, source: "on_device" as const, ms: 1200, charsSent: 0, removed: null, ok: true };
 
 beforeEach(() => clearActivity());
 

@@ -15,6 +15,8 @@ export interface ActivityEntry {
   charsSent: number;
   /** personal details replaced by placeholders before sending (null when nothing was sent) */
   removed: number | null;
+  /** false: no usable answer (error or timeout). A cloud request may still have sent its text, so it's listed. */
+  ok: boolean;
   at: number;
 }
 

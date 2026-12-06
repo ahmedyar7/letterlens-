@@ -111,13 +111,16 @@ export function useLetterAnalysis() {
       const { map } = pending;
       dispatch({ type: "extracting", runId, route: "B", startedAt: Date.now() });
       // LL-005: restore + validate are inside the try, so ANY failure ends in an error state, never a stuck spinner.
+      const sent = { feature: "read", charsSent: pending.redactedText.length, removed: removedCount(pending.counts) } as const;
+      const t0 = performance.now();
       try {
         const r: ExtractionResult = await extractInCloudRoute(pending.redactedText);
-        logActivity({ feature: "read", source: r.source, ms: r.ms, charsSent: pending.redactedText.length, removed: removedCount(pending.counts) });
+        logActivity({ ...sent, source: r.source, ms: r.ms, ok: true });
         if (!isCurrent(runId)) return;
         const restored = restoreExtraction(r.data, map);
         finish(pending, "B", r, { piiSpans: [], redactionCounts: pending.counts, truncated: false, knownSpans: spansFromMap(map) }, restored);
       } catch (e) {
+        logActivity({ ...sent, source: "in_cloud", ms: Math.round(performance.now() - t0), ok: false });
         if (isCurrent(runId)) dispatch({ type: "error", runId, ...toUserError(e) });
       }
       // `map` goes out of scope here; nothing else references it.
@@ -181,7 +184,7 @@ export function useLetterAnalysis() {
         if (isCurrent(ctx.runId)) toConsent(ctx, "device_error", toUserError(e).message);
         return;
       }
-      logActivity({ feature: "read", source: r.source, ms: r.ms, charsSent: 0, removed: null });
+      logActivity({ feature: "read", source: r.source, ms: r.ms, charsSent: 0, removed: null, ok: true });
       if (!isCurrent(ctx.runId)) return;
       try {
         finish(ctx, "A", r, { piiSpans: r.data.piiSpans.map((p) => ({ ...p })), redactionCounts: null, truncated, knownSpans: [] });

@@ -35,16 +35,16 @@ export default function ActivityPanel() {
             </tr>
           </thead>
           <tbody>
-            {entries.map((e) => (
-              <tr key={e.at + e.feature + e.ms} className="border-t">
+            {entries.map((e, i) => (
+              <tr key={entries.length - i} className="border-t">
                 <td className="py-1.5 tabular-nums">{new Date(e.at).toLocaleTimeString()}</td>
                 <td className="py-1.5">{FEATURE[e.feature]}</td>
                 <td className="py-1.5">{e.source === "on_device" ? "On this device" : e.source === "in_cloud" ? "Cloud" : "Unknown"}</td>
-                <td className="py-1.5 text-right tabular-nums">{(e.ms / 1000).toFixed(1)}</td>
+                <td className="py-1.5 text-right tabular-nums">{e.ok ? (e.ms / 1000).toFixed(1) : "failed"}</td>
                 <td className="py-1.5 pl-4">
                   {e.charsSent === 0
                     ? "Nothing"
-                    : `${e.charsSent.toLocaleString()} characters, ${e.removed ?? 0} personal details removed first`}
+                    : `${e.ok ? "" : "Up to "}${e.charsSent.toLocaleString()} characters, ${e.removed ?? 0} personal details removed first`}
                 </td>
               </tr>
             ))}

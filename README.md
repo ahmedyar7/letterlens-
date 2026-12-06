@@ -169,7 +169,8 @@ Every model answer is checked before it is shown ([`src/lib/validate.ts`](src/li
 
 **AI activity.** At the bottom of every page, _AI activity this session_ lists each AI request: what it was for,
 where it ran (on your device or in the cloud), how long it took, how many characters were sent and how many personal
-details were removed first. It keeps only those numbers, in memory, and forgets them when you reload.
+details were removed first. A cloud request that failed is listed too, because its text may already have
+been sent. It keeps only those numbers, in memory, and forgets them when you reload.
 
 Failed fields are not hidden. They are shown with _Please verify_ and the reason. The letter type
 is checked against German keywords per type (the same list the prompt uses): if the letter names another type,
@@ -374,7 +375,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 401 tests in 31 files (Vitest)
+npm test             # 402 tests in 31 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```

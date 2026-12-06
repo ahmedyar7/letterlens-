@@ -85,7 +85,7 @@ export function useExplain(result: AnalysisResult) {
       void (async () => {
         try {
           const x = await explainOnDevice(r.redacted, controller.signal);
-          logActivity({ feature: "explain", source: x.source, ms: x.ms, charsSent: 0, removed: null });
+          logActivity({ feature: "explain", source: x.source, ms: x.ms, charsSent: 0, removed: null, ok: true });
           if (requestIdRef.current !== requestId) return;
           const restored = restoreExplanation(x, r.map);
           setDone((d) => ({ ...d, en: { ...restored, source: "on_device", sourceMismatch: false, ms: x.ms } }));
@@ -164,10 +164,12 @@ export function useExplain(result: AnalysisResult) {
     const { requestId, lang } = s;
     setState({ phase: "sending", requestId, lang });
 
+    const sent = { feature: "explain", charsSent: pending.redacted.length, removed: Object.keys(pending.map).length } as const;
+    const t0 = performance.now();
     void (async () => {
       try {
         const r = await explainInCloud(pending.redacted, lang);
-        logActivity({ feature: "explain", source: r.source, ms: r.ms, charsSent: pending.redacted.length, removed: Object.keys(pending.map).length });
+        logActivity({ ...sent, source: r.source, ms: r.ms, ok: true });
         if (requestIdRef.current !== requestId) return;
         const restored = restoreExplanation(r, pending.map);
         const sourceMismatch = r.source !== "in_cloud";
@@ -175,6 +177,7 @@ export function useExplain(result: AnalysisResult) {
         setDone((d) => ({ ...d, [lang]: { ...restored, source: r.source ?? "in_cloud", sourceMismatch, ms: r.ms } }));
         setState({ phase: "idle" });
       } catch (e) {
+        logActivity({ ...sent, source: "in_cloud", ms: Math.round(performance.now() - t0), ok: false });
         if (requestIdRef.current === requestId) setState({ phase: "error", lang, ...explainError(e) });
       }
       // `pending` (and its map) goes out of scope here; nothing else references it.
