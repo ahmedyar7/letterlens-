@@ -367,7 +367,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 372 tests in 29 files (Vitest)
+npm test             # 376 tests in 30 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
@@ -388,6 +388,13 @@ The tests cover:
 - **Sync checks:** `firestore.rules` matches the stored fields and letter types; the on-device and cloud schemas
   match; the hosting headers allow every Firebase service the app uses.
 - **Firestore rules** (emulator): owner-only access, the field allow-list, types and limits.
+
+**Accuracy per route.** The unit tests can't call Gemini, so accuracy is measured by hand on the five fictional
+sample letters (`public/samples/samples.json` holds the expected type, deadline and amount). Run `npm run dev`, open
+`/dev` (only in development), choose Route A or Route B and click **Run all samples**, then **Copy as Markdown table**.
+"Verified" means the answer passed `validate()`, so the app showed _Found in letter_ or _Calculated from letter_.
+Route B in this page sends the samples redacted, without the approval dialog (fictional letters only). Results:
+not measured yet.
 
 The rules tests use the demo project `demo-letterlens`, so they never touch a real project. They aren't part of
 `npm test`.
