@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Cloud, Copy, Languages, Loader2 } from "lucide-react";
+import { Cloud, Copy, Languages, Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import RedactionPreviewDialog from "@/components/RedactionPreviewDialog";
 import RouteBadge from "@/components/RouteBadge";
 import { useExplain } from "@/hooks/useExplain";
 import { useCloud } from "@/hooks/useCloud";
+import { useNano } from "@/hooks/useNano";
 import type { AnalysisResult } from "@/lib/analysis";
 import { splitLtrRuns } from "@/lib/bidi";
 import { getConfig } from "@/lib/config";
@@ -17,8 +18,10 @@ import { LANGUAGE_BY_CODE, type ExplainLang } from "@/lib/languages";
 // Explain more (D3.3). Every request: redaction preview → Approve & send. Results stay in memory for this letter.
 // Explanations are rendered as plain text (no HTML, no Markdown) and are never saved or logged.
 
-const EXPLAIN_BADGE_HELP =
-  "Explanations always come from Gemini in the cloud. Personal details were removed first, and you approved what was sent.";
+const EXPLAIN_BADGE_HELP: Record<"on_device" | "in_cloud", string> = {
+  on_device: "Gemini Nano wrote this explanation on your device, from the letter with personal details removed. Nothing was sent.",
+  in_cloud: "This explanation came from Gemini in the cloud. Personal details were removed first, and you approved what was sent.",
+};
 
 export default function ExplainPanel({ result }: { result: AnalysisResult }) {
   const { state, done, request, approve, cancel } = useExplain(result);
@@ -30,6 +33,9 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
   const language = LANGUAGE_BY_CODE[lang];
   const shown = done[lang];
   const sending = state.phase === "sending";
+  // P-07: English runs on the device when Gemini Nano is ready (useExplain decides; this only labels the button).
+  const nano = useNano();
+  const onDevice = lang === "en" && nano.status === "available";
 
   function copyReply(text: string) {
     navigator.clipboard
@@ -46,8 +52,8 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
           Explain more
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          A simple explanation in your language and a German reply draft. This uses Gemini in the cloud: you see
-          exactly what is sent before anything leaves your device.
+          A simple explanation in your language and a German reply draft. English runs on your device when private
+          mode is on. Other languages and the reply use Gemini in the cloud: you see exactly what is sent first.
         </p>
       </CardHeader>
 
@@ -76,17 +82,20 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
 
         {!shown && (
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="secondary" onClick={() => request(lang)} disabled={sending || !cloudReady}>
-              <Cloud aria-hidden /> Explain in {language.name}
+            <Button variant="secondary" onClick={() => request(lang)} disabled={sending || (!onDevice && !cloudReady)}>
+              {onDevice ? <Lock aria-hidden /> : <Cloud aria-hidden />} Explain in {language.name}
+              {onDevice && " on this device"}
             </Button>
-            {cloud !== "ready" && <NeedsInternet status={cloud} />}
+            {!onDevice && cloud !== "ready" && <NeedsInternet status={cloud} />}
           </div>
         )}
 
         {sending && (
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" aria-hidden />
-            Asking Gemini (personal details removed)…
+            {state.phase === "sending" && state.onDevice
+              ? "Gemini Nano is writing the explanation on your device…"
+              : "Asking Gemini (personal details removed)…"}
           </p>
         )}
 
@@ -97,8 +106,12 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
             body={state.message}
             primary={
               state.retryable
-                ? { label: "Try again", onClick: () => request(lang), disabled: !cloudReady }
+                ? { label: "Try again", onClick: () => request(lang), disabled: !state.onDevice && !cloudReady }
                 : { label: "Reload page", onClick: () => window.location.reload() }
+            }
+            secondary={
+              // An on-device failure never goes to the cloud by itself: the user chooses, then approves the preview.
+              state.onDevice ? { label: "Use the cloud instead", onClick: () => request(lang, { cloud: true }), disabled: !cloudReady } : undefined
             }
           />
         )}
@@ -106,7 +119,7 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
         {shown && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <RouteBadge source={shown.source} mismatch={shown.sourceMismatch} help={EXPLAIN_BADGE_HELP} size="sm" />
+              <RouteBadge source={shown.source} mismatch={shown.sourceMismatch} help={EXPLAIN_BADGE_HELP[shown.source === "on_device" ? "on_device" : "in_cloud"]} size="sm" />
               <span className="text-xs text-muted-foreground">answered in {(shown.ms / 1000).toFixed(1)} s</span>
             </div>
 
@@ -131,23 +144,32 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
               </div>
             </section>
 
-            <section aria-labelledby="reply-heading" className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 id="reply-heading" className="text-sm font-semibold">
-                  Reply draft (German)
-                </h3>
-                <Button variant="outline" size="sm" onClick={() => copyReply(shown.replyDe)}>
-                  <Copy aria-hidden /> Copy
+            {shown.replyDe ? (
+              <section aria-labelledby="reply-heading" className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 id="reply-heading" className="text-sm font-semibold">
+                    Reply draft (German)
+                  </h3>
+                  <Button variant="outline" size="sm" onClick={() => copyReply(shown.replyDe)}>
+                    <Copy aria-hidden /> Copy
+                  </Button>
+                </div>
+                <div
+                  dir="ltr"
+                  lang="de"
+                  className="rounded-lg border bg-background p-4 text-[15px] leading-relaxed whitespace-pre-wrap"
+                >
+                  {shown.replyDe}
+                </div>
+              </section>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                <Button variant="outline" size="sm" onClick={() => request(lang, { cloud: true })} disabled={sending || !cloudReady}>
+                  <Cloud aria-hidden /> Get a German reply draft (cloud)
                 </Button>
+                {cloud !== "ready" && <NeedsInternet status={cloud} />}
               </div>
-              <div
-                dir="ltr"
-                lang="de"
-                className="rounded-lg border bg-background p-4 text-[15px] leading-relaxed whitespace-pre-wrap"
-              >
-                {shown.replyDe}
-              </div>
-            </section>
+            )}
 
             {shown.leftoverPlaceholders && (
               <p className="text-xs text-muted-foreground">Some details are still shown as placeholders like [NAME_1].</p>

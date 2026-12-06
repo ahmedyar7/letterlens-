@@ -3,8 +3,18 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // LL-010: Explain more needs its own approval for every request, and only sends what was previewed.
-const { generateContent } = vi.hoisted(() => ({ generateContent: vi.fn() }));
-vi.mock("@/lib/models", () => ({ makeExplainModel: () => ({ generateContent }) }));
+const { generateContent, deviceGenerate, nano } = vi.hoisted(() => ({
+  generateContent: vi.fn(),
+  deviceGenerate: vi.fn(),
+  nano: { status: "unavailable" as string, ready: true },
+}));
+vi.mock("@/lib/models", () => ({ makeExplainModel: () => ({ generateContent }), getExplainOnDevice: () => ({ generateContent: deviceGenerate }) }));
+vi.mock("@/lib/nano", () => ({
+  assertOnDeviceReady: async () => {
+    if (!nano.ready) throw new Error("ON_DEVICE_UNAVAILABLE: unavailable");
+  },
+}));
+vi.mock("@/hooks/useNano", () => ({ getNanoStatus: () => nano.status }));
 vi.mock("@/lib/firebase", () => ({ isAppCheckStalled: () => false }));
 
 import type { AnalysisResult } from "@/lib/analysis";
@@ -53,6 +63,12 @@ beforeEach(() => {
       inferenceSource: "in_cloud",
     },
   }));
+  deviceGenerate.mockReset();
+  deviceGenerate.mockImplementation(async (prompt: string) => ({
+    response: { text: () => JSON.stringify({ explanation: `On device ${/\[NAME_\d+\]/.exec(prompt)?.[0] ?? ""}` }), inferenceSource: "on_device" },
+  }));
+  nano.status = "unavailable";
+  nano.ready = true;
   clearProfile();
   resetSessionConsent();
 });
@@ -111,5 +127,53 @@ describe("useExplain (LL-010)", () => {
     });
     await waitFor(() => expect(result.current.done.en).toBeDefined());
     expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+});
+
+// P-07: English with Gemini Nano ready runs on the device with the REDACTED text, and never falls back to the cloud.
+describe("useExplain on the device (P-07)", () => {
+  it("explains English on the device with redacted text, no preview, nothing sent to the cloud", async () => {
+    nano.status = "available";
+    const { result } = renderHook(() => useExplain(RESULT));
+    act(() => result.current.request("en"));
+    await waitFor(() => expect(result.current.done.en).toBeDefined());
+
+    expect(generateContent).not.toHaveBeenCalled();
+    const prompt = String(deviceGenerate.mock.calls[0][0]);
+    expect(prompt).not.toContain("Khan");
+    expect(prompt).not.toContain("12345678");
+    expect(result.current.done.en).toMatchObject({ explanation: "On device Khan", replyDe: "", source: "on_device" });
+  });
+
+  it("other languages still need the preview", () => {
+    nano.status = "available";
+    const { result } = renderHook(() => useExplain(RESULT));
+    act(() => result.current.request("tr"));
+    expect(result.current.state.phase).toBe("previewing");
+    expect(deviceGenerate).not.toHaveBeenCalled();
+  });
+
+  it("an on-device failure shows an error and sends nothing to the cloud", async () => {
+    nano.status = "available";
+    nano.ready = false;
+    const { result } = renderHook(() => useExplain(RESULT));
+    act(() => result.current.request("en"));
+    await waitFor(() => expect(result.current.state.phase).toBe("error"));
+    expect(result.current.state).toMatchObject({ onDevice: true });
+    expect(generateContent).not.toHaveBeenCalled();
+    expect(deviceGenerate).not.toHaveBeenCalled();
+  });
+
+  it("the cloud (for the German reply, or after a failure) goes through the preview", async () => {
+    nano.status = "available";
+    const { result } = renderHook(() => useExplain(RESULT));
+    act(() => result.current.request("en"));
+    await waitFor(() => expect(result.current.done.en).toBeDefined());
+    act(() => result.current.request("en", { cloud: true }));
+    expect(result.current.state.phase).toBe("previewing");
+    expect(generateContent).not.toHaveBeenCalled();
+    act(() => result.current.approve());
+    await waitFor(() => expect(result.current.done.en?.replyDe).toBe("Danke."));
+    expect(result.current.done.en?.source).toBe("in_cloud");
   });
 });

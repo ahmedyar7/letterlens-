@@ -89,7 +89,8 @@ sensitive the task's input is:
 |---|---|---|
 | Read the letter, Gemini Nano ready | `ONLY_ON_DEVICE` | The letter text (up to 12,000 characters), on the device |
 | Read the letter, no Gemini Nano | `ONLY_IN_CLOUD` | The redacted letter, after approval |
-| Explain more + German reply | `ONLY_IN_CLOUD` | The redacted letter, after preview and approval, for each language |
+| Explain more in English, Gemini Nano ready | `ONLY_ON_DEVICE` | The redacted letter (the same text the cloud would get), on the device. No German reply |
+| Explain more (other languages, the German reply, or after an on-device failure) | `ONLY_IN_CLOUD` | The redacted letter, after preview and approval, for each language |
 | Checklist | `PREFER_ON_DEVICE` | Redacted extracted facts. Never the letter text |
 
 **Why reading the letter never uses `PREFER_ON_DEVICE`:** on a device without Gemini Nano it would send the
@@ -107,7 +108,8 @@ the SDK's `inferenceSource`, so it reports where the answer was really made.
 | OCR (photo → text) | Nothing | Stays in the browser (self-hosted Tesseract.js) | Always local |
 | Read the letter, Route A | Nothing | Gemini Nano inside Chrome | Automatic when Gemini Nano is ready |
 | Read the letter, Route B | The letter text with personal details replaced by placeholders | Gemini API via Firebase AI Logic | Only after you approve the preview. Optional "Don't ask again until I reload or change my Settings" (see below) |
-| Explain more | The redacted letter and the chosen language | Gemini API via Firebase AI Logic | Every time: preview, then approve. Each language is a separate request |
+| Explain more in English, Gemini Nano ready | Nothing | Gemini Nano inside Chrome, from the redacted letter | Automatic. If it fails, nothing is sent: you can choose the cloud, which then asks for approval |
+| Explain more (other languages, German reply) | The redacted letter and the chosen language | Gemini API via Firebase AI Logic | Every time: preview, then approve. Each language is a separate request |
 | Checklist | Letter type, deadline dates and tasks, amounts and actions, redacted. No letter text, no sender, no quotes | Gemini Nano if ready, otherwise Gemini API | When you click **Make a checklist**. No preview: the SDK decides on-device or cloud |
 | Save deadline | Title, letter type, sender (or the letter type label, see below), due date, amount, status, which route was used, whether the date was verified, timestamps | Cloud Firestore, `users/{uid}/deadlines/{id}` | When you click **Save deadline**. An unverified date needs an extra confirmation |
 | Google Calendar link | Date, title, and a note with the letter type, sender, amount and task (the note under the button lists exactly which) | Google Calendar, in a new tab | When you click the button |
@@ -369,7 +371,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 383 tests in 30 files (Vitest)
+npm test             # 387 tests in 30 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
@@ -439,7 +441,8 @@ offline with Gemini Nano, and cloud features say "Needs internet".
   copy.
 - **Merged deadlines:** a saved deadline's ID is built from the due date, letter type, sender and amount, so saving the
   same letter again updates the entry. Two different tasks from one sender with the same date and amount share one entry.
-- **Explain more always needs the cloud:** Urdu and Arabic output isn't supported on-device.
+- **Explain more on the device is English only, without the German reply:** Gemini Nano's output languages don't
+  cover Urdu or Arabic, and the reply draft needs German output, so those use the cloud.
 
 ## Roadmap
 

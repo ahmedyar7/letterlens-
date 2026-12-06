@@ -87,6 +87,26 @@ export function makeExplainModel(cfg: AppConfig = getConfig()): GenerativeModel 
   );
 }
 
+// P-07 — Explain more in English on the device. ONLY_ON_DEVICE, never PREFER_*. Gets the REDACTED text only (same
+// input as the cloud), so CLAUDE.md rule 1 is unchanged. Only the explanation: the German reply needs German output,
+// which deviceCreate doesn't declare, so it stays a cloud step. Call only after assertOnDeviceReady() (explain.ts).
+export function getExplainOnDevice(cfg: AppConfig = getConfig()): GenerativeModel {
+  return memo(`explain-device\u0000${cfg.explainPrompt}`, () =>
+    getGenerativeModel(ai, {
+      mode: InferenceMode.ONLY_ON_DEVICE,
+      onDeviceParams: {
+        createOptions: {
+          ...deviceCreate,
+          initialPrompts: [{ role: "system", content: [{ type: "text", value: cfg.explainPrompt }] }],
+        },
+        promptOptions: {
+          responseConstraint: { type: "object", properties: { explanation: { type: "string" } }, required: ["explanation"] },
+        },
+      },
+    }),
+  );
+}
+
 // CHECKLIST — automatic hybrid (D3.4).
 // PREFER_ON_DEVICE is allowed only because the input comes from buildChecklistInput(), which contains no letter text.
 // (The ChecklistInput type makes that a compile-time rule: see runChecklist in checklistRun.ts.)
