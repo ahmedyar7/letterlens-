@@ -139,6 +139,43 @@ describe("redact — profile and names", () => {
     expect(redacted).toContain("Wir danken Ihnen.");
     expect(redacted).not.toMatch(/Weber/);
   });
+
+  it("doesn't take a group greeting for a name", () => {
+    for (const text of [
+      "Liebe Studierende,\nalle Studierende müssen sich bis zum 15.01.2027 zurückmelden.",
+      "Hallo Team,\nunser Team meldet sich.",
+      "Liebe Mieterinnen und Mieter,\ndie Mieter zahlen ab Januar mehr.",
+      "Hallo alle,\nbitte lesen.",
+    ]) {
+      expect(redact(text).redacted, text).toBe(text);
+    }
+    expect(redact("Liebe Lena,\nLena, bitte zahlen.").redacted).toBe("Liebe [NAME_1],\n[NAME_1], bitte zahlen.");
+  });
+});
+
+// P-04: the street rule only ran on the address block; a street in a sentence went to the cloud.
+describe("redact — street address in the body", () => {
+  it("replaces a street with house number, and the postcode + city after it", () => {
+    expect(redact("Ihre Wohnung in der Beispielstraße 12, 10115 Berlin ist betroffen.").redacted).toBe(
+      "Ihre Wohnung in der [ADDRESS_1] ist betroffen.",
+    );
+    expect(redact("Bitte kommen Sie zur Berliner Straße 5a.").redacted).toBe("Bitte kommen Sie zur [ADDRESS_1].");
+    expect(redact("Treffpunkt: Am Lindenweg 3").redacted).toBe("Treffpunkt: Am [ADDRESS_1]");
+  });
+
+  it("keeps an office's address in the letterhead or after its name", () => {
+    for (const text of [
+      "Finanzamt Musterstadt · Steuerstraße 9 · 12345 Musterstadt",
+      "Bitte kommen Sie zur Ausländerbehörde, Rathausplatz 1, 12345 Musterstadt.",
+    ]) {
+      expect(redact(text).redacted, text).toBe(text);
+    }
+  });
+
+  it("leaves a street without a house number, dates and amounts alone", () => {
+    const text = "Laut Bescheid dauert der Weg 12 Tage, die Hauptstraße ist gesperrt. Zahlen Sie 12,50 € bis 15.12.2026.";
+    expect(redact(text).redacted).toBe(text);
+  });
 });
 
 describe("redact — full letter", () => {

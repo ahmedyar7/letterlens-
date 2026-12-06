@@ -144,7 +144,9 @@ const LINE_PREFIX_RE = /^([ \t]*(?:(?:Frau|Herrn?|An|Familie|c\/o)[ \t]+)?)(.*?)
 const AN_NAME_LINE_RE = /^([ \t]*An[ \t]+)(?!(?:die|den|das|der)\b)(\p{Lu}[\p{L}'’.-]*(?:[ \t]+\p{Lu}[\p{L}'’.-]*){1,3})[ \t]*$/gmu;
 // Greeting names: "Hallo Lena Hoffmann," / "Liebe Lena,". Not "Liebe Grüße", "Hallo Frau …" (SALUTATION_RE does that).
 const GREETING_RE = new RegExp(
-  String.raw`(?<![\p{L}\p{N}])(Hallo|Guten Tag|Moin|Liebe[rs]?)([ \t]+)(?!(?:Frau|Herrn?|Damen|Dr|Prof|Grüße|Grüßen|Gruß)(?![\p{L}]))` +
+  String.raw`(?<![\p{L}\p{N}])(Hallo|Guten Tag|Moin|Liebe[rs]?)([ \t]+)(?!(?:Frau|Herrn?|Damen|Dr|Prof|Grüße|Grüßen|Gruß|Alle)(?![\p{L}]))` +
+    // Group greetings ("Liebe Studierende,", "Hallo Team,") are not names; else propagateNames spreads them.
+    String.raw`(?!(?:Studierende|Student|Team|Mieter|Kund|Mitglied|Kolleg|Nutzer|Bewohner|Teilnehm|Versichert|Eltern|Nachbar))` +
     String.raw`(\p{Lu}[\p{L}'’-]*(?:[ \t]+\p{Lu}[\p{L}'’-]*)?)(?=[ \t]*[,!]|[ \t]*$)`,
   "gmu",
 );
@@ -229,6 +231,28 @@ function redactLabelledIds(r: Redactor) {
 const STREET_RE =
   /(?:straße|strasse|str\.|weg|platz|allee|gasse|ring|damm|ufer|chaussee|steig|pfad|markt|hof|park|berg|garten|zeile|bogen|wall|graben|kamp)(?!\p{L})/iu;
 
+// A street address inside a sentence: "Beispielstraße 12", "Berliner Straße 5a", optionally ", 10115 Berlin".
+// Only after another word on the same line: an address on its own lines is a block (redactAddressBlocks). An office's
+// address stays, as in blocks: see redactBodyStreets().
+const BODY_STREET_RE = new RegExp(
+  String.raw`(?<=\S[ \t]+)(?:(?!(?:Der|Die|Das|Den|Dem|Des|Ein|Eine[mnrs]?|Kein|Keine[mnrs]?)[ \t])\p{Lu}[\p{L}-]*[ \t]+(?:Straße|Strasse|Str\.|Weg|Platz|Allee|Gasse|Ring|Damm|Ufer|Chaussee)` +
+    String.raw`|\p{Lu}[\p{L}-]*(?:straße|strasse|str\.|weg|platz|allee|gasse|ring|damm|ufer|chaussee))` +
+    String.raw`[ \t]+\d{1,4}[a-zA-Z]?(?![\p{L}\p{N}])(?:[ \t]*,?[ \t]*(?:D-)?\d{5}[ \t]+\p{Lu}[\p{L}-]*)?`,
+  "gu",
+);
+
+/**
+ * P-04: a street address inside a sentence ("Ihre Wohnung in der Beispielstraße 12"). Kept when the text before it on
+ * the same line names an organisation (letterhead "Finanzamt Musterstadt · Steuerstraße 9", "zur Ausländerbehörde,
+ * Rathausplatz 1"): an office's address is where the user must go, not personal data.
+ * shortcut: an org word earlier in a private sentence ("…der Stadt, in der Beispielstraße 12") keeps it; tighten if seen.
+ */
+function redactBodyStreets(r: Redactor) {
+  r.text = r.text.replace(BODY_STREET_RE, (m: string, offset: number, all: string) =>
+    looksLikeOrganisation(all.slice(all.lastIndexOf("\n", offset) + 1, offset)) ? m : r.placeholder("address", m),
+  );
+}
+
 /** Recipient (or private sender) address blocks. An organisation's block is left alone: it isn't personal data. */
 function redactAddressBlocks(r: Redactor) {
   const lines = r.text.split(/(?<=\n)/);
@@ -301,6 +325,7 @@ export function redact(text: string, opts: RedactOptions = {}): RedactResult {
   redactLabelledIds(r);
   r.replace(STEUERNUMMER_RE, "id");
   redactAddressBlocks(r);
+  redactBodyStreets(r); // after the blocks, so a block line keeps its own placeholder
   r.text = r.text.replace(AN_NAME_LINE_RE, (m, an: string, name: string) =>
     looksLikeOrganisation(name) ? m : an + r.name(name),
   );

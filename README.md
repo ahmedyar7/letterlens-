@@ -137,7 +137,8 @@ Redaction runs on the device ([`src/lib/redact.ts`](src/lib/redact.ts), [`src/li
 
 1. **Your Settings details:** your full name, each part of it, and your address lines.
 2. **Pattern rules:** the recipient address block (name, street and postcode/city lines), names after _Frau_, _Herr_,
-   _An_ or a greeting such as _Hallo_, IBANs (also lower-case or with typical OCR errors), a Steuernummer, numbers
+   _An_ or a greeting such as _Hallo_ (and the same name anywhere else in the letter), a street address with house
+   number inside a sentence (an office's address, after its name or in the letterhead, is kept), IBANs (also lower-case or with typical OCR errors), a Steuernummer, numbers
    after labels such as Kundennummer, Aktenzeichen, Versicherungsnummer or Mietkonto, other long reference numbers,
    email addresses, phone numbers, and a date of birth after _geb._ / _geboren am_.
 3. **Gemini Nano's suggestions** (Route A only, for Explain more): personal details the on-device model found, each
@@ -361,7 +362,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 349 tests in 28 files (Vitest)
+npm test             # 354 tests in 29 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
