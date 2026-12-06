@@ -1,14 +1,16 @@
-import type { ReactNode } from "react";
-import { AlertTriangle, ArrowDown, ArrowUp, Check, Info, Minus } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { AlertTriangle, ArrowDown, ArrowUp, Calculator, Check, Info, Minus } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import DateTile, { type DateTone } from "@/components/DateTile";
 import RouteBadge from "@/components/RouteBadge";
 import type { AnalysisResult } from "@/lib/analysis";
-import { formatDe, formatLong, relativeLabel } from "@/lib/dates";
+import { addPeriod, daysUntil, formatDe, formatLong, relativeLabel, toIsoDate } from "@/lib/dates";
 import { formatAmount, LETTER_TYPE_LABEL, URGENCY_LABEL } from "@/lib/labels";
-import { REASON_TEXT, type FieldCheck, type ValidatedDeadline } from "@/lib/validate";
+import { REASON_TEXT, type Calculated, type FieldCheck, type ReceivedPeriod, type ValidatedDeadline } from "@/lib/validate";
 import type { Urgency } from "@/types";
 import { chipClass, type ChipTone } from "@/lib/chip";
 
@@ -28,7 +30,26 @@ const URGENCY_STYLE: Record<Urgency, { icon: typeof Minus; tone: ChipTone }> = {
   high: { icon: ArrowUp, tone: "danger" },
 };
 
-function CheckTag({ check }: { check: FieldCheck }) {
+const periodText = ({ amount, unit }: Pick<Calculated, "amount" | "unit">) => `${amount} ${unit}${amount === 1 ? "" : "s"}`;
+
+/** P-08: "14 days after the letter date (25.11.2026)" — visible, so a calculated date is never mistaken for a printed one. */
+function CalculatedNote({ c }: { c: Calculated }) {
+  const from = c.from === "letter" ? "the letter date" : "the day you received it";
+  return (
+    <p className="text-xs text-muted-foreground">
+      {periodText(c)} after {from} ({formatDe(c.fromIso)}). Not written in the letter, so check it if it matters.
+    </p>
+  );
+}
+
+function CheckTag({ check, calculated }: { check: FieldCheck; calculated?: Calculated }) {
+  if (check.ok && calculated) {
+    return (
+      <span className={chipClass("success")}>
+        <Calculator className="size-3" aria-hidden /> Calculated from {calculated.from === "letter" ? "letter" : "your date"}
+      </span>
+    );
+  }
   if (check.ok) {
     return (
       <span className={chipClass("success")}>
@@ -110,6 +131,55 @@ function FieldRow({
   );
 }
 
+/**
+ * P-08: "within 14 days of receiving this letter". Only the user knows that day, so they enter it (default today);
+ * the date stays in this component's state, and only the resulting due date can be saved.
+ */
+function ReceivedRow({ period, deadlineActions }: { period: ReceivedPeriod; deadlineActions?: Props["deadlineActions"] }) {
+  const inputId = useId();
+  const [now] = useState(() => new Date());
+  const today = toIsoDate(now);
+  const [receivedIso, setReceivedIso] = useState(today);
+  const dateIso = addPeriod(receivedIso, period);
+  const calculated: Calculated = { amount: period.amount, unit: period.unit, from: "received", fromIso: receivedIso };
+  const deadline: ValidatedDeadline | null = dateIso
+    ? { dateIso, what: "", sourceQuote: "", check: { ok: true, reasons: [], span: period.span }, daysLeft: daysUntil(dateIso, now), calculated }
+    : null;
+
+  return (
+    <li className="space-y-3 rounded-lg border p-4">
+      <p className="text-sm">
+        The letter gives you <span className="font-semibold">{periodText(period)}</span> from the day you received it.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Label htmlFor={inputId}>Date you received this letter</Label>
+        <Input id={inputId} type="date" className="w-auto" max={today} value={receivedIso} onChange={(e) => setReceivedIso(e.target.value)} />
+      </div>
+      {deadline && (
+        <div className="space-y-3 border-t pt-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <span className="flex items-start gap-3">
+              <DateTile dateIso={deadline.dateIso} tone={dateTone(deadline.daysLeft)} />
+              <span>
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-xl font-semibold tabular-nums">{formatDe(deadline.dateIso)}</span>
+                  {deadline.daysLeft !== null && (
+                    <span className={`text-sm ${dueClass(deadline.daysLeft)}`}>{relativeLabel(deadline.daysLeft)}</span>
+                  )}
+                </span>
+                <span className="block text-sm text-muted-foreground">{formatLong(deadline.dateIso)}</span>
+              </span>
+            </span>
+            <CheckTag check={deadline.check} calculated={calculated} />
+          </div>
+          <CalculatedNote c={calculated} />
+          {deadlineActions?.(deadline)}
+        </div>
+      )}
+    </li>
+  );
+}
+
 export default function ResultCard({ result, activeField, onSelectField, deadlineActions }: Props) {
   const x = result.extraction;
   const urgency = URGENCY_STYLE[x.urgency] ?? URGENCY_STYLE.medium;
@@ -162,10 +232,11 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
                   active={isActive("deadline", i)}
                   onSelect={() => onSelectField({ kind: "deadline", index: i })}
                   label={`Deadline ${formatDe(d.dateIso)}: ${d.what}. Show in letter`}
-                  tag={<CheckTag check={d.check} />}
+                  tag={<CheckTag check={d.check} calculated={d.calculated} />}
                   footer={
                     <div className="mt-3 space-y-3 border-t pt-3">
                       <Reasons check={d.check} />
+                      {d.calculated && <CalculatedNote c={d.calculated} />}
                       {deadlineActions?.(d)}
                     </div>
                   }
@@ -182,6 +253,9 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
                     </span>
                   </span>
                 </FieldRow>
+              ))}
+              {x.receivedPeriods.map((p, i) => (
+                <ReceivedRow key={`received-${i}`} period={p} deadlineActions={deadlineActions} />
               ))}
             </ul>
           )}

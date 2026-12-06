@@ -160,7 +160,11 @@ Every model answer is checked before it is shown ([`src/lib/validate.ts`](src/li
 - each deadline and amount must come with a quote that is found in the OCR text (small OCR differences are allowed);
 - the date or amount itself must appear in the matched part of the letter, not only in the model's quote;
 - dates must be real calendar dates between one year in the past and two years in the future;
-- an action that names an IBAN that isn't in the letter is marked _Please verify_.
+- an action that names an IBAN that isn't in the letter is marked _Please verify_;
+- a relative deadline ("innerhalb von 14 Tagen nach Datum dieses Schreibens") is calculated by LetterLens itself from
+  the date printed on the letter, and marked _Calculated from letter_. A deadline that runs from the day you received
+  the letter ("innerhalb eines Monats nach Bekanntgabe") gets a date field: you enter that day and LetterLens
+  calculates the due date, marked _Calculated from your date_. Neither date is sent anywhere.
 
 Failed fields are not hidden. They are shown with _Please verify_ and the reason. The summary, urgency and letter type
 are not validated. They are shown as the model gave them.
@@ -363,7 +367,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 355 tests in 29 files (Vitest)
+npm test             # 372 tests in 29 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
@@ -413,8 +417,9 @@ offline with Gemini Nano, and cloud features say "Needs internet".
   a minute or more per letter. Other browsers can use only the cloud route, and are not tested.
 - **OCR quality:** blurry, dark or angled phone photos give worse text. Heavy OCR errors can stop a quote from
   matching, and the field then shows _Please verify_. iPhone HEIC photos must be exported as JPEG first.
-- **Relative deadlines:** for "within 14 days", the model computes the date from the letter date if one is printed,
-  and otherwise leaves the deadline out. LetterLens doesn't know when the letter was delivered.
+- **Relative deadlines:** calculated dates don't move a deadline that ends on a weekend or public holiday to the next
+  working day (§193 BGB), so they can be up to three days early, never late. Periods in working days ("5 Werktage")
+  are not calculated.
 - **Long letters:** pasted text is limited to 20,000 characters. On the device, only the first 12,000 characters are
   read, and the result says so.
 - **Redaction limits:** see [Redaction](#redaction-what-it-catches-and-what-it-doesnt). Always check the preview.

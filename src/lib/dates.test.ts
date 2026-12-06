@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysUntil, findGermanDates, formatDe, formatLong, parseIsoDate, relativeLabel, toIsoDate } from "./dates";
+import { addPeriod, daysUntil, findGermanDates, findLetterDate, findRelativePeriods, formatDe, formatLong, parseIsoDate, relativeLabel, toIsoDate } from "./dates";
 
 const now = new Date(2026, 10, 27); // 27 Nov 2026, local
 
@@ -71,4 +71,42 @@ describe("daysUntil / formatting", () => {
   ])("relativeLabel(%i)", (days, label) => {
     expect(relativeLabel(days)).toBe(label);
   });
+});
+
+// P-08. All letter text is fictional.
+describe("findRelativePeriods", () => {
+  const one = (text: string) => findRelativePeriods(text).map(({ amount, unit, from }) => ({ amount, unit, from }));
+  it.each([
+    ["innerhalb von 14 Tagen nach Datum dieses Schreibens", 14, "day", "letter"],
+    ["14 Tage nach Erhalt dieses Schreibens", 14, "day", "received"],
+    ["innerhalb von l4 Tagen nach Zugang", 14, "day", "received"], // OCR: l for 1
+    ["binnen zwei Wochen", 2, "week", "received"],
+    ["innerhalb eines Monats nach Bekanntgabe", 1, "month", "received"],
+    ["innerhalb von 30 Kalendertagen ab Rechnungsdatum", 30, "day", "letter"],
+  ])("%s", (text, amount, unit, from) => {
+    expect(one(text)).toEqual([{ amount, unit, from }]);
+  });
+
+  it.each(["Sie wohnen seit 3 Monaten hier.", "2 Wochen Urlaub", "innerhalb von 5 Werktagen", "Zahlen Sie 14,00 Euro."])(
+    "ignores %s",
+    (text) => expect(findRelativePeriods(text)).toEqual([]),
+  );
+});
+
+describe("addPeriod", () => {
+  it("adds days, weeks and months on the calendar", () => {
+    expect(addPeriod("2026-11-25", { amount: 14, unit: "day" })).toBe("2026-12-09");
+    expect(addPeriod("2026-12-25", { amount: 2, unit: "week" })).toBe("2027-01-08");
+    expect(addPeriod("2027-01-31", { amount: 1, unit: "month" })).toBe("2027-02-28");
+    expect(addPeriod("2026-02-30", { amount: 1, unit: "day" })).toBeNull();
+  });
+});
+
+describe("findLetterDate", () => {
+  it.each([
+    ["Musterkasse\nVersichertennummer: K1\nDatum: 25.11.2026\nText vom 01.10.2026", "2026-11-25"],
+    ["Klaus Beispiel\r\nMusterstadt, 20.11.2026\r\n", "2026-11-20"], // pasted text can have Windows line ends
+    ["Berlin, den 3. Mai 2026", "2026-05-03"],
+    ["Ihr Schreiben vom 01.10.2026 haben wir erhalten.", null],
+  ])("%j", (text, iso) => expect(findLetterDate(text)).toBe(iso));
 });

@@ -45,12 +45,32 @@ describe("validate — deadlines", () => {
     expect(v.allOk).toBe(false);
   });
 
-  it("flags a calculated date but still finds its quote", () => {
+  // P-08: "14 days after the letter date" with the letter date printed: computed here, the model's count is not used.
+  it("calculates a deadline from the letter date, correcting the model's count", () => {
     const q = "innerhalb von 14 Tagen nach Datum dieses Schreibens";
-    const v = validate(extraction({ deadlines: [deadline("2026-12-04", q)] }), OCR, now);
+    const v = validate(extraction({ deadlines: [deadline("2026-12-05", q)] }), OCR, now);
     const d = v.deadlines[0];
-    expect(d.check.reasons).toEqual(["date_not_in_quote"]);
+    expect(d.dateIso).toBe("2026-12-04"); // 20.11.2026 + 14 days
+    expect(d.check.ok).toBe(true);
+    expect(d.calculated).toEqual({ amount: 14, unit: "day", from: "letter", fromIso: "2026-11-20" });
     expect(OCR.slice(d.check.span!.start, d.check.span!.end)).toBe(q);
+  });
+
+  it("still flags a calculated date when the letter date isn't printed", () => {
+    const text = OCR.replace("Datum: 20.11.2026\n", "");
+    const q = "innerhalb von 14 Tagen nach Datum dieses Schreibens";
+    const d = validate(extraction({ deadlines: [deadline("2026-12-04", q)] }), text, now).deadlines[0];
+    expect(d.check.reasons).toEqual(["date_not_in_quote"]);
+    expect(d.calculated).toBeUndefined();
+  });
+
+  it("lists 'within N days of receipt' for the user to date, unless a deadline quote covers it", () => {
+    const text = "Datum: 20.11.2026\nSie können innerhalb eines Monats nach Zugang Widerspruch einlegen.";
+    const v = validate(extraction(), text, now);
+    expect(v.receivedPeriods).toEqual([{ amount: 1, unit: "month", span: expect.any(Object) }]);
+    expect(v.noDeadlineFound).toBe(false);
+    const covered = validate(extraction({ deadlines: [deadline("2026-12-20", "innerhalb eines Monats nach Zugang")] }), text, now);
+    expect(covered.receivedPeriods).toEqual([]);
   });
 
   it("flags dates out of range", () => {

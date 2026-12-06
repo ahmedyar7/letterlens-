@@ -1,5 +1,5 @@
 import type { Amount, Deadline, Extraction } from "@/types";
-import { daysUntil, findGermanDates, parseIsoDate } from "./dates";
+import { addPeriod, daysUntil, findGermanDates, findLetterDate, findRelativePeriods, parseIsoDate, type RelativePeriod } from "./dates";
 import { normalizeCurrency } from "./text";
 import { findQuote } from "./textmatch";
 
@@ -29,9 +29,26 @@ export interface FieldCheck {
   span: TextSpan | null;
 }
 
+/** P-08: how a date was calculated from a relative deadline ("14 days after …"), never written in the letter. */
+export interface Calculated {
+  amount: number;
+  unit: RelativePeriod["unit"];
+  from: RelativePeriod["from"];
+  /** the start date: the letter's date, or the date the user received it */
+  fromIso: string;
+}
+
 export interface ValidatedDeadline extends Deadline {
   check: FieldCheck;
   daysLeft: number | null;
+  calculated?: Calculated;
+}
+
+/** P-08: "within N days of receiving the letter". The model leaves these out; the user enters the date received. */
+export interface ReceivedPeriod {
+  amount: number;
+  unit: RelativePeriod["unit"];
+  span: TextSpan;
 }
 
 /** currency normalised to "EUR" when recognised */
@@ -43,6 +60,7 @@ export interface ValidatedExtraction extends Omit<Extraction, "deadlines" | "amo
   deadlines: ValidatedDeadline[];
   amounts: ValidatedAmount[];
   noDeadlineFound: boolean;
+  receivedPeriods: ReceivedPeriod[];
   allOk: boolean;
   /** One per action: false when it names an IBAN the letter doesn't contain (LL-008). */
   actionChecks: boolean[];
@@ -92,7 +110,23 @@ function check(reasons: VerifyReason[], span: TextSpan | null): FieldCheck {
   return { ok: reasons.length === 0, reasons, span };
 }
 
-function validateDeadline(d: Deadline, ocrText: string, now: Date): ValidatedDeadline {
+/**
+ * P-08: "innerhalb von 14 Tagen nach Datum dieses Schreibens". Both facts are printed in the letter, so the date is
+ * computed here, not taken from the model (which may count wrong). Only when the quote has no date of its own.
+ */
+function calculateFromLetter(slice: string, letterDate: string | null): { dateIso: string; calculated: Calculated } | null {
+  if (!letterDate || findGermanDates(slice).length > 0) return null;
+  const p = findRelativePeriods(slice).find((r) => r.from === "letter");
+  const dateIso = p && addPeriod(letterDate, p);
+  return p && dateIso ? { dateIso, calculated: { amount: p.amount, unit: p.unit, from: "letter", fromIso: letterDate } } : null;
+}
+
+function validateDeadline(model: Deadline, ocrText: string, letterDate: string | null, now: Date): ValidatedDeadline {
+  const quoteReasons: VerifyReason[] = [];
+  const span = quoteCheck(model.sourceQuote, ocrText, quoteReasons);
+  const calc = span ? calculateFromLetter(letterSlice(ocrText, span), letterDate) : null;
+  const d = calc ? { ...model, dateIso: calc.dateIso } : model;
+
   const reasons: VerifyReason[] = [];
   let daysLeft: number | null = null;
   const parsed = parseIsoDate(d.dateIso);
@@ -102,13 +136,21 @@ function validateDeadline(d: Deadline, ocrText: string, now: Date): ValidatedDea
     daysLeft = daysUntil(d.dateIso, now);
     if (daysLeft < MIN_DAYS || daysLeft > MAX_DAYS) reasons.push("date_out_of_range");
   }
-  const span = quoteCheck(d.sourceQuote, ocrText, reasons);
-  if (parsed && span) {
+  reasons.push(...quoteReasons);
+  if (parsed && span && !calc) {
     const written = findGermanDates(letterSlice(ocrText, span));
     if (written.length === 0) reasons.push("date_not_in_quote");
     else if (!written.includes(d.dateIso)) reasons.push("date_mismatch");
   }
-  return { ...d, check: check(reasons, span), daysLeft };
+  return { ...d, check: check(reasons, span), daysLeft, ...(calc && { calculated: calc.calculated }) };
+}
+
+/** "Received"-anchored periods in the letter that no deadline quote already covers. */
+function receivedPeriods(ocrText: string, deadlines: ValidatedDeadline[]): ReceivedPeriod[] {
+  const covered = (s: number, e: number) => deadlines.some((d) => d.check.span && d.check.span.start < e && s < d.check.span.end);
+  return findRelativePeriods(ocrText)
+    .filter((p) => p.from === "received" && !covered(p.start, p.end))
+    .map((p) => ({ amount: p.amount, unit: p.unit, span: { start: p.start, end: p.end } }));
 }
 
 
@@ -172,7 +214,9 @@ function byDate(a: ValidatedDeadline, b: ValidatedDeadline): number {
 }
 
 export function validate(extraction: Extraction, ocrText: string, now: Date = new Date()): ValidatedExtraction {
-  const deadlines = extraction.deadlines.map((d) => validateDeadline(d, ocrText, now)).sort(byDate);
+  const letterDate = findLetterDate(ocrText);
+  const deadlines = extraction.deadlines.map((d) => validateDeadline(d, ocrText, letterDate, now)).sort(byDate);
+  const received = receivedPeriods(ocrText, deadlines);
   const amounts = extraction.amounts.map((a) => validateAmount(a, ocrText));
   return {
     ...extraction,
@@ -180,7 +224,8 @@ export function validate(extraction: Extraction, ocrText: string, now: Date = ne
     piiSpans: extraction.piiSpans.map((p) => ({ ...p })),
     deadlines,
     amounts,
-    noDeadlineFound: deadlines.length === 0,
+    noDeadlineFound: deadlines.length === 0 && received.length === 0,
+    receivedPeriods: received,
     allOk: deadlines.every((d) => d.check.ok) && amounts.every((a) => a.check.ok),
     actionChecks: extraction.actions.map((a) => actionOk(a, compact(ocrText))),
   };

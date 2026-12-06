@@ -24,6 +24,7 @@ function extraction(overrides: Partial<ValidatedExtraction> = {}): ValidatedExtr
     urgency: "high",
     piiSpans: [{ text: "MARKER_PII_SPAN", kind: "other" }],
     noDeadlineFound: false,
+    receivedPeriods: [],
     allOk: true,
     actionChecks: [],
     ...overrides,
