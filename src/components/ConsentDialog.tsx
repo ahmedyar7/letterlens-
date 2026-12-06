@@ -125,7 +125,9 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
 
         {downloadingNow && (
           <div className="space-y-1" role="status" aria-live="polite">
-            <p className="text-xs text-muted-foreground">Downloading private model… {nano.progress ?? 0}%</p>
+            <p className="text-xs text-muted-foreground">
+              Downloading private model… <span aria-hidden>{nano.progress ?? 0}%</span>
+            </p>
             <Progress value={nano.progress ?? 0} aria-label="Private model download" />
           </div>
         )}

@@ -148,7 +148,8 @@ Deadline dates, amounts and currencies are never removed, because the answer dep
 
 **Limits.** No pattern catches everything. Without Gemini Nano, other people's names in the body of the letter (not
 in the address block and not after Frau/Herr or a greeting) are only removed if they match your Settings. A short
-unlabelled reference number, or one with a misread label, can also get through. That is why the preview is always
+unlabelled reference number, or one with a misread label, can also get through, and so can a street named in a
+sentence without a house number ("in der Hauptstraße"). That is why the preview is always
 shown before the first send, and why it opens automatically when your Settings are empty. LetterLens also asks for
 your name and address before the first cloud send.
 

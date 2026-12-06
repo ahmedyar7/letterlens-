@@ -13,10 +13,11 @@
 
 ## Project
 
-LetterLens is a #BuildHybridAI (Devpost) hackathon entry. It turns official German letters into clear next steps for international students in Germany — **private by default**. Gemini Nano in Chrome reads the letter on-device; the cloud is only used after redaction and user consent.
+LetterLens started as a #BuildHybridAI (Devpost) hackathon entry and is now developed further on its own (no deadline). It turns official German letters into clear next steps for international students in Germany — **private by default**. Gemini Nano in Chrome reads the letter on-device; the cloud is only used after redaction and user consent.
 
 - Platform: **Web, Chrome on Desktop** only.
-- The plan lives in `docs/LetterLens-5-Day-Plan.md` (task IDs like `D2.3`). Day guides: `docs/LetterLens-Day1-Guide.md`, etc. Follow the task IDs; don't add features that aren't in the plan without asking.
+- Current work follows `docs/IMPROVEMENT_PLAN.md` (item IDs like `P-08`). Ask before adding features that aren't in it.
+- `docs/LetterLens-5-Day-Plan.md` is the original design doc: code comments cite it ("plan §3", task IDs like `D2.3`).
 
 ## Stack
 

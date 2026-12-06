@@ -57,7 +57,7 @@ accuracy numbers per route. DevLab already computes those numbers.
 
 ### 2.3 TODOs (`grep -rn "TODO\|FIXME\|HACK"`, excluding node_modules and dist)
 
-Every hit is in `README.md`. There are none in `src/`, `scripts/`, `index.html`, `firebase.json` or `docs/DEVPOST-DRAFT.md`.
+Every hit is in `README.md`. There are none in `src/`, `scripts/`, `index.html` or `firebase.json`.
 
 | README line (approx.) | TODO |
 |---|---|
