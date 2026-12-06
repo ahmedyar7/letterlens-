@@ -1,6 +1,8 @@
 import type { Amount, Deadline, Extraction } from "@/types";
 import { addPeriod, daysUntil, findGermanDates, findLetterDate, findRelativePeriods, parseIsoDate, type RelativePeriod } from "./dates";
-import { normalizeCurrency } from "./text";
+import { getConfig } from "./config";
+import { HINT_TYPES, type HintType, type LetterTypeHints } from "./prompts";
+import { escapeRe, normalizeCurrency } from "./text";
 import { findQuote } from "./textmatch";
 
 // Plan §4.4 + consistency checks (Part A, finding 3). Every model output passes through here before display.
@@ -56,7 +58,16 @@ export interface ValidatedAmount extends Amount {
   check: FieldCheck;
 }
 
+/** P-11: the model's letter type has none of its keywords in the letter, but another type's keyword is there. */
+export interface TypeMismatch {
+  /** the type the keyword points to */
+  suggested: HintType;
+  /** the keyword as written in the letter */
+  word: string;
+}
+
 export interface ValidatedExtraction extends Omit<Extraction, "deadlines" | "amounts"> {
+  typeMismatch: TypeMismatch | null;
   deadlines: ValidatedDeadline[];
   amounts: ValidatedAmount[];
   noDeadlineFound: boolean;
@@ -213,7 +224,35 @@ function byDate(a: ValidatedDeadline, b: ValidatedDeadline): number {
   return ua ? 0 : a.dateIso.localeCompare(b.dateIso);
 }
 
-export function validate(extraction: Extraction, ocrText: string, now: Date = new Date()): ValidatedExtraction {
+/** The first keyword of this type in the text, at the start of a word ("Steuer" in "Steuerbescheid"), or null. */
+function keywordIn(text: string, words: string[] = []): string | null {
+  for (const w of words) {
+    const m = new RegExp(`(?<![\\p{L}])${escapeRe(w)}`, "iu").exec(text);
+    if (m) return m[0];
+  }
+  return null;
+}
+
+/**
+ * P-11: a cheap cross-check of the letter type against the German keywords from the prompt (Remote Config can change
+ * them). Only flags a clear contradiction, never "no keyword at all": a letter can name its type in other words.
+ */
+export function checkLetterType(letterType: Extraction["letterType"], ocrText: string, hints: LetterTypeHints): TypeMismatch | null {
+  if (letterType !== "other" && keywordIn(ocrText, hints[letterType])) return null;
+  for (const type of HINT_TYPES) {
+    if (type === letterType) continue;
+    const word = keywordIn(ocrText, hints[type]);
+    if (word) return { suggested: type, word };
+  }
+  return null;
+}
+
+export function validate(
+  extraction: Extraction,
+  ocrText: string,
+  now: Date = new Date(),
+  hints: LetterTypeHints = getConfig().letterTypeHints,
+): ValidatedExtraction {
   const letterDate = findLetterDate(ocrText);
   const deadlines = extraction.deadlines.map((d) => validateDeadline(d, ocrText, letterDate, now)).sort(byDate);
   const received = receivedPeriods(ocrText, deadlines);
@@ -226,6 +265,7 @@ export function validate(extraction: Extraction, ocrText: string, now: Date = ne
     amounts,
     noDeadlineFound: deadlines.length === 0 && received.length === 0,
     receivedPeriods: received,
+    typeMismatch: checkLetterType(extraction.letterType, ocrText, hints),
     allOk: deadlines.every((d) => d.check.ok) && amounts.every((a) => a.check.ok),
     actionChecks: extraction.actions.map((a) => actionOk(a, compact(ocrText))),
   };

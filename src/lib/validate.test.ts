@@ -1,6 +1,7 @@
+import { DEFAULT_LETTER_TYPE_HINTS } from "./prompts";
 import { describe, expect, it } from "vitest";
 import type { Extraction } from "@/types";
-import { amountSpellings, validate } from "./validate";
+import { checkLetterType, amountSpellings, validate } from "./validate";
 
 const now = new Date(2026, 10, 27); // 27 Nov 2026, local
 
@@ -225,5 +226,27 @@ describe("validate — actions (LL-008)", () => {
       now,
     );
     expect(v.actionChecks).toEqual([false, true, true]);
+  });
+});
+
+// P-11. All letter text is fictional.
+describe("checkLetterType", () => {
+  const hints = DEFAULT_LETTER_TYPE_HINTS;
+  it("accepts a type whose keyword is in the letter", () => {
+    expect(checkLetterType("tax", "Finanzamt Musterstadt\nSteuerbescheid 2025", hints)).toBeNull();
+  });
+  it("flags a type contradicted by another type's keyword", () => {
+    expect(checkLetterType("tax", "Ihre Krankenkasse bittet um eine Bescheinigung.", hints)).toEqual({
+      suggested: "health_insurance",
+      word: "Krankenkasse",
+    });
+    expect(checkLetterType("other", "Ihre Mieterhöhung zum 01.02.2027", hints)).toMatchObject({ suggested: "rent" });
+  });
+  it("doesn't flag a letter with no keywords at all, or a keyword inside a word", () => {
+    expect(checkLetterType("tax", "Bitte melden Sie sich.", hints)).toBeNull();
+    expect(checkLetterType("tax", "Ihre Abgasuntersuchung", hints)).toBeNull(); // "Gas" not at a word start
+  });
+  it("is part of validate()", () => {
+    expect(validate(extraction({ letterType: "tax" }), OCR, now, hints).typeMismatch).toEqual(checkLetterType("tax", OCR, hints));
   });
 });

@@ -194,6 +194,12 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
           <span className={chipClass("neutral")}>
             {LETTER_TYPE_LABEL[x.letterType] ?? LETTER_TYPE_LABEL.other}
           </span>
+          {x.typeMismatch && (
+            <span className={chipClass("warning")}>
+              <AlertTriangle className="size-3" aria-hidden /> Please verify: the letter mentions “{x.typeMismatch.word}” (
+              {LETTER_TYPE_LABEL[x.typeMismatch.suggested]})
+            </span>
+          )}
           <span className={chipClass(urgency.tone)}>
             <UrgencyIcon className="size-3.5" aria-hidden />
             {URGENCY_LABEL[x.urgency] ?? x.urgency}

@@ -166,8 +166,10 @@ Every model answer is checked before it is shown ([`src/lib/validate.ts`](src/li
   the letter ("innerhalb eines Monats nach Bekanntgabe") gets a date field: you enter that day and LetterLens
   calculates the due date, marked _Calculated from your date_. Neither date is sent anywhere.
 
-Failed fields are not hidden. They are shown with _Please verify_ and the reason. The summary, urgency and letter type
-are not validated. They are shown as the model gave them.
+Failed fields are not hidden. They are shown with _Please verify_ and the reason. The letter type
+is checked against German keywords per type (the same list the prompt uses): if the letter names another type,
+for example "Krankenkasse" on a letter marked as a tax letter, the type shows _Please verify_. A letter with no
+keywords at all is not flagged. The summary and urgency are shown as the model gave them.
 
 The privacy rules are also enforced by tests. [`src/privacy.invariants.test.ts`](src/privacy.invariants.test.ts)
 scans the source and fails, for example, if a `PREFER_*` mode appears outside the checklist, if a cloud function is
@@ -367,7 +369,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 376 tests in 30 files (Vitest)
+npm test             # 380 tests in 30 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
@@ -430,7 +432,8 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 - **Long letters:** pasted text is limited to 20,000 characters. On the device, only the first 12,000 characters are
   read, and the result says so.
 - **Redaction limits:** see [Redaction](#redaction-what-it-catches-and-what-it-doesnt). Always check the preview.
-- **Not everything is validated:** the summary, urgency and letter type are shown as the model gave them.
+- **Not everything is validated:** the summary and urgency are shown as the model gave them. The letter type check
+  only catches a clear contradiction with the keywords.
 - **Saved deadlines are tied to an anonymous account in this browser.** Clearing site data, another browser profile or
   a new device starts with an empty list, and the old list can't be recovered. Use "Download all as .ics" to keep a
   copy.
