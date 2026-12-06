@@ -110,10 +110,19 @@ describe("validateConfig — JSON keys", () => {
     expect(validateConfig({ explain_languages: '"ur"' }).explainLanguages).toEqual(["ur", "ar", "tr", "en"]);
   });
 
-  it("keeps valid hints and ignores unknown letter types", () => {
-    const c = validateConfig({ letter_type_hints: '{"tax": [" Finanzamt ", "Steuer"], "parking": ["Knöllchen"]}' });
-    expect(c.letterTypeHints).toEqual({ tax: ["Finanzamt", "Steuer"] });
-    expect(renderExtractPrompt("Hints: {{letter_type_hints}}.", c.letterTypeHints)).toBe("Hints: tax = Finanzamt, Steuer.");
+  it("uses valid hints, ignores unknown letter types, and keeps the defaults for types the value leaves out", () => {
+    const c = validateConfig({ letter_type_hints: '{"tax": [" Finanzamt ", "Bescheid"], "parking": ["Knöllchen"]}' });
+    expect(c.letterTypeHints).toEqual({ ...DEFAULT_LETTER_TYPE_HINTS, tax: ["Finanzamt", "Bescheid"] });
+    expect(c.letterTypeHints).not.toHaveProperty("parking");
+    expect(renderExtractPrompt("{{letter_type_hints}}", c.letterTypeHints)).toContain("tax = Finanzamt, Bescheid;");
+  });
+
+  // An older published list (before P-19) must not leave the new types without keywords.
+  it("fills in letter types that an older Remote Config value doesn't have", () => {
+    const old = { broadcast_fee: ["Rundfunkbeitrag"], residence_permit: ["Ausländerbehörde"], health_insurance: ["Krankenkasse"], tax: ["Finanzamt"], rent: ["Miete"], utility: ["Stadtwerke"] };
+    const c = validateConfig({ letter_type_hints: JSON.stringify(old) });
+    expect(c.letterTypeHints.university).toEqual(DEFAULT_LETTER_TYPE_HINTS.university);
+    expect(c.letterTypeHints.health_insurance).toEqual(["Krankenkasse"]);
   });
 
   it("filters languages to the allow-list, deduped, in config order", () => {

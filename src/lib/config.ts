@@ -98,7 +98,9 @@ function letterTypeHints(value: string | undefined): LetterTypeHints {
     }
     out[type as HintType] = words.map((w) => w.trim());
   }
-  return Object.keys(out).length ? out : DEFAULT_LETTER_TYPE_HINTS;
+  // Types missing from the value keep the built-in words: an older published list must not leave a newer type
+  // without keywords (false "Please verify" in checkLetterType, no hints in the prompt).
+  return { ...DEFAULT_LETTER_TYPE_HINTS, ...out };
 }
 
 /** JSON array of language codes, filtered to the allow-list in languages.ts, deduped; empty → default. */

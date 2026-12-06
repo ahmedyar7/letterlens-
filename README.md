@@ -370,7 +370,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 396 tests in 30 files (Vitest)
+npm test             # 397 tests in 30 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
