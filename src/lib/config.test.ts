@@ -21,7 +21,7 @@ Return ONLY JSON matching the schema.
 - actions: short imperative sentences, e.g. "Register online", "Pay 55.08 EUR".
 - piiSpans: the recipient's name, street address, and any account, reference, customer or ID numbers.
 - Never invent data. Leave out anything that is not in the letter.
-Letter type hints (German keywords): broadcast_fee = Rundfunkbeitrag, Beitragsservice; residence_permit = Ausländerbehörde, Aufenthaltstitel; health_insurance = Krankenkasse; tax = Finanzamt, Steuer; rent = Miete, Vermieter, Mieterhöhung; utility = Stadtwerke, Strom, Gas.`;
+Letter type hints (German keywords): broadcast_fee = Rundfunkbeitrag, Beitragsservice; residence_permit = Ausländerbehörde, Aufenthalt, Einwanderung; health_insurance = Krankenkasse; tax = Finanzamt, Steuer; rent = Miete, Vermieter, Mieterhöhung; utility = Stadtwerke, Strom, Gas.`;
 
 // Compile-time check: adding a field to AppConfig breaks this until the list below is updated on purpose.
 // There must never be a field that selects an inference mode.

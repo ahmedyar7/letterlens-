@@ -13,7 +13,7 @@ export const HINT_TYPES: readonly HintType[] = LETTER_TYPES.filter((t): t is Hin
 /** German keywords per letter type (the values tuned on Day 1). */
 export const DEFAULT_LETTER_TYPE_HINTS: LetterTypeHints = {
   broadcast_fee: ["Rundfunkbeitrag", "Beitragsservice"],
-  residence_permit: ["Ausländerbehörde", "Aufenthaltstitel"],
+  residence_permit: ["Ausländerbehörde", "Aufenthalt", "Einwanderung"],
   health_insurance: ["Krankenkasse"],
   tax: ["Finanzamt", "Steuer"],
   rent: ["Miete", "Vermieter", "Mieterhöhung"],

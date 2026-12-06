@@ -30,7 +30,7 @@
     },
     "letter_type_hints": {
       "defaultValue": {
-        "value": "{\"broadcast_fee\":[\"Rundfunkbeitrag\",\"Beitragsservice\"],\"residence_permit\":[\"Ausländerbehörde\",\"Aufenthaltstitel\"],\"health_insurance\":[\"Krankenkasse\"],\"tax\":[\"Finanzamt\",\"Steuer\"],\"rent\":[\"Miete\",\"Vermieter\",\"Mieterhöhung\"],\"utility\":[\"Stadtwerke\",\"Strom\",\"Gas\"]}"
+        "value": "{\"broadcast_fee\":[\"Rundfunkbeitrag\",\"Beitragsservice\"],\"residence_permit\":[\"Ausländerbehörde\",\"Aufenthalt\",\"Einwanderung\"],\"health_insurance\":[\"Krankenkasse\"],\"tax\":[\"Finanzamt\",\"Steuer\"],\"rent\":[\"Miete\",\"Vermieter\",\"Mieterhöhung\"],\"utility\":[\"Stadtwerke\",\"Strom\",\"Gas\"]}"
       },
       "valueType": "JSON",
       "description": "German keywords per letter type, filled into {{letter_type_hints}}."

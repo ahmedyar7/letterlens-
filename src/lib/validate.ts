@@ -159,8 +159,10 @@ function validateDeadline(model: Deadline, ocrText: string, letterDate: string |
 /** "Received"-anchored periods in the letter that no deadline quote already covers. */
 function receivedPeriods(ocrText: string, deadlines: ValidatedDeadline[]): ReceivedPeriod[] {
   const covered = (s: number, e: number) => deadlines.some((d) => d.check.span && d.check.span.start < e && s < d.check.span.end);
+  const seen = new Set<string>(); // one row per period: a notice often repeats it in the Rechtsbehelfsbelehrung
   return findRelativePeriods(ocrText)
     .filter((p) => p.from === "received" && !covered(p.start, p.end))
+    .filter((p) => !seen.has(`${p.amount}${p.unit}`) && seen.add(`${p.amount}${p.unit}`))
     .map((p) => ({ amount: p.amount, unit: p.unit, span: { start: p.start, end: p.end } }));
 }
 
@@ -224,10 +226,14 @@ function byDate(a: ValidatedDeadline, b: ValidatedDeadline): number {
   return ua ? 0 : a.dateIso.localeCompare(b.dateIso);
 }
 
-/** The first keyword of this type in the text, at the start of a word ("Steuer" in "Steuerbescheid"), or null. */
+/**
+ * The first keyword of this type in the text, at the start of a word ("Steuer" in "Steuerbescheid"), or null.
+ * Keywords of 3 letters or fewer must be whole words: "Gas", not "Gasse" or "Gast".
+ */
 function keywordIn(text: string, words: string[] = []): string | null {
   for (const w of words) {
-    const m = new RegExp(`(?<![\\p{L}])${escapeRe(w)}`, "iu").exec(text);
+    const end = w.length <= 3 ? "(?![\\p{L}])" : "";
+    const m = new RegExp(`(?<![\\p{L}])${escapeRe(w)}${end}`, "iu").exec(text);
     if (m) return m[0];
   }
   return null;

@@ -247,6 +247,8 @@ describe("checkLetterType", () => {
     // a university letter is "other" and may ask for health insurance proof
     expect(checkLetterType("other", "Bitte reichen Sie den Nachweis Ihrer Krankenkasse ein.", hints)).toBeNull();
     expect(checkLetterType("tax", "Ihre Abgasuntersuchung", hints)).toBeNull(); // "Gas" not at a word start
+    expect(checkLetterType("health_insurance", "Lange Gasse 4, Ihr Gastbeitrag", hints)).toBeNull(); // short keyword: whole word only
+    expect(checkLetterType("residence_permit", "Landesamt für Einwanderung: Ihre Aufenthaltserlaubnis. Nachweis Ihrer Krankenkasse.", hints)).toBeNull();
   });
   it("is part of validate()", () => {
     expect(validate(extraction({ letterType: "tax" }), OCR, now, hints).typeMismatch).toEqual(checkLetterType("tax", OCR, hints));
@@ -265,4 +267,9 @@ it("calculates sample 03 from its OCR text", () => {
   );
   expect(v.deadlines[0]).toMatchObject({ dateIso: "2026-12-04", check: { ok: true }, calculated: { from: "letter" } });
   expect(v.receivedPeriods).toEqual([]);
+});
+
+it("shows a repeated 'within one month of receipt' period once", () => {
+  const ocr = "Sie können innerhalb eines Monats nach Bekanntgabe Einspruch einlegen.\nRechtsbehelfsbelehrung: innerhalb eines Monats nach Bekanntgabe.";
+  expect(validate(extraction({ deadlines: [] }), ocr, now).receivedPeriods).toHaveLength(1);
 });
