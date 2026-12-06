@@ -164,6 +164,25 @@ describe("useExplain on the device (P-07)", () => {
     expect(deviceGenerate).not.toHaveBeenCalled();
   });
 
+  it("Cancel stops the on-device run and ignores its late answer", async () => {
+    nano.status = "available";
+    let signal: AbortSignal | undefined;
+    let answer!: (v: unknown) => void;
+    deviceGenerate.mockImplementation((_p: string, opts: { signal: AbortSignal }) => {
+      signal = opts.signal;
+      return new Promise((resolve) => (answer = resolve));
+    });
+    const { result } = renderHook(() => useExplain(RESULT));
+    act(() => result.current.request("en"));
+    await waitFor(() => expect(deviceGenerate).toHaveBeenCalled());
+
+    act(() => result.current.cancel());
+    expect(signal?.aborted).toBe(true);
+    expect(result.current.state.phase).toBe("idle");
+    await act(async () => answer({ response: { text: () => '{"explanation":"late"}', inferenceSource: "on_device" } }));
+    expect(result.current.done.en).toBeUndefined();
+  });
+
   it("the cloud (for the German reply, or after a failure) goes through the preview", async () => {
     nano.status = "available";
     const { result } = renderHook(() => useExplain(RESULT));

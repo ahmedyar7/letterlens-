@@ -91,12 +91,19 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
         )}
 
         {sending && (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" aria-hidden />
-            {state.phase === "sending" && state.onDevice
-              ? "Gemini Nano is writing the explanation on your device…"
-              : "Asking Gemini (personal details removed)…"}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              {state.phase === "sending" && state.onDevice
+                ? "Gemini Nano is writing the explanation on your device…"
+                : "Asking Gemini (personal details removed)…"}
+            </p>
+            {state.phase === "sending" && state.onDevice && (
+              <Button variant="outline" size="sm" onClick={cancel}>
+                Cancel
+              </Button>
+            )}
+          </div>
         )}
 
         {state.phase === "error" && state.lang === lang && (
@@ -105,7 +112,8 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
             title="The explanation didn't work."
             body={state.message}
             primary={
-              state.retryable
+              // An on-device failure never offers a reload: that would throw away the letter and its result.
+              state.retryable || state.onDevice
                 ? { label: "Try again", onClick: () => request(lang), disabled: !state.onDevice && !cloudReady }
                 : { label: "Reload page", onClick: () => window.location.reload() }
             }

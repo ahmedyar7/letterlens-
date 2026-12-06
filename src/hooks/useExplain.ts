@@ -50,6 +50,8 @@ export function useExplain(result: AnalysisResult) {
   const [state, setState] = useState<ExplainState>({ phase: "idle" });
   const [done, setDone] = useState<Partial<Record<ExplainLang, DoneExplanation>>>({});
   const requestIdRef = useRef(0);
+  /** P-07: stops the running on-device explanation (Cancel, unmount). */
+  const deviceAbortRef = useRef<AbortController | null>(null);
   const pendingRef = useRef<{ requestId: number; redacted: string; map: RedactionMap } | null>(null);
   const stateRef = useRef<ExplainState>(state);
   const doneRef = useRef(done);
@@ -63,6 +65,7 @@ export function useExplain(result: AnalysisResult) {
     () => () => {
       requestIdRef.current += 1;
       pendingRef.current = null;
+      deviceAbortRef.current?.abort();
     },
     [],
   );
@@ -76,9 +79,11 @@ export function useExplain(result: AnalysisResult) {
         amounts: result.extraction.amounts.map((a) => a.value),
       });
       setState({ phase: "sending", requestId, lang: "en", onDevice: true });
+      deviceAbortRef.current?.abort();
+      const controller = (deviceAbortRef.current = new AbortController());
       void (async () => {
         try {
-          const x = await explainOnDevice(r.redacted);
+          const x = await explainOnDevice(r.redacted, controller.signal);
           if (requestIdRef.current !== requestId) return;
           const restored = restoreExplanation(x, r.map);
           setDone((d) => ({ ...d, en: { ...restored, source: "on_device", sourceMismatch: false, ms: x.ms } }));
@@ -173,10 +178,13 @@ export function useExplain(result: AnalysisResult) {
     })();
   }, []);
 
+  /** Closes the preview, or stops an on-device explanation (P-07). A running cloud request can't be cancelled. */
   const cancel = useCallback(() => {
-    if (stateRef.current.phase !== "previewing") return;
+    const s = stateRef.current;
+    if (s.phase !== "previewing" && !(s.phase === "sending" && s.onDevice)) return;
     requestIdRef.current += 1;
     pendingRef.current = null;
+    deviceAbortRef.current?.abort();
     setState({ phase: "idle" });
   }, []);
 
