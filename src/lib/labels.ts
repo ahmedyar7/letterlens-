@@ -1,5 +1,6 @@
 import type { LetterType, Urgency } from "@/types";
 import type { PiiKind } from "./redact";
+import { plural, translate, type UiLang } from "./i18n";
 import { normalizeCurrency } from "./text";
 
 export const LETTER_TYPE_LABEL: Record<LetterType, string> = {
@@ -31,19 +32,10 @@ export function formatAmount(value: number, currency: string): string {
   return `${value} ${currency}`.trim();
 }
 
-const KIND_LABEL: Record<PiiKind, [string, string]> = {
-  name: ["name", "names"],
-  address: ["address line", "address lines"],
-  iban: ["IBAN", "IBANs"],
-  id: ["reference number", "reference numbers"],
-  email: ["email address", "email addresses"],
-  phone: ["phone number", "phone numbers"],
-  dob: ["date of birth", "dates of birth"],
-};
 const KIND_ORDER: PiiKind[] = ["name", "address", "dob", "iban", "id", "email", "phone"];
 
-/** "Removed: 1 name, 2 address lines, …" — zero counts hidden; null if nothing was found. */
-export function removedSummary(counts: Record<PiiKind, number>): string | null {
-  const parts = KIND_ORDER.filter((k) => counts[k] > 0).map((k) => `${counts[k]} ${KIND_LABEL[k][counts[k] === 1 ? 0 : 1]}`);
-  return parts.length ? `Removed: ${parts.join(", ")}` : null;
+/** "Removed: 1 name, 2 address lines, …" — zero counts hidden; null if nothing was found. P-21: in the interface language. */
+export function removedSummary(counts: Record<PiiKind, number>, lang: UiLang = "en"): string | null {
+  const parts = KIND_ORDER.filter((k) => counts[k] > 0).map((k) => plural(lang, `kind.${k}`, counts[k]));
+  return parts.length ? translate(lang, "rm.summary", { list: parts.join(", ") }) : null;
 }

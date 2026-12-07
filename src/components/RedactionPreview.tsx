@@ -3,6 +3,8 @@ import { Cloud, Info, Lock, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { removedSummary } from "@/lib/labels";
+import { useT } from "@/hooks/useT";
+import { plural, translate, type UiLang } from "@/lib/i18n";
 import { splitPlaceholders, type PiiKind } from "@/lib/redact";
 import { alignRedaction, type RedactionSegment } from "@/lib/redactionView";
 
@@ -35,33 +37,23 @@ const REMOVED_MARK =
   "rounded-sm bg-amber-100 text-amber-950 underline decoration-amber-700 decoration-dashed underline-offset-2";
 const PLACEHOLDER_MARK = "rounded-sm bg-sky-100 px-0.5 font-mono font-semibold text-sky-900";
 
-function layerNotes({ route, nanoSpans, profileSet, isSample }: RedactionLayers, truncated: boolean): ReactNode[] {
+function layerNotes({ route, nanoSpans, profileSet, isSample }: RedactionLayers, truncated: boolean, lang: UiLang): ReactNode[] {
+  const t = (key: Parameters<typeof translate>[1]) => translate(lang, key);
   const notes: ReactNode[] = [];
-  if (route === "A") {
-    notes.push(
-      nanoSpans > 0
-        ? `Includes ${nanoSpans} ${nanoSpans === 1 ? "detail" : "details"} Gemini Nano found on your device.`
-        : "Gemini Nano found no extra personal details on your device. Your Settings details and standard patterns were still removed.",
-    );
-  } else {
-    notes.push(
-      "Gemini Nano didn't read this letter, so only your Settings details and standard patterns (address block, IBAN, email, phone, tax and reference numbers, names after Frau/Herr or a greeting) were removed. Other names can slip through: check the text.",
-    );
-  }
+  if (route === "A") notes.push(nanoSpans > 0 ? plural(lang, "rp.nano", nanoSpans) : t("rp.nanoNone"));
+  else notes.push(t("rp.routeB"));
   if (!profileSet && !isSample) {
     notes.push(
       <>
         <Link to="/settings" className="font-medium text-foreground underline underline-offset-2">
-          Add your name and address in Settings
+          {t("rp.addSettings")}
         </Link>{" "}
-        to remove them automatically.
+        {t("rp.addSettingsAfter")}
       </>,
     );
   }
   if (truncated) {
-    notes.push(
-      "Gemini Nano only read the first part of this long letter; details later in the letter were removed by the standard rules only.",
-    );
+    notes.push(t("rp.truncated"));
   }
   return notes;
 }
@@ -81,13 +73,14 @@ function TextBox({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function OriginalText({ original, segments }: { original: string; segments: RedactionSegment[] | null }) {
+  const removedSr = useT().t("rp.removedSr");
   if (!segments) return <>{original}</>;
   return (
     <>
       {segments.map((s, i) =>
         s.removed ? (
           <mark key={i} className={REMOVED_MARK}>
-            <span className="sr-only">(removed) </span>
+            <span className="sr-only">{removedSr} </span>
             {s.text}
           </mark>
         ) : (
@@ -133,11 +126,12 @@ export default function RedactionPreview({
 }: RedactionPreviewProps) {
   const ids = useId();
   const segments = useMemo(() => alignRedaction(original, redacted), [original, redacted]);
-  const summary = removedSummary(counts);
-  const notes = layerNotes(layers, truncated);
+  const { t, lang } = useT();
+  const summary = removedSummary(counts, lang);
+  const notes = layerNotes(layers, truncated, lang);
 
-  const deviceLabel = "On your device";
-  const sentLabel = "What will be sent";
+  const deviceLabel = t("rp.device");
+  const sentLabel = t("rp.sent");
   const lockIcon = <Lock className="size-3.5" aria-hidden />;
   const cloudIcon = <Cloud className="size-3.5" aria-hidden />;
 
@@ -147,7 +141,7 @@ export default function RedactionPreview({
       {showSummary && (
         <p className="flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-950">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {summary ?? "We didn't find personal details to remove. Check the text before sending."}
+          {summary ?? t("rp.nothingFound")}
         </p>
       )}
 
@@ -162,16 +156,16 @@ export default function RedactionPreview({
 
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span>
-          <mark className={REMOVED_MARK}>Highlighted</mark> = removed before sending
+          <mark className={REMOVED_MARK}>{t("rp.highlighted")}</mark> {t("rp.removedLegend")}
         </span>
         <span>
-          <mark className={PLACEHOLDER_MARK}>[NAME_1]</mark> = placeholder sent instead
+          <mark className={PLACEHOLDER_MARK}>[NAME_1]</mark> {t("rp.placeholderLegend")}
         </span>
       </p>
 
       {!segments && (
         <p className="text-xs text-muted-foreground">
-          Couldn't line up the two texts, so nothing is highlighted on the left. Check “{sentLabel}” directly.
+          {t("rp.noAlign", { label: sentLabel })}
         </p>
       )}
 

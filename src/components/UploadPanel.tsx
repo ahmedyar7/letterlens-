@@ -6,18 +6,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_INPUT_CHARS, MAX_PAGES, MIN_TEXT_CHARS, TOO_MUCH_TEXT, visibleChars, type AnalysisInput } from "@/lib/analysis";
 import { prepareImage } from "@/lib/image";
+import { useT } from "@/hooks/useT";
+import type { MsgKey } from "@/lib/i18n";
 import type { SampleOracle } from "@/types";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 const ACCEPTED = ["image/jpeg", "image/png"];
 
-function fileProblem(file: File): string | null {
+function fileProblem(file: File): MsgKey | null {
   const name = file.name.toLowerCase();
   if (file.type === "image/heic" || file.type === "image/heif" || /\.(heic|heif)$/.test(name)) {
-    return "iPhone photos: export as JPEG first.";
+    return "up.heic";
   }
-  if (!ACCEPTED.includes(file.type)) return "Please choose a JPEG or PNG photo of the letter.";
-  if (file.size > MAX_BYTES) return "This photo is larger than 15 MB. Please use a smaller one.";
+  if (!ACCEPTED.includes(file.type)) return "up.wrongType";
+  if (file.size > MAX_BYTES) return "up.tooBig";
   return null;
 }
 
@@ -45,13 +47,14 @@ interface Props {
 }
 
 export default function UploadPanel({ onSubmit, disabled }: Props) {
+  const { t } = useT();
   return (
     <div className="space-y-4">
       <Tabs defaultValue="photo" className="w-full">
         <TabsList className="w-full">
-          <TabsTrigger value="photo">Photo</TabsTrigger>
-          <TabsTrigger value="text">Paste text</TabsTrigger>
-          <TabsTrigger value="sample">Try a sample</TabsTrigger>
+          <TabsTrigger value="photo">{t("up.tabPhoto")}</TabsTrigger>
+          <TabsTrigger value="text">{t("up.tabText")}</TabsTrigger>
+          <TabsTrigger value="sample">{t("up.tabSample")}</TabsTrigger>
         </TabsList>
         <TabsContent value="photo" className="pt-3">
           <PhotoTab onSubmit={onSubmit} disabled={disabled} />
@@ -65,7 +68,7 @@ export default function UploadPanel({ onSubmit, disabled }: Props) {
       </Tabs>
       <p className="flex items-center gap-2 border-t pt-4 text-sm text-muted-foreground">
         <Lock className="size-4 shrink-0" aria-hidden />
-        Your letter is read on this device. Nothing is sent unless you approve it.
+        {t("up.private")}
       </p>
     </div>
   );
@@ -83,6 +86,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
   const [preparing, setPreparing] = useState(false);
   const [preview, setPreview] = useObjectUrl();
   const full = files.length >= MAX_PAGES;
+  const { t } = useT();
 
   /** Adds pages. A bad file is skipped with a message; the good ones are still added. */
   const choose = useCallback(
@@ -94,15 +98,15 @@ function PhotoTab({ onSubmit, disabled }: Props) {
       const next = [...files];
       for (const f of list) {
         const bad = fileProblem(f);
-        if (bad) p = bad;
-        else if (next.length >= MAX_PAGES) p = `A letter can have up to ${MAX_PAGES} pages.`;
+        if (bad) p = t(bad);
+        else if (next.length >= MAX_PAGES) p = t("up.maxPages", { n: MAX_PAGES });
         else next.push(f);
       }
       if (next[0] && next[0] !== files[0]) setPreview(next[0]);
       setFiles(next);
       setProblem(p);
     },
-    [files, setPreview],
+    [files, setPreview, t],
   );
 
   function removePage(i: number) {
@@ -135,7 +139,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
     try {
       onSubmit({ kind: "image", images: await Promise.all(files.map((f) => prepareImage(f))) });
     } catch {
-      setProblem("We couldn't open this image. Try another photo.");
+      setProblem(t("up.openFailed"));
     } finally {
       setPreparing(false);
     }
@@ -144,7 +148,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
   return (
     <div className="space-y-3">
       <label htmlFor={inputId} className="sr-only">
-        Photo of the letter (JPEG or PNG)
+        {t("up.photoLabel")}
       </label>
       <input
         ref={inputRef}
@@ -161,7 +165,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
       />
       {/* Phones: opens the back camera directly (Day 4 Part A, finding 12). Desktops show the file picker. */}
       <label htmlFor={cameraId} className="sr-only">
-        Take a photo of the letter
+        {t("up.cameraLabel")}
       </label>
       <input
         ref={cameraRef}
@@ -178,16 +182,16 @@ function PhotoTab({ onSubmit, disabled }: Props) {
       />
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" disabled={full} onClick={() => cameraRef.current?.click()}>
-          <Camera aria-hidden /> {files.length ? "Photo of the next page" : "Take a photo"}
+          <Camera aria-hidden /> {files.length ? t("up.nextPhoto") : t("up.takePhoto")}
         </Button>
         <Button type="button" variant="outline" disabled={full} onClick={() => inputRef.current?.click()}>
-          <FolderOpen aria-hidden /> {files.length ? "Add a page" : "Choose files"}
+          <FolderOpen aria-hidden /> {files.length ? t("up.addPage") : t("up.chooseFiles")}
         </Button>
       </div>
       <div
         role="button"
         tabIndex={0}
-        aria-label="Choose a photo of the letter, or drop it here"
+        aria-label={t("up.dropAria")}
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -210,28 +214,27 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         }`}
       >
         {preview ? (
-          <img src={preview} alt="Selected letter" className="max-h-56 rounded-md border object-contain" />
+          <img src={preview} alt={t("up.selectedAlt")} className="max-h-56 rounded-md border object-contain" />
         ) : (
           <>
             <Upload className="size-7 text-primary" aria-hidden />
-            <span className="font-medium">Drop a photo here, or click to choose</span>
+            <span className="font-medium">{t("up.drop")}</span>
             <span className="text-sm text-muted-foreground">
-              JPEG or PNG, up to 15 MB each. A letter with several pages: add one photo per page, up to {MAX_PAGES}. You can
-              also paste with Ctrl+V.
+              {t("up.dropHint", { n: MAX_PAGES })}
             </span>
           </>
         )}
       </div>
       {files.length > 0 && (
-        <ol className="space-y-1 text-sm text-muted-foreground" aria-label="Pages, in reading order">
+        <ol className="space-y-1 text-sm text-muted-foreground" aria-label={t("up.pagesAria")}>
           {files.map((f, i) => (
             <li key={`${i}-${f.name}`} className="flex items-center gap-1.5">
               <FileImage className="size-3.5 shrink-0" aria-hidden />
               <span className="min-w-0 truncate">
-                Page {i + 1}: {f.name}
+                {t("up.page", { n: i + 1, name: f.name })}
               </span>
-              <Button type="button" variant="ghost" size="sm" onClick={() => removePage(i)} aria-label={`Remove page ${i + 1}`}>
-                Remove
+              <Button type="button" variant="ghost" size="sm" onClick={() => removePage(i)} aria-label={t("up.removePage", { n: i + 1 })}>
+                {t("up.remove")}
               </Button>
             </li>
           ))}
@@ -243,7 +246,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         </p>
       )}
       <Button size="lg" onClick={submit} disabled={files.length === 0 || disabled || preparing}>
-        {preparing ? "Preparing…" : files.length > 1 ? `Read letter (${files.length} pages)` : "Read letter"}
+        {preparing ? t("up.preparing") : files.length > 1 ? t("up.readPages", { n: files.length }) : t("up.read")}
       </Button>
     </div>
   );
@@ -254,23 +257,25 @@ function TextTab({ onSubmit, disabled }: Props) {
   const id = useId();
   const enough = visibleChars(text) >= MIN_TEXT_CHARS;
   const tooLong = text.length > MAX_INPUT_CHARS;
+  const { t } = useT();
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>Letter text</Label>
+      <Label htmlFor={id}>{t("up.textLabel")}</Label>
       <Textarea
         id={id}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Paste the German letter here…"
+        placeholder={t("up.textPlaceholder")}
         className="min-h-48"
         aria-describedby={`${id}-count`}
       />
       <p id={`${id}-count`} className="text-sm text-muted-foreground">
-        {text.length} characters{!enough && ` · at least ${MIN_TEXT_CHARS} needed`}
+        {t("up.chars", { n: text.length })}
+        {!enough && ` · ${t("up.minChars", { n: MIN_TEXT_CHARS })}`}
         {tooLong && <span className="text-destructive"> · {TOO_MUCH_TEXT}</span>}
       </p>
       <Button size="lg" onClick={() => onSubmit({ kind: "text", text })} disabled={!enough || tooLong || disabled}>
-        Read letter
+        {t("up.read")}
       </Button>
     </div>
   );
@@ -281,6 +286,7 @@ function SampleTab({ onSubmit, disabled }: Props) {
   const [loadError, setLoadError] = useState(false);
   const [file, setFile] = useState<string>("");
   const groupName = useId();
+  const { t } = useT();
 
   useEffect(() => {
     let alive = true;
@@ -298,13 +304,13 @@ function SampleTab({ onSubmit, disabled }: Props) {
   }, []);
 
   const selected = samples.find((s) => s.file === file);
-  if (loadError) return <p className="text-sm text-destructive">Couldn't load the sample letters.</p>;
+  if (loadError) return <p className="text-sm text-destructive">{t("up.samplesError")}</p>;
 
   return (
     <div className="space-y-4">
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_9.5rem] sm:items-start">
         <fieldset className="min-w-0 space-y-2">
-          <legend className="mb-2 text-sm font-medium">Sample letter (fictional)</legend>
+          <legend className="mb-2 text-sm font-medium">{t("up.sampleLegend")}</legend>
           {samples.map((s) => (
             <label
               key={s.file}
@@ -331,7 +337,7 @@ function SampleTab({ onSubmit, disabled }: Props) {
           <div className="relative w-fit sm:mt-7">
             <img
               src={`/samples/${selected.file}`}
-              alt={`Sample letter: ${selected.label}`}
+              alt={t("up.sampleAlt", { label: selected.label })}
               className="max-h-56 rounded-md border object-contain shadow-soft"
             />
             <span className="absolute top-2 left-2 rounded bg-red-700 px-1.5 py-0.5 text-[11px] font-bold text-white">SAMPLE</span>
@@ -343,7 +349,7 @@ function SampleTab({ onSubmit, disabled }: Props) {
         disabled={!selected || disabled}
         onClick={() => selected && onSubmit({ kind: "sample", sampleId: selected.file, imageUrl: `/samples/${selected.file}` })}
       >
-        Read sample letter
+        {t("up.readSample")}
       </Button>
     </div>
   );

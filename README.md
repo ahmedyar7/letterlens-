@@ -43,6 +43,9 @@ your name, address and bank details into a chatbot is a privacy risk.
   sent, and nothing is sent until you approve.
 - **Explain more:** a plain explanation in Urdu, Arabic, Turkish or English, plus a short, polite German reply draft.
   Each language needs its own approval.
+- **Interface in English, German or Turkish:** pick it in the header. Covers the upload, the result, the consent and
+  preview dialogs, the menu and the footer; Deadlines, Settings and How it works are still English. The model's own
+  answer (summary, actions) stays English. The choice is kept in this browser (`localStorage`).
 - **Checklist:** a short to-do list built from the extracted facts (not from the letter text).
 - **Calendar:** download an `.ics` file (with a reminder 3 days before) or open a pre-filled Google Calendar event.
 - **Saved deadlines:** save a deadline to a personal list (anonymous sign-in). Only the deadline's facts are stored,
@@ -381,7 +384,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 409 tests in 32 files (Vitest)
+npm test             # 412 tests in 33 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```

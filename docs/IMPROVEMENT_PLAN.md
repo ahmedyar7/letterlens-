@@ -109,7 +109,7 @@ Impact: H = 3, M = 2, L = 1. Effort: S = 1, M = 2, L = 3.
 | P-18 | ✅ Done. "Red flag" hints for possible scam letters (no claim to verify) | F | new feature | M | M | none | `validate.ts`, `ResultCard.tsx` | **[C]** an IBAN in an action that isn't in the letter is already flagged (README §Validation). Extend with: non-DE IBAN, gift card / crypto / Western Union payment words, pressure phrases |
 | P-19 | ✅ Done. More letter types (university, bank, Inkasso, fines, Jobcenter) | F | new feature | M | M | none | `src/types.ts` `LETTER_TYPES`, `firestore.rules`, `prompts.ts`, `remoteconfig.template.json`, labels | **[C]** the sync tests require the rules to change in the same commit |
 | P-20 | ✅ Done (Google). Link the account so saved deadlines move between devices | F | new feature | M | L | low | `firebase.ts`, `Settings.tsx` | **[C]** anonymous-only today. Reminders: **[C]** `.ics` already has `VALARM` (`calendar.ts`), so push reminders aren't needed for the hackathon |
-| P-21 | Translate the app's own interface | F | new feature | M | L | none | all components | **[C]** strings are inline English |
+| P-21 | 🟡 Main flow done (EN/DE/TR, `src/lib/i18n.ts`); Deadlines, Settings, How it works, Explain, checklist still English. Translate the app's own interface | F | new feature | M | L | none | all components | **[C]** strings are inline English |
 | P-22 | PDF upload | F | new feature | M | L | none | — | **[I]** needs pdf.js (new dependency, large) |
 | P-23 | Convert HEIC in the browser | F | new feature | L | L | none | `UploadPanel.tsx:16` | **[C]** HEIC is detected and the user is told to export a JPEG. Converting needs a WASM decoder (new dependency) **[I]** |
 

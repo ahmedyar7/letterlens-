@@ -1,4 +1,4 @@
-import { addDays, addMonths, addWeeks, differenceInCalendarDays, format } from "date-fns";
+import { addDays, addMonths, addWeeks, differenceInCalendarDays, format, type Locale } from "date-fns";
 
 // Calendar dates in this app are "YYYY-MM-DD" strings meaning a LOCAL calendar day.
 // Never round-trip them through UTC (new Date("2026-12-15") is UTC midnight → wrong day west of UTC).
@@ -77,9 +77,10 @@ export function formatDe(iso: string): string {
 }
 
 /** "Tue, 15 Dec 2026" (invalid input is returned unchanged) */
-export function formatLong(iso: string): string {
+/** P-21: `locale` (date-fns) for German or Turkish day and month names; English by default. */
+export function formatLong(iso: string, locale?: Locale): string {
   const d = parseIsoDate(iso);
-  return d ? format(d, "EEE, d MMM yyyy") : iso;
+  return d ? format(d, "EEE, d MMM yyyy", { locale }) : iso;
 }
 
 export function relativeLabel(days: number): string {
