@@ -110,8 +110,8 @@ Impact: H = 3, M = 2, L = 1. Effort: S = 1, M = 2, L = 3.
 | P-19 | ✅ Done. More letter types (university, bank, Inkasso, fines, Jobcenter) | F | new feature | M | M | none | `src/types.ts` `LETTER_TYPES`, `firestore.rules`, `prompts.ts`, `remoteconfig.template.json`, labels | **[C]** the sync tests require the rules to change in the same commit |
 | P-20 | ✅ Done (Google). Link the account so saved deadlines move between devices | F | new feature | M | L | low | `firebase.ts`, `Settings.tsx` | **[C]** anonymous-only today. Reminders: **[C]** `.ics` already has `VALARM` (`calendar.ts`), so push reminders aren't needed for the hackathon |
 | P-21 | ✅ Done (EN/DE/TR, `src/lib/i18n.ts`; Dev Lab and the developer notes stay English). Translate the app's own interface | F | new feature | M | L | none | all components | **[C]** strings are inline English |
-| P-22 | PDF upload | F | new feature | M | L | none | — | **[I]** needs pdf.js (new dependency, large) |
-| P-23 | Convert HEIC in the browser | F | new feature | L | L | none | `UploadPanel.tsx:16` | **[C]** HEIC is detected and the user is told to export a JPEG. Converting needs a WASM decoder (new dependency) **[I]** |
+| P-22 | ✅ Done (pdfjs-dist, lazy-loaded). PDF upload | F | new feature | M | L | none | — | **[I]** needs pdf.js (new dependency, large) |
+| P-23 | ✅ Done (browser decoder only, no library). Convert HEIC in the browser | F | new feature | L | L | none | `UploadPanel.tsx:16` | **[C]** HEIC is detected and the user is told to export a JPEG. Converting needs a WASM decoder (new dependency) **[I]** |
 
 **Checked, no issue found:**
 - "Don't ask again" cannot be bypassed. Approval is tied to the Settings profile, is never granted with an empty profile,

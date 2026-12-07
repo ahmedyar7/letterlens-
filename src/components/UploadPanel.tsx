@@ -5,23 +5,23 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_INPUT_CHARS, MAX_PAGES, MIN_TEXT_CHARS, tooMuchText, visibleChars, type AnalysisInput } from "@/lib/analysis";
-import { prepareImage } from "@/lib/image";
+import { heicToPng, prepareImage } from "@/lib/image";
 import { useT } from "@/hooks/useT";
-import type { MsgKey } from "@/lib/i18n";
 import type { SampleOracle } from "@/types";
 
 const MAX_BYTES = 15 * 1024 * 1024;
-const ACCEPTED = ["image/jpeg", "image/png"];
+const ACCEPT = "image/jpeg,image/png,image/heic,image/heif,.heic,.heif,application/pdf";
 
-function fileProblem(file: File): MsgKey | null {
+type Kind = "image" | "heic" | "pdf";
+
+function fileKind(file: File): Kind | null {
   const name = file.name.toLowerCase();
-  if (file.type === "image/heic" || file.type === "image/heif" || /\.(heic|heif)$/.test(name)) {
-    return "up.heic";
-  }
-  if (!ACCEPTED.includes(file.type)) return "up.wrongType";
-  if (file.size > MAX_BYTES) return "up.tooBig";
-  return null;
+  if (file.type === "image/heic" || file.type === "image/heif" || /\.(heic|heif)$/.test(name)) return "heic";
+  if (file.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+  return file.type === "image/jpeg" || file.type === "image/png" ? "image" : null;
 }
+
+const png = (blob: Blob, name: string) => new File([blob], name, { type: "image/png" });
 
 /** Object URL for the thumbnail: created when a file is chosen, revoked on change and unmount. */
 function useObjectUrl() {
@@ -85,22 +85,52 @@ function PhotoTab({ onSubmit, disabled }: Props) {
   const [dragging, setDragging] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [preview, setPreview] = useObjectUrl();
+  // P-22/P-23: a PDF or HEIC is turned into PNG pages when it's added; the inputs are locked meanwhile, so `files` can't go stale.
+  const [converting, setConverting] = useState(false);
+  // P-22: the PDF's own text per page (empty for a scan); used instead of OCR when every page has it.
+  const pdfText = useRef(new WeakMap<File, string>());
   const full = files.length >= MAX_PAGES;
   const { t } = useT();
 
   /** Adds pages. A bad file is skipped with a message; the good ones are still added. */
   const choose = useCallback(
-    (picked: Iterable<File> | File | undefined | null) => {
+    async (picked: Iterable<File> | File | undefined | null) => {
       if (!picked) return;
       const list = picked instanceof File ? [picked] : Array.from(picked);
       if (list.length === 0) return;
       let p: string | null = null;
       const next = [...files];
-      for (const f of list) {
-        const bad = fileProblem(f);
-        if (bad) p = t(bad);
-        else if (next.length >= MAX_PAGES) p = t("up.maxPages", { n: MAX_PAGES });
-        else next.push(f);
+      setConverting(true);
+      try {
+        for (const f of list) {
+          const kind = fileKind(f);
+          if (!kind) p = t("up.wrongType");
+          else if (f.size > MAX_BYTES) p = t("up.tooBig");
+          else if (next.length >= MAX_PAGES) p = t("up.maxPages", { n: MAX_PAGES });
+          else if (kind === "image") next.push(f);
+          else if (kind === "heic") {
+            const converted = await heicToPng(f);
+            if (converted) next.push(png(converted, f.name.replace(/\.\w+$/, ".png")));
+            else p = t("up.heic");
+          } else {
+            try {
+              const { readPdf } = await import("@/lib/pdf");
+              const room = MAX_PAGES - next.length;
+              const { pages, total } = await readPdf(f, room);
+              pages.forEach((pg, i) => {
+                const page = png(pg.image, t("up.pdfPage", { name: f.name, n: i + 1 }));
+                pdfText.current.set(page, pg.text);
+                next.push(page);
+              });
+              if (total > room) p = t("up.pdfCut", { n: room, max: MAX_PAGES });
+            } catch (e) {
+              const locked = e instanceof Error && e.name === "PasswordException";
+              p = t(locked ? "up.pdfLocked" : navigator.onLine ? "up.pdfFailed" : "up.pdfOffline");
+            }
+          }
+        }
+      } finally {
+        setConverting(false);
       }
       if (next[0] && next[0] !== files[0]) setPreview(next[0]);
       setFiles(next);
@@ -124,17 +154,24 @@ function PhotoTab({ onSubmit, disabled }: Props) {
       // Array.from, not [...]: DataTransferItemList is only iterable with the "DOM.Iterable" lib, which tsconfig doesn't load.
       const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.kind === "file" && i.type.startsWith("image/"));
       const f = item?.getAsFile();
-      if (f) {
+      if (f && !converting) {
         e.preventDefault();
-        choose(f);
+        void choose(f);
       }
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [choose, disabled]);
+  }, [choose, disabled, converting]);
 
   async function submit() {
     if (files.length === 0) return;
+    // P-22: a PDF with a text layer on every page needs no OCR. Its text is handled like pasted text (same redaction).
+    const texts = files.map((f) => pdfText.current.get(f) ?? "");
+    const pdfOnly = texts.join("\n\n").trim();
+    if (texts.every((x) => x.trim()) && visibleChars(pdfOnly) >= MIN_TEXT_CHARS && pdfOnly.length <= MAX_INPUT_CHARS) {
+      onSubmit({ kind: "text", text: pdfOnly });
+      return;
+    }
     setPreparing(true);
     try {
       onSubmit({ kind: "image", images: await Promise.all(files.map((f) => prepareImage(f))) });
@@ -154,12 +191,13 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         ref={inputRef}
         id={inputId}
         type="file"
-        accept="image/jpeg,image/png"
+        accept={ACCEPT}
         multiple
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
-          choose(e.target.files);
+          // Copy first: clearing the value below empties the live FileList.
+          void choose(Array.from(e.target.files ?? []));
           e.target.value = ""; // allow picking the same file again
         }}
       />
@@ -176,15 +214,15 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
-          choose(e.target.files);
+          void choose(Array.from(e.target.files ?? []));
           e.target.value = "";
         }}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={full} onClick={() => cameraRef.current?.click()}>
+        <Button type="button" variant="outline" disabled={full || converting} onClick={() => cameraRef.current?.click()}>
           <Camera aria-hidden /> {files.length ? t("up.nextPhoto") : t("up.takePhoto")}
         </Button>
-        <Button type="button" variant="outline" disabled={full} onClick={() => inputRef.current?.click()}>
+        <Button type="button" variant="outline" disabled={full || converting} onClick={() => inputRef.current?.click()}>
           <FolderOpen aria-hidden /> {files.length ? t("up.addPage") : t("up.chooseFiles")}
         </Button>
       </div>
@@ -192,9 +230,10 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         role="button"
         tabIndex={0}
         aria-label={t("up.dropAria")}
-        onClick={() => inputRef.current?.click()}
+        aria-disabled={converting}
+        onClick={() => !converting && inputRef.current?.click()}
         onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
+          if (!converting && (e.key === "Enter" || e.key === " ")) {
             e.preventDefault();
             inputRef.current?.click();
           }
@@ -207,7 +246,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          choose(e.dataTransfer.files);
+          if (!converting) void choose(e.dataTransfer.files);
         }}
         className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 ${
           dragging ? "border-primary bg-secondary" : "border-input bg-muted/40 hover:border-primary/60 hover:bg-secondary/60"
@@ -240,12 +279,17 @@ function PhotoTab({ onSubmit, disabled }: Props) {
           ))}
         </ol>
       )}
+      {converting && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("up.converting")}
+        </p>
+      )}
       {problem && (
         <p role="alert" className="text-sm text-destructive">
           {problem}
         </p>
       )}
-      <Button size="lg" onClick={submit} disabled={files.length === 0 || disabled || preparing}>
+      <Button size="lg" onClick={submit} disabled={files.length === 0 || disabled || preparing || converting}>
         {preparing ? t("up.preparing") : files.length > 1 ? t("up.readPages", { n: files.length }) : t("up.read")}
       </Button>
     </div>

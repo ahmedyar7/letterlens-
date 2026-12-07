@@ -2,7 +2,7 @@
 
 **Understand official German letters: the deadline, the amount and what to do next. Private by default.**
 
-LetterLens is a web app for international students in Germany. You give it a photo (one per page, up to five pages) or the text of an official letter.
+LetterLens is a web app for international students in Germany. You give it a photo (one per page, up to five pages), a PDF or the text of an official letter.
 It tells you what the letter wants from you and by when. Gemini Nano in Chrome reads the letter on your device. The
 cloud is only used after your personal details are removed and you approve exactly what is sent.
 
@@ -33,8 +33,9 @@ your name, address and bank details into a chatbot is a privacy risk.
 
 ## Features
 
-- **Read a letter** from a photo (JPEG or PNG, up to 15 MB; paste a screenshot with Ctrl+V), pasted text, or one of
-  five fictional sample letters. Text recognition (OCR) runs in the browser.
+- **Read a letter** from a photo (JPEG, PNG or iPhone HEIC, up to 15 MB; paste a screenshot with Ctrl+V), a PDF (up to
+  five pages), pasted text, or one of five fictional sample letters. Text recognition (OCR) runs in the browser. A PDF
+  is opened on your device with pdf.js; if it has its own text on every page, that text is used and OCR is skipped.
 - **Find the deadlines, amounts and next steps**, with a short English summary, the letter type (broadcast fee, residence permit, health insurance, tax, rent, utilities,
   university, bank, debt collection, fine, Jobcenter or other) and an urgency level.
 - **Check the answer against the letter.** Every deadline and amount must be found in the letter text. It shows
@@ -384,7 +385,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 413 tests in 33 files (Vitest)
+npm test             # 414 tests in 34 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
@@ -440,7 +441,9 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 - **Chrome on desktop only.** Gemini Nano needs Chrome 149+ on desktop and capable hardware. Without a GPU it can take
   a minute or more per letter. Other browsers can use only the cloud route, and are not tested.
 - **OCR quality:** blurry, dark or angled phone photos give worse text. Heavy OCR errors can stop a quote from
-  matching, and the field then shows _Please verify_. iPhone HEIC photos must be exported as JPEG first.
+  matching, and the field then shows _Please verify_. HEIC photos are opened with the browser's own decoder; where
+  Chrome can't decode them, the app asks for a JPEG. Opening a PDF needs internet the first time (pdf.js isn't
+  cached for offline use), and password-protected PDFs aren't supported.
 - **Relative deadlines:** calculated dates don't move a deadline that ends on a weekend or public holiday to the next
   working day (§193 BGB), so they can be up to three days early, never late. Periods in working days ("5 Werktage")
   are not calculated.
@@ -462,10 +465,10 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 
 The open items, with details, are in [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md):
 
-- [ ] Careful "red flag" hints for possible scam letters, without claiming to verify them (P-18)
-- [ ] Optional account linking, so saved deadlines move between devices (P-20)
-- [ ] The app's own interface in more languages (P-21)
-- [ ] PDF upload and HEIC photos (P-22, P-23)
+- [x] Careful "red flag" hints for possible scam letters, without claiming to verify them (P-18)
+- [x] Optional account linking, so saved deadlines move between devices (P-20)
+- [x] The app's own interface in German and Turkish (P-21)
+- [x] PDF upload and HEIC photos (P-22, P-23)
 
 ## Disclaimer
 
