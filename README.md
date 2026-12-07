@@ -162,6 +162,9 @@ Every model answer is checked before it is shown ([`src/lib/validate.ts`](src/li
 - the date or amount itself must appear in the matched part of the letter, not only in the model's quote;
 - dates must be real calendar dates between one year in the past and two years in the future;
 - an action that names an IBAN that isn't in the letter is marked _Please verify_;
+- _Red flags_ point out wording that scam letters often use: an IBAN from outside Germany, payment by voucher,
+  crypto or cash transfer, and threats of arrest or deadlines counted in hours. It is a hint to check the sender, not
+  proof that a letter is fake or genuine;
 - a relative deadline ("innerhalb von 14 Tagen nach Datum dieses Schreibens") is calculated by LetterLens itself from
   the date printed on the letter, and marked _Calculated from letter_. A deadline that runs from the day you received
   the letter ("innerhalb eines Monats nach Bekanntgabe") gets an empty date field: you enter that day and LetterLens
@@ -375,7 +378,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 403 tests in 31 files (Vitest)
+npm test             # 406 tests in 31 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```

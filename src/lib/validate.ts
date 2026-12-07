@@ -66,8 +66,18 @@ export interface TypeMismatch {
   word: string;
 }
 
+/**
+ * P-18: wording in the letter that scam letters often use. A hint to double-check the sender, never a verdict.
+ * `word` is the matched keyword, or only the country code for an IBAN (no account numbers kept here).
+ */
+export interface RedFlag {
+  kind: "foreign_iban" | "unusual_payment" | "pressure";
+  word: string;
+}
+
 export interface ValidatedExtraction extends Omit<Extraction, "deadlines" | "amounts"> {
   typeMismatch: TypeMismatch | null;
+  redFlags: RedFlag[];
   deadlines: ValidatedDeadline[];
   amounts: ValidatedAmount[];
   noDeadlineFound: boolean;
@@ -267,6 +277,24 @@ export function checkLetterType(letterType: Extraction["letterType"], ocrText: s
   return null;
 }
 
+// German offices and companies ask for bank transfers to German IBANs, never for vouchers, crypto or cash transfers.
+const UNUSUAL_PAYMENT_RE =
+  /\b(?:paysafe\s?card|google[\s-]?play|i[Tt]unes|apple[\s-]?(?:gift|geschenk)\w*|amazon[\s-]?(?:gutschein|geschenk)\w*|steam[\s-]?(?:karte|guthaben)|guthabenkarte\w*|geschenkkarte\w*|gutscheinkarte\w*|gutscheincode\w*|bitcoin|krypto\w*|western\s+union|moneygram)\b/i;
+// Threats real offices don't make in a letter: arrest, or a deadline counted in hours.
+const PRESSURE_RE = /\b(?:haftbefehl\w*|festnahme|verhaftung|festgenommen|innerhalb\s+(?:von\s+)?\d{1,2}\s+stunden)\b/i;
+
+/** P-18: red-flag hints from the letter text (runs locally on the OCR text, nothing is sent anywhere). */
+export function redFlags(ocrText: string): RedFlag[] {
+  const flags: RedFlag[] = [];
+  const countries = new Set([...ocrText.matchAll(ACTION_IBAN_RE)].map((m) => m[0].slice(0, 2).toUpperCase()));
+  for (const c of countries) if (c !== "DE") flags.push({ kind: "foreign_iban", word: c });
+  const payment = UNUSUAL_PAYMENT_RE.exec(ocrText);
+  if (payment) flags.push({ kind: "unusual_payment", word: payment[0] });
+  const pressure = PRESSURE_RE.exec(ocrText);
+  if (pressure) flags.push({ kind: "pressure", word: pressure[0] });
+  return flags;
+}
+
 export function validate(
   extraction: Extraction,
   ocrText: string,
@@ -286,6 +314,7 @@ export function validate(
     noDeadlineFound: deadlines.length === 0 && received.length === 0,
     receivedPeriods: received,
     typeMismatch: checkLetterType(extraction.letterType, ocrText, hints),
+    redFlags: redFlags(ocrText),
     allOk: deadlines.every((d) => d.check.ok) && amounts.every((a) => a.check.ok),
     actionChecks: extraction.actions.map((a) => actionOk(a, compact(ocrText))),
   };

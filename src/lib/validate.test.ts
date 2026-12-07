@@ -1,7 +1,7 @@
 import { DEFAULT_LETTER_TYPE_HINTS } from "./prompts";
 import { describe, expect, it } from "vitest";
 import type { Extraction } from "@/types";
-import { checkLetterType, deadlineFromReceived, amountSpellings, validate } from "./validate";
+import { checkLetterType, deadlineFromReceived, amountSpellings, redFlags, validate } from "./validate";
 
 const now = new Date(2026, 10, 27); // 27 Nov 2026, local
 
@@ -302,5 +302,26 @@ describe("checkLetterType — student letter types", () => {
   it("doesn't flag a student health insurance letter that asks for the enrolment certificate", () => {
     const text = "Musterkasse Krankenversicherung: bitte senden Sie Ihre Immatrikulationsbescheinigung.";
     expect(checkLetterType("health_insurance", text, hints)).toBeNull();
+  });
+});
+
+// P-18. All letter text is fictional; the IBANs are well-known example numbers.
+describe("redFlags", () => {
+  it("finds nothing in an ordinary German office letter", () => {
+    const text = "Finanzamt Musterstadt\nBitte überweisen Sie 120,00 EUR bis zum 15.01.2027 auf DE89 3704 0044 0532 0130 00.";
+    expect(redFlags(text)).toEqual([]);
+  });
+  it("flags a foreign IBAN by country code only, voucher payment and pressure wording", () => {
+    const text =
+      "Zahlen Sie innerhalb von 24 Stunden per Paysafecard oder auf GB29 NWBK 6016 1331 9268 19, sonst droht ein Haftbefehl.";
+    expect(redFlags(text)).toEqual([
+      { kind: "foreign_iban", word: "GB" },
+      { kind: "unusual_payment", word: "Paysafecard" },
+      { kind: "pressure", word: "innerhalb von 24 Stunden" },
+    ]);
+  });
+  it("is part of validate()", () => {
+    const x = validate(extraction(), "Zahlung nur in Bitcoin.");
+    expect(x.redFlags).toEqual([{ kind: "unusual_payment", word: "Bitcoin" }]);
   });
 });

@@ -26,6 +26,7 @@ function extraction(overrides: Partial<ValidatedExtraction> = {}): ValidatedExtr
     noDeadlineFound: false,
     receivedPeriods: [],
     typeMismatch: null,
+    redFlags: [],
     allOk: true,
     actionChecks: [],
     ...overrides,

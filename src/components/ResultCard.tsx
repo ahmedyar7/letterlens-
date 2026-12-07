@@ -10,7 +10,7 @@ import RouteBadge from "@/components/RouteBadge";
 import type { AnalysisResult } from "@/lib/analysis";
 import { formatDe, formatLong, relativeLabel, toIsoDate } from "@/lib/dates";
 import { formatAmount, LETTER_TYPE_LABEL, URGENCY_LABEL } from "@/lib/labels";
-import { deadlineFromReceived, REASON_TEXT, type Calculated, type FieldCheck, type ReceivedPeriod, type ValidatedDeadline } from "@/lib/validate";
+import { deadlineFromReceived, REASON_TEXT, type Calculated, type FieldCheck, type ReceivedPeriod, type RedFlag, type ValidatedDeadline } from "@/lib/validate";
 import type { Urgency } from "@/types";
 import { chipClass, type ChipTone } from "@/lib/chip";
 
@@ -183,6 +183,12 @@ function ReceivedRow({ period, deadlineActions }: { period: ReceivedPeriod; dead
   );
 }
 
+const RED_FLAG_TEXT: Record<RedFlag["kind"], (word: string) => string> = {
+  foreign_iban: (c) => `It names a bank account outside Germany (IBAN starting with ${c}).`,
+  unusual_payment: (w) => `It mentions paying with “${w}”. German offices and companies don't ask for vouchers, crypto or cash transfers.`,
+  pressure: (w) => `It uses threatening wording: “${w}”.`,
+};
+
 export default function ResultCard({ result, activeField, onSelectField, deadlineActions }: Props) {
   const x = result.extraction;
   const urgency = URGENCY_STYLE[x.urgency] ?? URGENCY_STYLE.medium;
@@ -213,6 +219,23 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
       </CardHeader>
 
       <CardContent className="space-y-6">
+        {x.redFlags.length > 0 && (
+          <Alert variant="destructive">
+            <AlertTriangle aria-hidden />
+            <AlertDescription>
+              <p className="font-medium">Red flags: scam letters often look like this</p>
+              <ul className="list-disc pl-5">
+                {x.redFlags.map((f) => (
+                  <li key={`${f.kind}-${f.word}`}>{RED_FLAG_TEXT[f.kind](f.word)}</li>
+                ))}
+              </ul>
+              <p>
+                This doesn't mean the letter is fake, and LetterLens can't check that. Before you pay, contact the sender using
+                details from their official website, not from this letter.
+              </p>
+            </AlertDescription>
+          </Alert>
+        )}
         {(x.senderName || x.summaryEn) && (
           <div className="space-y-1.5">
             {x.senderName && (
