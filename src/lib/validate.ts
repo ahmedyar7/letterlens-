@@ -87,18 +87,6 @@ export interface ValidatedExtraction extends Omit<Extraction, "deadlines" | "amo
   actionChecks: boolean[];
 }
 
-export const REASON_TEXT: Record<VerifyReason, string> = {
-  quote_missing: "The model didn't say where in the letter it found this.",
-  quote_not_found: "We couldn't find this in the letter text.",
-  date_unparseable: "This date isn't a valid calendar date.",
-  date_out_of_range: "This date is unusually far in the past or future.",
-  date_mismatch: "The date in the letter doesn't match the date shown.",
-  date_not_in_quote: "This date isn't written in the letter — it was calculated. Please check it.",
-  amount_not_positive: "This amount isn't a positive number.",
-  currency_unknown: "We don't recognise this currency.",
-  amount_not_in_quote: "This amount doesn't match the number written in the letter.",
-};
-
 const MIN_DAYS = -365;
 const MAX_DAYS = 730;
 

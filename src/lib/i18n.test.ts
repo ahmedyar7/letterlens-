@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { toUserError, tooMuchText } from "./analysis";
 import { removedSummary } from "./labels";
-import { MESSAGES, plural, relative, splitAt, translate, UI_LANGS, type MsgKey } from "./i18n";
+import { MESSAGES, plural, relative, setUiLang, splitAt, translate, UI_LANGS, type MsgKey } from "./i18n";
 
 const slots = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
@@ -26,5 +27,16 @@ describe("i18n (P-21)", () => {
     const counts = { name: 1, address: 2, iban: 0, id: 0, email: 0, phone: 0, dob: 0 };
     expect(removedSummary(counts)).toBe("Removed: 1 name, 2 address lines");
     expect(removedSummary(counts, "de")).not.toBe(removedSummary(counts));
+  });
+
+  it("error messages follow the chosen language", () => {
+    setUiLang("de");
+    try {
+      expect(toUserError(new Error("Timeout has expired.")).message).toBe(MESSAGES.de["err.timeout"]);
+      expect(tooMuchText()).toContain("20.000");
+    } finally {
+      setUiLang("en");
+    }
+    expect(toUserError("weird").message).toBe("Something went wrong.");
   });
 });

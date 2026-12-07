@@ -9,6 +9,7 @@ import StateMessage from "@/components/StateMessage";
 import RouteBadge from "@/components/RouteBadge";
 import { useChecklist } from "@/hooks/useChecklist";
 import { useCloud } from "@/hooks/useCloud";
+import { useT } from "@/hooks/useT";
 import { getNanoStatus, useNano } from "@/hooks/useNano";
 import { toUserError, type AnalysisResult } from "@/lib/analysis";
 import { CHECKLIST_BAD_JSON } from "@/lib/checklist";
@@ -19,19 +20,13 @@ import { PROMPT_API_NO_ANSWER } from "@/lib/nano";
 // cloud. Only extracted facts are sent (buildChecklistInput), never the letter text. Runs on an explicit click.
 // The ticks are local state only: never saved, never logged. The run (and its redaction map) is in useChecklist.
 
-const HELP = {
-  on_device: "Gemini Nano made this checklist on your device. Nothing was sent.",
-  in_cloud:
-    "Gemini Nano wasn't available, so Gemini in the cloud made this checklist from the dates, amounts and actions only (personal details removed), never the letter text.",
-} as const;
+const HELP = { on_device: "cl.helpDevice", in_cloud: "cl.helpCloud" } as const;
 
-function checklistError(e: unknown, onDevice: boolean): string {
-  if (e instanceof Error && e.message === CHECKLIST_BAD_JSON) return "The checklist came back in a format we couldn't read. Try again.";
-  if (e instanceof Error && e.message === PROMPT_API_NO_ANSWER) {
-    return "Chrome's built-in AI isn't answering. Restart Chrome and try again. The rest of this page still works.";
-  }
+function checklistError(e: unknown, onDevice: boolean, t: ReturnType<typeof useT>["t"]): string {
+  if (e instanceof Error && e.message === CHECKLIST_BAD_JSON) return t("cl.badJson");
+  if (e instanceof Error && e.message === PROMPT_API_NO_ANSWER) return t("cl.noAnswer");
   // An on-device failure never falls back to the cloud (SDK behaviour, and we don't retry there either).
-  if (onDevice) return "Couldn't make the checklist on this device. Try again.";
+  if (onDevice) return t("cl.deviceFail");
   return toUserError(e).message;
 }
 
@@ -43,6 +38,7 @@ export default function ChecklistCard({ result }: { result: AnalysisResult }) {
   // Where the run started: an on-device failure gets its own message (it never falls back to the cloud).
   const [startedOnDevice, setStartedOnDevice] = useState(false);
   const ids = useId();
+  const { t } = useT();
 
   const x = result.extraction;
   const nothingToUse = x.deadlines.length + x.amounts.length + x.actions.length === 0;
@@ -60,10 +56,10 @@ export default function ChecklistCard({ result }: { result: AnalysisResult }) {
       <CardHeader className="space-y-1">
         <CardTitle className="flex items-center gap-2 text-base font-semibold">
           <ListChecks className="size-5 text-primary" aria-hidden />
-          Checklist
+          {t("cl.title")}
         </CardTitle>
         <p className="text-sm text-muted-foreground">
-          Built from the dates, amounts and actions above, never the letter text. Runs on your device when possible.
+          {t("cl.lead")}
         </p>
       </CardHeader>
 
@@ -73,42 +69,42 @@ export default function ChecklistCard({ result }: { result: AnalysisResult }) {
             <Button variant="secondary" onClick={make} disabled={state.phase === "running" || nothingToUse || blocked !== null}>
               {state.phase === "running" ? (
                 <>
-                  <Loader2 className="animate-spin" aria-hidden /> Making the checklist…
+                  <Loader2 className="animate-spin" aria-hidden /> {t("cl.making")}
                 </>
               ) : (
                 <>
-                  <ListChecks aria-hidden /> {state.phase === "error" ? "Try again" : "Make a checklist"}
+                  <ListChecks aria-hidden /> {state.phase === "error" ? t("common.tryAgain") : t("cl.make")}
                 </>
               )}
             </Button>
             {state.phase === "running" && (
               <Button variant="outline" onClick={cancel}>
-                <X aria-hidden /> Cancel
+                <X aria-hidden /> {t("cancel")}
               </Button>
             )}
             {state.phase === "running" && startedOnDevice && (
-              <span className="text-xs text-muted-foreground">Can take a minute or more on laptops without a GPU.</span>
+              <span className="text-xs text-muted-foreground">{t("cl.slow")}</span>
             )}
             {blocked && <NeedsInternet status={blocked} />}
-            {nothingToUse && <span className="text-xs text-muted-foreground">No dates, amounts or actions to build from.</span>}
+            {nothingToUse && <span className="text-xs text-muted-foreground">{t("cl.nothing")}</span>}
           </div>
         )}
 
         {state.phase === "error" && (
-          <StateMessage variant="error" title="The checklist didn't work." body={checklistError(state.error, startedOnDevice)} />
+          <StateMessage variant="error" title={t("cl.failed")} body={checklistError(state.error, startedOnDevice, t)} />
         )}
 
         {state.phase === "done" && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               {state.source ? (
-                <RouteBadge source={state.source} size="sm" help={HELP[state.source]} />
+                <RouteBadge source={state.source} size="sm" help={t(HELP[state.source])} />
               ) : (
                 <span className={chipClass("neutral", "sm")}>
-                  <CircleHelp className="size-3.5" aria-hidden /> Source unknown
+                  <CircleHelp className="size-3.5" aria-hidden /> {t("common.sourceUnknown")}
                 </span>
               )}
-              <span className="text-xs text-muted-foreground">made in {(state.ms / 1000).toFixed(1)} s</span>
+              <span className="text-xs text-muted-foreground">{t("cl.madeIn", { s: (state.ms / 1000).toFixed(1) })}</span>
             </div>
             <ul className="space-y-2">
               {state.items.map((item, i) => {
@@ -135,9 +131,9 @@ export default function ChecklistCard({ result }: { result: AnalysisResult }) {
               })}
             </ul>
             {state.leftoverPlaceholders && (
-              <p className="text-xs text-muted-foreground">Some details are still shown as placeholders like [NAME_1].</p>
+              <p className="text-xs text-muted-foreground">{t("common.placeholders")}</p>
             )}
-            <p className="text-xs text-muted-foreground">Ticks are only kept on this page.</p>
+            <p className="text-xs text-muted-foreground">{t("cl.ticks")}</p>
           </div>
         )}
       </CardContent>

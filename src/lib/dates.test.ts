@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addPeriod, daysUntil, findGermanDates, findLetterDate, findRelativePeriods, formatDe, formatLong, parseIsoDate, relativeLabel, toIsoDate } from "./dates";
+import { relative } from "./i18n";
+import { addPeriod, daysUntil, findGermanDates, findLetterDate, findRelativePeriods, formatDe, formatLong, parseIsoDate, toIsoDate } from "./dates";
 
 const now = new Date(2026, 10, 27); // 27 Nov 2026, local
 
@@ -68,8 +69,8 @@ describe("daysUntil / formatting", () => {
     [12, "in 12 days"],
     [-1, "yesterday"],
     [-3, "3 days overdue"],
-  ])("relativeLabel(%i)", (days, label) => {
-    expect(relativeLabel(days)).toBe(label);
+  ])("relative(en, %i)", (days, label) => {
+    expect(relative("en", days)).toBe(label);
   });
 });
 

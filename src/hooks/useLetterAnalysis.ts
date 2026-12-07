@@ -6,7 +6,7 @@ import {
   MAX_INPUT_CHARS,
   MIN_TEXT_CHARS,
   restoreExtraction,
-  TOO_MUCH_TEXT,
+  tooMuchText,
   toOcrError,
   toUserError,
   visibleChars,
@@ -234,7 +234,7 @@ export function useLetterAnalysis() {
           return;
         }
         if (text.length > MAX_INPUT_CHARS) {
-          dispatch({ type: "error", runId, message: TOO_MUCH_TEXT, retryable: false });
+          dispatch({ type: "error", runId, message: tooMuchText(), retryable: false });
           return;
         }
 

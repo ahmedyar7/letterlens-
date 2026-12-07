@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import PageHeader from "@/components/PageHeader";
 import RouteDiagram from "@/components/RouteDiagram";
+import { useT } from "@/hooks/useT";
 
 // "How it works" (Day 4 Part A, finding 13). Every claim here must match CLAUDE.md and the code:
 // extraction ONLY_ON_DEVICE / ONLY_IN_CLOUD (models.ts), consent + redaction (useLetterAnalysis, useExplain),
@@ -11,30 +12,8 @@ import RouteDiagram from "@/components/RouteDiagram";
 // profile in localStorage only (profile.ts), Remote Config limited to model names + prompt text (config.ts),
 // service worker without runtime caching (vite.config.ts).
 
-const ROWS: { what: string; where: string; sent: string }[] = [
-  { what: "Reading the photo", where: "On your device", sent: "Nothing" },
-  {
-    what: "Understanding the letter",
-    where: "On your device with Gemini Nano. If your device can't run it: Gemini in the cloud, after you approve",
-    sent: "Nothing on your device. Otherwise the letter with your personal details removed, only after you approve",
-  },
-  {
-    what: "Explain more and the German reply",
-    where: "Gemini in the cloud",
-    sent: "The letter with your personal details removed, after you see exactly what will be sent and approve. Every time",
-  },
-  {
-    what: "Checklist",
-    where: "On your device when possible, otherwise the cloud",
-    sent: "Only the letter type, dates, amounts and actions (personal details removed). Never the letter",
-  },
-  {
-    what: "Saving a deadline",
-    where: "Your private list (Firestore)",
-    sent: "The date, title, sender, amount and letter type, and whether it's done. Never the letter",
-  },
-  { what: "Your name and address (Settings)", where: "This browser only", sent: "Never uploaded" },
-];
+// P-21: the rows are translated; the developer notes below stay English (marked lang="en").
+const ROW_KEYS = ["hw.r1", "hw.r2", "hw.r3", "hw.r4", "hw.r5", "hw.r6"] as const;
 
 const UNDER_THE_HOOD: { title: string; text: string }[] = [
   {
@@ -64,36 +43,37 @@ const UNDER_THE_HOOD: { title: string; text: string }[] = [
 ];
 
 export default function HowItWorks() {
+  const { t } = useT();
+  const rows = ROW_KEYS.map((k) => ({ what: t(`${k}.what`), where: t(`${k}.where`), sent: t(`${k}.sent`) }));
   return (
     <article className="mx-auto max-w-5xl space-y-10">
-      <PageHeader title="How it works">
-        LetterLens reads your letter on your device whenever it can. Your letter never leaves your device without your
-        approval, and when it does, your personal details are removed first.
+      <PageHeader title={t("hw.title")}>
+        {t("hw.lead")}
       </PageHeader>
 
       <section aria-labelledby="diagram-heading" className="space-y-4">
         <h2 id="diagram-heading" className="text-xl font-semibold">
-          One letter, two places, one gate
+          {t("hw.diagram")}
         </h2>
         <RouteDiagram />
       </section>
 
       <section aria-labelledby="steps-heading" className="space-y-4">
         <h2 id="steps-heading" className="text-xl font-semibold">
-          What happens to your letter
+          {t("hw.steps")}
         </h2>
         {/* Table on wide screens; stacked cards below sm so it stays readable at 375 px. */}
         <div className="hidden overflow-hidden rounded-xl border bg-card shadow-soft sm:block">
           <table className="w-full text-left text-sm">
             <thead className="bg-muted">
               <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">What happens</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Where</th>
-                <th scope="col" className="px-4 py-3 font-semibold">What's sent</th>
+                <th scope="col" className="px-4 py-3 font-semibold">{t("hw.colWhat")}</th>
+                <th scope="col" className="px-4 py-3 font-semibold">{t("hw.colWhere")}</th>
+                <th scope="col" className="px-4 py-3 font-semibold">{t("hw.colSent")}</th>
               </tr>
             </thead>
             <tbody>
-              {ROWS.map((r) => (
+              {rows.map((r) => (
                 <tr key={r.what} className="border-t align-top">
                   <th scope="row" className="w-1/4 p-4 font-semibold">{r.what}</th>
                   <td className="p-4">{r.where}</td>
@@ -104,22 +84,22 @@ export default function HowItWorks() {
           </table>
         </div>
         <ul className="space-y-2 sm:hidden">
-          {ROWS.map((r) => (
+          {rows.map((r) => (
             <li key={r.what} className="space-y-1 rounded-xl border bg-card p-4 text-sm">
               <p className="font-medium">{r.what}</p>
               <p>
-                <span className="text-muted-foreground">Where: </span>
+                <span className="text-muted-foreground">{t("hw.where")}</span>
                 {r.where}
               </p>
               <p>
-                <span className="text-muted-foreground">What's sent: </span>
+                <span className="text-muted-foreground">{t("hw.sent")}</span>
                 {r.sent}
               </p>
             </li>
           ))}
         </ul>
         <p className="text-sm text-muted-foreground">
-          Signing in, security checks and app settings also talk to Google's servers. They never include your letter.
+          {t("hw.servers")}
         </p>
       </section>
 
@@ -127,10 +107,10 @@ export default function HowItWorks() {
         <CollapsibleTrigger asChild>
           <Button variant="outline" className="group">
             <ChevronDown className="transition-transform group-data-[state=open]:rotate-180" aria-hidden />
-            Under the hood (for developers and judges)
+            {t("hw.hood")}
           </Button>
         </CollapsibleTrigger>
-        <CollapsibleContent className="grid gap-x-10 gap-y-6 pt-6 md:grid-cols-2">
+        <CollapsibleContent lang="en" className="grid gap-x-10 gap-y-6 pt-6 md:grid-cols-2">
           {UNDER_THE_HOOD.map((s) => (
             <section key={s.title} className="space-y-1.5">
               <h3 className="font-semibold">{s.title}</h3>
@@ -142,7 +122,7 @@ export default function HowItWorks() {
 
       <p>
         <Link to="/" className="rounded text-sm underline underline-offset-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          Back to reading a letter
+          {t("hw.back")}
         </Link>
       </p>
     </article>

@@ -3,7 +3,9 @@ import { onAuthStateChanged, type User } from "firebase/auth";
 import { Cloud } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { CLOUD_HINT, useCloud } from "@/hooks/useCloud";
+import { cloudHintKey, useCloud } from "@/hooks/useCloud";
+import { useT } from "@/hooks/useT";
+import { splitAt } from "@/lib/i18n";
 import { toUserError } from "@/lib/analysis";
 import { auth, isPopupCancelled, linkGoogle, signOutGoogle } from "@/lib/firebase";
 
@@ -16,6 +18,7 @@ export default function AccountLink() {
   const [email, setEmail] = useState<string | null>(() => googleEmail(auth.currentUser));
   const [busy, setBusy] = useState(false);
   const cloud = useCloud();
+  const { t, plural } = useT();
   useEffect(() => onAuthStateChanged(auth, (u) => setEmail(googleEmail(u))), []);
 
   async function link() {
@@ -23,11 +26,7 @@ export default function AccountLink() {
     try {
       const { user, moved } = await linkGoogle();
       setEmail(googleEmail(user));
-      toast.success(
-        moved
-          ? `Signed in. ${moved} deadline${moved === 1 ? "" : "s"} from this browser were added to your account.`
-          : "Linked. Your deadlines are now in your Google account.",
-      );
+      toast.success(moved ? plural("acc.moved", moved) : t("acc.linked"));
     } catch (e) {
       if (!isPopupCancelled(e)) toast.error(toUserError(e).message);
     } finally {
@@ -39,7 +38,7 @@ export default function AccountLink() {
     setBusy(true);
     try {
       await signOutGoogle();
-      toast("Signed out. Your deadlines stay in your Google account.");
+      toast(t("acc.signedOut"));
     } catch (e) {
       toast.error(toUserError(e).message);
     } finally {
@@ -50,31 +49,29 @@ export default function AccountLink() {
   return (
     <section aria-labelledby="account-heading" className="space-y-3 rounded-xl border bg-card p-5 shadow-soft sm:p-6">
       <h2 id="account-heading" className="flex items-center gap-2 text-lg font-semibold">
-        <Cloud className="size-5" aria-hidden /> Your deadlines on other devices
+        <Cloud className="size-5" aria-hidden /> {t("acc.heading")}
       </h2>
       {email === null ? (
         <>
           <p className="text-sm text-muted-foreground">
-            Saved deadlines are kept for this browser only. Link a Google account to open them on another device, and to
-            keep them if this browser&apos;s data is cleared. Google learns that you use LetterLens and your account gets
-            your email address. Only the deadline details are stored, never your letters.
+            {t("acc.intro")}
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={link} disabled={busy || cloud !== "ready"}>
-              Sign in with Google
+              {t("acc.signIn")}
             </Button>
-            {cloud !== "ready" && <span className="text-sm text-muted-foreground">{CLOUD_HINT[cloud]}</span>}
+            {cloud !== "ready" && <span className="text-sm text-muted-foreground">{t(cloudHintKey(cloud))}</span>}
           </div>
         </>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Linked to {email ? <strong className="font-medium text-foreground">{email}</strong> : "a Google account"}. Sign in
-            with the same account on another device to see your deadlines. On a shared computer, sign out when you&apos;re
-            done.
+            {splitAt(t("acc.linkedTo"), "email")[0]}
+            {email ? <strong className="font-medium text-foreground">{email}</strong> : t("acc.aGoogleAccount")}
+            {splitAt(t("acc.linkedTo"), "email")[1]} {t("acc.linkedBody")}
           </p>
           <Button variant="outline" onClick={signOut} disabled={busy}>
-            Sign out
+            {t("acc.signOut")}
           </Button>
         </>
       )}

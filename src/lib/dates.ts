@@ -83,13 +83,6 @@ export function formatLong(iso: string, locale?: Locale): string {
   return d ? format(d, "EEE, d MMM yyyy", { locale }) : iso;
 }
 
-export function relativeLabel(days: number): string {
-  if (days === 0) return "today";
-  if (days === 1) return "tomorrow";
-  if (days === -1) return "yesterday";
-  return days > 0 ? `in ${days} days` : `${-days} days overdue`;
-}
-
 // ---- P-08: relative deadlines ("innerhalb von 14 Tagen nach Zugang") ----
 
 export type PeriodUnit = "day" | "week" | "month";

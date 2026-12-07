@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_INPUT_CHARS, MAX_PAGES, MIN_TEXT_CHARS, TOO_MUCH_TEXT, visibleChars, type AnalysisInput } from "@/lib/analysis";
+import { MAX_INPUT_CHARS, MAX_PAGES, MIN_TEXT_CHARS, tooMuchText, visibleChars, type AnalysisInput } from "@/lib/analysis";
 import { prepareImage } from "@/lib/image";
 import { useT } from "@/hooks/useT";
 import type { MsgKey } from "@/lib/i18n";
@@ -272,7 +272,7 @@ function TextTab({ onSubmit, disabled }: Props) {
       <p id={`${id}-count`} className="text-sm text-muted-foreground">
         {t("up.chars", { n: text.length })}
         {!enough && ` · ${t("up.minChars", { n: MIN_TEXT_CHARS })}`}
-        {tooLong && <span className="text-destructive"> · {TOO_MUCH_TEXT}</span>}
+        {tooLong && <span className="text-destructive"> · {tooMuchText()}</span>}
       </p>
       <Button size="lg" onClick={() => onSubmit({ kind: "text", text })} disabled={!enough || tooLong || disabled}>
         {t("up.read")}

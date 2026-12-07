@@ -1,4 +1,4 @@
-import type { LetterType, Urgency } from "@/types";
+import type { LetterType } from "@/types";
 import type { PiiKind } from "./redact";
 import { plural, translate, type UiLang } from "./i18n";
 import { normalizeCurrency } from "./text";
@@ -16,12 +16,6 @@ export const LETTER_TYPE_LABEL: Record<LetterType, string> = {
   fine: "Fine (Bußgeld)",
   jobcenter: "Jobcenter / employment agency",
   other: "Other letter",
-};
-
-export const URGENCY_LABEL: Record<Urgency, string> = {
-  low: "Low urgency",
-  medium: "Medium urgency",
-  high: "High urgency",
 };
 
 const EUR = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });

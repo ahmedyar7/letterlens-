@@ -1,5 +1,6 @@
 import type { LetterType } from "@/types";
 import { parseIsoDate } from "./dates";
+import { translate, type MsgKey, type UiLang } from "./i18n";
 import { formatAmount, LETTER_TYPE_LABEL } from "./labels";
 import { looksLikeOrganisation } from "./orgs";
 import { redact, type UserProfile } from "./redact";
@@ -148,13 +149,14 @@ export function googleCalendarUrl(e: CalendarEvent): string {
 
 /** "letterlens-broadcast_fee-2026-12-15.ics" */
 /** The note under the Google Calendar button: exactly the parts googleCalendarUrl() sends for this event (LL-007). */
-export function googleDisclosure(e: CalendarEvent): string {
-  const parts = ["letter type"];
-  if (/^From: /m.test(e.description)) parts.push("sender");
-  if (/^Amount: /m.test(e.description)) parts.push("amount");
-  parts.push("task");
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
-  return `Google Calendar link: sends the date, the title and a note with the ${list} to Google.`;
+export function googleDisclosure(e: CalendarEvent, lang: UiLang = "en"): string {
+  const parts: MsgKey[] = ["gd.type"];
+  if (/^From: /m.test(e.description)) parts.push("gd.sender");
+  if (/^Amount: /m.test(e.description)) parts.push("gd.amount");
+  parts.push("gd.task");
+  const words = parts.map((k) => translate(lang, k));
+  const list = `${words.slice(0, -1).join(", ")} ${translate(lang, "gd.and")} ${words.at(-1)}`;
+  return translate(lang, "gd.text", { list });
 }
 
 export function icsFileName(dateIso: string, letterType: string): string {

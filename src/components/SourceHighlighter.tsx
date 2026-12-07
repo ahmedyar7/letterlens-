@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Lock } from "lucide-react";
+import { useT } from "@/hooks/useT";
 import type { TextSpan } from "@/lib/validate";
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 export default function SourceHighlighter({ text, activeSpan }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const markRef = useRef<HTMLElement>(null);
+  const { t } = useT();
 
   useEffect(() => {
     const box = boxRef.current;
@@ -27,15 +29,15 @@ export default function SourceHighlighter({ text, activeSpan }: Props) {
   return (
     <section aria-labelledby="letter-text-heading" className="space-y-3 rounded-xl border bg-card p-5 shadow-soft">
       <h2 id="letter-text-heading" className="flex flex-wrap items-baseline justify-between gap-x-3 text-base font-semibold">
-        Letter text
+        {t("sh.heading")}
         <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
-          <Lock className="size-3" aria-hidden /> stays on this device
+          <Lock className="size-3" aria-hidden /> {t("sh.stays")}
         </span>
       </h2>
-      <p className="text-sm text-muted-foreground">Click a deadline or an amount to see where the letter says it.</p>
+      <p className="text-sm text-muted-foreground">{t("sh.hint")}</p>
       {activeSpan === null && (
         <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          This field couldn't be found in the letter text — please verify it.
+          {t("sh.notFound")}
         </p>
       )}
       <div ref={boxRef} className="relative max-h-[60vh] overflow-y-auto rounded-lg border bg-background p-4 text-[15px] leading-relaxed whitespace-pre-wrap">

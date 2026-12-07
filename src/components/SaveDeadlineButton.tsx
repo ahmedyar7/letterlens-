@@ -8,12 +8,14 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import NeedsInternet from "@/components/NeedsInternet";
 import { useCloud } from "@/hooks/useCloud";
+import { useT } from "@/hooks/useT";
 import { toUserError, type AnalysisResult } from "@/lib/analysis";
 import { formatLong } from "@/lib/dates";
+import { splitAt } from "@/lib/i18n";
 import { toDeadlineData } from "@/lib/deadlineModel";
 import { ensureSignedIn } from "@/lib/firebase";
 import type { UserProfile } from "@/lib/redact";
-import { REASON_TEXT, type ValidatedDeadline, type ValidatedExtraction } from "@/lib/validate";
+import type { ValidatedDeadline, ValidatedExtraction } from "@/lib/validate";
 
 interface Props {
   deadline: ValidatedDeadline;
@@ -32,6 +34,7 @@ export default function SaveDeadlineButton({ deadline, extraction, source, profi
   const confirmId = useId();
   const navigate = useNavigate();
   const cloud = useCloud();
+  const { t, dateLocale } = useT();
   const unparseable = deadline.check.reasons.includes("date_unparseable");
 
   async function save() {
@@ -42,12 +45,12 @@ export default function SaveDeadlineButton({ deadline, extraction, source, profi
       const { saveDeadline } = await import("@/lib/deadlines");
       await saveDeadline(user.uid, toDeadlineData({ deadline, extraction, source, profile }));
       setPhase("saved");
-      const view = { label: "View", onClick: () => navigate("/deadlines") };
-      if (deadline.check.ok) toast.success("Saved to Deadlines", { action: view });
-      else toast.warning("Saved with a “Please verify” mark.", { action: view });
+      const view = { label: t("sd.view"), onClick: () => navigate("/deadlines") };
+      if (deadline.check.ok) toast.success(t("sd.saved"), { action: view });
+      else toast.warning(t("sd.savedVerify"), { action: view });
     } catch (e) {
       setPhase("idle");
-      toast.error(errorCode(e) === "permission-denied" ? "Couldn't save this deadline. Please reload the page." : toUserError(e).message);
+      toast.error(errorCode(e) === "permission-denied" ? t("sd.denied") : toUserError(e).message);
     }
   }
 
@@ -65,7 +68,7 @@ export default function SaveDeadlineButton({ deadline, extraction, source, profi
     return (
       <span className="inline-flex flex-wrap items-center gap-2">
         <Button size="sm" disabled>
-          <BookmarkPlus aria-hidden /> Save deadline
+          <BookmarkPlus aria-hidden /> {t("sd.save")}
         </Button>
         <NeedsInternet status={cloud} />
       </span>
@@ -77,15 +80,15 @@ export default function SaveDeadlineButton({ deadline, extraction, source, profi
       <Button size="sm" onClick={onClick} disabled={(phase !== "idle" && phase !== "confirming") || unparseable}>
         {phase === "saved" ? (
           <>
-            <Check aria-hidden /> Saved ✓
+            <Check aria-hidden /> {t("sd.savedBtn")}
           </>
         ) : phase === "saving" ? (
           <>
-            <Loader2 className="animate-spin" aria-hidden /> Saving…
+            <Loader2 className="animate-spin" aria-hidden /> {t("sd.saving")}
           </>
         ) : (
           <>
-            <BookmarkPlus aria-hidden /> Save deadline
+            <BookmarkPlus aria-hidden /> {t("sd.save")}
           </>
         )}
       </Button>
@@ -94,30 +97,32 @@ export default function SaveDeadlineButton({ deadline, extraction, source, profi
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="size-5 text-amber-700" aria-hidden /> Check this date first
+              <AlertTriangle className="size-5 text-amber-700" aria-hidden /> {t("sd.checkTitle")}
             </DialogTitle>
             <DialogDescription>
-              LetterLens couldn't confirm <strong className="text-foreground">{formatLong(deadline.dateIso)}</strong> in the letter.
+              {splitAt(t("sd.couldnt"), "date")[0]}
+              <strong className="text-foreground">{formatLong(deadline.dateIso, dateLocale)}</strong>
+              {splitAt(t("sd.couldnt"), "date")[1]}
             </DialogDescription>
           </DialogHeader>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {deadline.check.reasons.map((r) => (
-              <li key={r}>{REASON_TEXT[r]}</li>
+              <li key={r}>{t(`reason.${r}`)}</li>
             ))}
           </ul>
-          <p className="text-sm text-muted-foreground">It will be saved with a “Please verify” mark, also in calendar files.</p>
+          <p className="text-sm text-muted-foreground">{t("sd.markNote")}</p>
           <div className="flex items-center gap-2">
             <Checkbox id={confirmId} checked={checkedLetter} onCheckedChange={(v) => setCheckedLetter(v === true)} />
             <Label htmlFor={confirmId} className="font-normal">
-              I checked the letter and this date is correct
+              {t("sd.confirm")}
             </Label>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPhase("idle")}>
-              Cancel
+              {t("cancel")}
             </Button>
             <Button disabled={!checkedLetter} onClick={() => void save()}>
-              Save anyway
+              {t("sd.saveAnyway")}
             </Button>
           </DialogFooter>
         </DialogContent>
