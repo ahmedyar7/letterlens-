@@ -14,7 +14,7 @@ import { toUserError } from "@/lib/analysis";
 import { daysUntil, formatDe, relativeLabel } from "@/lib/dates";
 import { deleteDeadline, restoreDeadline, setStatus, storedToEvent, watchDeadlines, type StoredDeadline } from "@/lib/deadlines";
 import { downloadAllIcs, downloadIcs } from "@/lib/download";
-import { ensureSignedIn } from "@/lib/firebase";
+import { auth, ensureSignedIn } from "@/lib/firebase";
 import { formatAmount, LETTER_TYPE_LABEL } from "@/lib/labels";
 import { chipClass } from "@/lib/chip";
 
@@ -172,6 +172,7 @@ function DeadlineSections({ uid, items, today }: { uid: string; items: StoredDea
 
 /** LL-011: the list is tied to an anonymous sign-in in THIS browser. Say so, and offer a copy outside it. */
 function KeepACopy({ items }: { items: StoredDeadline[] }) {
+  if (auth.currentUser?.isAnonymous === false) return null; // P-20: linked to Google, kept in the account
   return (
     <div role="note" className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-amber-800 dark:bg-amber-950/40">
       <p className="flex items-start gap-2">
@@ -179,7 +180,7 @@ function KeepACopy({ items }: { items: StoredDeadline[] }) {
         <span>
           <strong className="font-semibold">These deadlines are only in this browser.</strong> Clearing site data, using
           another browser profile or a new device starts an empty list, and these can&apos;t be recovered. Keep a copy in
-          your calendar.
+          your calendar, or sign in with Google in Settings.
         </span>
       </p>
       <Button

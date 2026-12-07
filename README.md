@@ -46,7 +46,8 @@ your name, address and bank details into a chatbot is a privacy risk.
 - **Checklist:** a short to-do list built from the extracted facts (not from the letter text).
 - **Calendar:** download an `.ics` file (with a reminder 3 days before) or open a pre-filled Google Calendar event.
 - **Saved deadlines:** save a deadline to a personal list (anonymous sign-in). Only the deadline's facts are stored,
-  never the letter. "Download all as .ics" keeps a copy outside the browser.
+  never the letter. "Download all as .ics" keeps a copy outside the browser, or sign in with Google in Settings to
+  open the list on other devices.
 - **Works offline** after the first visit, for reading letters with Gemini Nano (installable PWA).
 
 ![Approval preview: the letter on this device next to the redacted text that would be sent](docs/screenshots/02-approval-preview.png)
@@ -114,6 +115,7 @@ the SDK's `inferenceSource`, so it reports where the answer was really made.
 | Google Calendar link | Date, title, and a note with the letter type, sender, amount and task (the note under the button lists exactly which) | Google Calendar, in a new tab | When you click the button |
 | `.ics` download | Nothing | A file saved on your computer | When you click the button |
 | Sign-in | An anonymous account ID | Firebase Authentication | On start |
+| Google sign-in (optional) | Your Google account's name and email, linked to the account ID | Firebase Authentication, Google | When you click Sign in with Google in Settings |
 | App Check | A reCAPTCHA Enterprise check of the browser | Google reCAPTCHA / Firebase App Check | On start, for every cloud request |
 | Remote Config | A config fetch (no letter data) | Firebase Remote Config | On start |
 
@@ -273,7 +275,8 @@ or a permission error.
 1. **Create the project** in the [Firebase console](https://console.firebase.google.com) and add a **Web app**. Copy
    its config into `.env.local`. Point the CLI at your project with `firebase use --add` (the committed
    [`.firebaserc`](.firebaserc) points at the original project).
-2. **Authentication** → Sign-in method → enable **Anonymous**. Without it, saving deadlines fails.
+2. **Authentication** → Sign-in method → enable **Anonymous**. Without it, saving deadlines fails. Also enable
+   **Google** for "Sign in with Google" in Settings, and add your Hosting domain under Settings → Authorized domains.
 3. **Firestore** → create a database in production mode. Then deploy the rules:
    ```bash
    firebase deploy --only firestore:rules
@@ -378,7 +381,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 406 tests in 31 files (Vitest)
+npm test             # 409 tests in 32 files (Vitest)
 npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
@@ -443,9 +446,10 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 - **Redaction limits:** see [Redaction](#redaction-what-it-catches-and-what-it-doesnt). Always check the preview.
 - **Not everything is validated:** the summary and urgency are shown as the model gave them. The letter type check
   only catches a clear contradiction with the keywords.
-- **Saved deadlines are tied to an anonymous account in this browser.** Clearing site data, another browser profile or
-  a new device starts with an empty list, and the old list can't be recovered. Use "Download all as .ics" to keep a
-  copy.
+- **Saved deadlines are tied to an anonymous account in this browser** until you sign in with Google in Settings.
+  Clearing site data, another browser profile or a new device starts with an empty list, and the old list can't be
+  recovered. Use "Download all as .ics" to keep a copy. Signing in to a Google account that is already linked on
+  another device copies this browser's deadlines into it; the anonymous copies stay behind, unreachable.
 - **Merged deadlines:** a saved deadline's ID is built from the due date, letter type, sender and amount, so saving the
   same letter again updates the entry. Two different tasks from one sender with the same date and amount share one entry.
 - **Explain more on the device is English only, without the German reply:** Gemini Nano's output languages don't

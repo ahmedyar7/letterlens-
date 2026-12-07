@@ -59,7 +59,7 @@ const UNDER_THE_HOOD: { title: string; text: string }[] = [
   },
   {
     title: "Security and storage",
-    text: "App Check is required for every AI call, so only this app can use them. You're signed in anonymously. Firestore security rules accept only the metadata fields of a deadline, so the letter text can't be stored. Remote Config can change model names and prompt text, never where data goes. A service worker caches only the app's own files, so letters can be read with Wi-Fi off; AI answers and database data are never cached.",
+    text: "App Check is required for every AI call, so only this app can use them. You're signed in anonymously, unless you sign in with Google in Settings to see your deadlines on other devices. Firestore security rules accept only the metadata fields of a deadline, so the letter text can't be stored. Remote Config can change model names and prompt text, never where data goes. A service worker caches only the app's own files, so letters can be read with Wi-Fi off; AI answers and database data are never cached.",
   },
 ];
 
