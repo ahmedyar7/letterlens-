@@ -41,6 +41,13 @@
       },
       "valueType": "JSON",
       "description": "Explain more languages to offer, in order. Allowed: \"ur\", \"ar\", \"tr\", \"en\"."
+    },
+    "enabled_countries": {
+      "defaultValue": {
+        "value": "[\"de\",\"at\",\"fr\"]"
+      },
+      "valueType": "JSON",
+      "description": "Countries offered under \"Letter from\". Allowed: \"de\", \"at\", \"fr\". \"de\" is always on; a country left out falls back to Germany."
     }
   }
 }

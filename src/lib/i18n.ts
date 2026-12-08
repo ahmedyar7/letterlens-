@@ -500,6 +500,7 @@ const en = {
   "country.fr": "France",
   "letterLang.de": "German",
   "letterLang.fr": "French",
+  "country.beta": "{name} (beta)",
 };
 
 export type MsgKey = keyof typeof en;
@@ -998,6 +999,7 @@ const de: Messages = {
   "country.fr": "Frankreich",
   "letterLang.de": "Deutsch",
   "letterLang.fr": "Französisch",
+  "country.beta": "{name} (Beta)",
 };
 
 const tr: Messages = {
@@ -1493,6 +1495,7 @@ const tr: Messages = {
   "country.fr": "Fransa",
   "letterLang.de": "Almanca",
   "letterLang.fr": "Fransızca",
+  "country.beta": "{name} (beta)",
 };
 
 export const UI_LANGS = [

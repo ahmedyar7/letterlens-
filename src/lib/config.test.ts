@@ -32,6 +32,7 @@ const APP_CONFIG_FIELDS: Record<keyof AppConfig, true> = {
   extractCloudModel: true,
   letterTypeHints: true,
   explainLanguages: true,
+  enabledCountries: true,
 };
 
 describe("getConfig before Remote Config loads", () => {
@@ -43,6 +44,7 @@ describe("getConfig before Remote Config loads", () => {
       extractCloudModel: "gemini-3.5-flash-lite",
       letterTypeHints: DEFAULT_LETTER_TYPE_HINTS,
       explainLanguages: ["ur", "ar", "tr", "en"],
+      enabledCountries: ["de", "at", "fr"],
     });
   });
 
@@ -128,6 +130,12 @@ describe("validateConfig — JSON keys", () => {
   it("filters languages to the allow-list, deduped, in config order", () => {
     expect(validateConfig({ explain_languages: '["xx", "en", "ur", "en"]' }).explainLanguages).toEqual(["en", "ur"]);
     expect(validateConfig({ explain_languages: '["xx"]' }).explainLanguages).toEqual(["ur", "ar", "tr", "en"]);
+  });
+
+  it("plan.md step 6: enabled_countries is filtered to COUNTRIES and always keeps Germany", () => {
+    expect(validateConfig({ enabled_countries: '["fr", "xx", "fr"]' }).enabledCountries).toEqual(["de", "fr"]);
+    expect(validateConfig({ enabled_countries: "[]" }).enabledCountries).toEqual(["de"]);
+    expect(validateConfig({ enabled_countries: "{bad" }).enabledCountries).toEqual(["de", "at", "fr"]);
   });
 });
 
