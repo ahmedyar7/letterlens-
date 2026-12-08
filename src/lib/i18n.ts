@@ -501,6 +501,8 @@ const en = {
   "letterLang.de": "German",
   "letterLang.fr": "French",
   "country.beta": "{name} (beta)",
+  "country.es": "Spain",
+  "letterLang.es": "Spanish",
 };
 
 export type MsgKey = keyof typeof en;
@@ -1000,6 +1002,8 @@ const de: Messages = {
   "letterLang.de": "Deutsch",
   "letterLang.fr": "Französisch",
   "country.beta": "{name} (Beta)",
+  "country.es": "Spanien",
+  "letterLang.es": "Spanisch",
 };
 
 const tr: Messages = {
@@ -1496,6 +1500,8 @@ const tr: Messages = {
   "letterLang.de": "Almanca",
   "letterLang.fr": "Fransızca",
   "country.beta": "{name} (beta)",
+  "country.es": "İspanya",
+  "letterLang.es": "İspanyolca",
 };
 
 export const UI_LANGS = [

@@ -25,8 +25,8 @@ export default defineConfig({
         // other two stay deployed, so an older browser can still read photos online, just not offline.
         // P-22: pdf.js (~0.45 MB + a 1.3 MB worker, *.mjs) isn't precached either: it loads only when a PDF is picked,
         // so opening a PDF needs internet the first time.
-        // plan.md step 4.1: French OCR data (0.7 MB) isn't precached either; only French letters need it.
-        globIgnores: ["**/og-image.png", "**/tesseract/tesseract-core-lstm.wasm.js", "**/tesseract/tesseract-core-simd-lstm.wasm.js", "**/assets/pdf-*.js", "**/tesseract/lang/fra.*"],
+        // plan.md step 4.1: French and Spanish OCR data (0.7 / 2.1 MB) aren't precached either; only those letters need them.
+        globIgnores: ["**/og-image.png", "**/tesseract/tesseract-core-lstm.wasm.js", "**/tesseract/tesseract-core-simd-lstm.wasm.js", "**/assets/pdf-*.js", "**/tesseract/lang/fra.*", "**/tesseract/lang/spa.*"],
         // The Tesseract core files are ~3.9 MB each (WASM embedded in JS); Workbox's default limit is 2 MiB.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: "/index.html",

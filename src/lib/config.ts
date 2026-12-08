@@ -192,7 +192,7 @@ const DESCRIPTIONS: Record<ConfigKey, string> = {
   extract_cloud_model: "Cloud model for Route B extraction. gemini-* only; 1.x/2.x are rejected.",
   letter_type_hints: "German keywords per letter type, filled into {{letter_type_hints}}.",
   explain_languages: 'Explain more languages to offer, in order. Allowed: "ur", "ar", "tr", "en".',
-  enabled_countries: 'Countries offered under "Letter from". Allowed: "de", "at", "fr". "de" is always on; a country left out falls back to Germany.',
+  enabled_countries: 'Countries offered under "Letter from". Allowed: "de", "at", "fr", "es". "de" is always on; a country left out falls back to Germany.',
 };
 
 export function buildRemoteConfigTemplate() {

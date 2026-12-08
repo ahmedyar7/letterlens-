@@ -20,7 +20,7 @@ export type LetterType = (typeof LETTER_TYPES)[number];
  * Only add a country together with its rule set and tests: a country without its own rules would redact with the
  * wrong patterns. Mirrored in firestore.rules (sync test).
  */
-export const COUNTRIES = ["de", "at", "fr"] as const;
+export const COUNTRIES = ["de", "at", "fr", "es"] as const;
 export type Country = (typeof COUNTRIES)[number];
 
 export const URGENCIES = ["low", "medium", "high"] as const;

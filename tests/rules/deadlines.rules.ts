@@ -78,6 +78,7 @@ describe("firestore.rules — users/{uid}/deadlines/{id}", () => {
     await assertSucceeds(setDoc(aliceDoc(), { ...VALID(), country: "de" }));
     await assertSucceeds(setDoc(aliceDoc("d-at"), { ...VALID(), country: "at" }));
     await assertSucceeds(setDoc(aliceDoc("d-fr"), { ...VALID(), country: "fr" }));
+    await assertSucceeds(setDoc(aliceDoc("d-es"), { ...VALID(), country: "es" }));
     await assertFails(setDoc(aliceDoc(), { ...VALID(), country: "xx" }));
     await assertFails(setDoc(aliceDoc(), { ...VALID(), country: 1 }));
   });

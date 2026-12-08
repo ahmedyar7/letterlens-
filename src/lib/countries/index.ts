@@ -3,11 +3,12 @@ import { getConfig } from "../config";
 import type { LetterTypeHints } from "../prompts";
 import { AT } from "./at";
 import { DE } from "./de";
+import { ES } from "./es";
 import { FR } from "./fr";
 import type { CountryPack } from "./types";
 
 // plan.md step 2: the rule set for each country in COUNTRIES. Pure: no storage, no React.
-const PACKS: Record<Country, CountryPack> = { de: DE, at: AT, fr: FR };
+const PACKS: Record<Country, CountryPack> = { de: DE, at: AT, fr: FR, es: ES };
 
 export const packFor = (country: Country): CountryPack => PACKS[country];
 

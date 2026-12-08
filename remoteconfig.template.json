@@ -44,10 +44,10 @@
     },
     "enabled_countries": {
       "defaultValue": {
-        "value": "[\"de\",\"at\",\"fr\"]"
+        "value": "[\"de\",\"at\",\"fr\",\"es\"]"
       },
       "valueType": "JSON",
-      "description": "Countries offered under \"Letter from\". Allowed: \"de\", \"at\", \"fr\". \"de\" is always on; a country left out falls back to Germany."
+      "description": "Countries offered under \"Letter from\". Allowed: \"de\", \"at\", \"fr\", \"es\". \"de\" is always on; a country left out falls back to Germany."
     }
   }
 }

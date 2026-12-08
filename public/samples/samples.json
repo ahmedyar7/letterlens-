@@ -128,5 +128,50 @@
     "expectedLetterType": "rent",
     "expectedDeadline": "2027-02-01",
     "expectedAmount": 612.5
+  },
+  {
+    "file": "16-es-extranjeria.png",
+    "label": "Extranjería – TIE appointment",
+    "description": "Fingerprint appointment with documents to bring, NIE in the subject",
+    "country": "es",
+    "expectedLetterType": "residence_permit",
+    "expectedDeadline": "2027-01-12",
+    "expectedAmount": null
+  },
+  {
+    "file": "17-es-hacienda.png",
+    "label": "Tax office – IRPF to pay",
+    "description": "Amount 1.248,00 € and a numeric payment deadline",
+    "country": "es",
+    "expectedLetterType": "tax",
+    "expectedDeadline": "2027-01-20",
+    "expectedAmount": 1248
+  },
+  {
+    "file": "18-es-seguro.png",
+    "label": "Health insurance – enrolment certificate",
+    "description": "\"En el plazo de quince días\" from the letter date, policy number and phone",
+    "country": "es",
+    "expectedLetterType": "health_insurance",
+    "expectedDeadline": "2026-12-19",
+    "expectedAmount": null
+  },
+  {
+    "file": "19-es-matricula.png",
+    "label": "University – second tuition instalment",
+    "description": "Tuition instalment with a written date",
+    "country": "es",
+    "expectedLetterType": "university",
+    "expectedDeadline": "2027-01-31",
+    "expectedAmount": 742.3
+  },
+  {
+    "file": "20-es-alquiler.png",
+    "label": "Rent update",
+    "description": "New monthly rent from \"1 de febrero de 2027\"",
+    "country": "es",
+    "expectedLetterType": "rent",
+    "expectedDeadline": "2027-02-01",
+    "expectedAmount": 685
   }
 ]
