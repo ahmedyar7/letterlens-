@@ -5,6 +5,7 @@ import { getNanoStatus } from "@/hooks/useNano";
 import { logActivity } from "@/lib/activityLog";
 import { EXPLAIN_BAD_JSON, explainInCloud, explainOnDevice, restoreExplanation, type ExplainLang } from "@/lib/explain";
 import { isAppCheckStalled } from "@/lib/firebase";
+import { packFor } from "@/lib/countries";
 import { redactForCloud } from "@/lib/pii";
 import { isProfileSet, profileFor } from "@/lib/profile";
 import type { RedactionMap } from "@/lib/redact";
@@ -78,6 +79,7 @@ export function useExplain(result: AnalysisResult) {
         profile: profileFor(result.input),
         piiSpans: result.piiSpans,
         amounts: result.extraction.amounts.map((a) => a.value),
+        pack: packFor(result.extraction.country),
       });
       setState({ phase: "sending", requestId, lang: "en", onDevice: true });
       deviceAbortRef.current?.abort();
@@ -130,6 +132,7 @@ export function useExplain(result: AnalysisResult) {
         profile,
         piiSpans: result.piiSpans,
         amounts: result.extraction.amounts.map((a) => a.value),
+        pack: packFor(result.extraction.country),
       });
       pendingRef.current = { requestId, redacted: r.redacted, map: r.map };
       setState({

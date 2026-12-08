@@ -1,6 +1,7 @@
 import type { InferenceSource } from "firebase/ai";
-import type { LetterType } from "@/types";
+import type { Country, LetterType } from "@/types";
 import { buildEventText, EVENT_FOOTER, safeSenderName, type CalendarEvent } from "./calendar";
+import { packFor } from "./countries";
 import { formatAmount, LETTER_TYPE_LABEL } from "./labels";
 import { redact, type UserProfile } from "./redact";
 import type { ValidatedDeadline, ValidatedExtraction } from "./validate";
@@ -26,6 +27,8 @@ export interface DeadlineData {
   inferenceSource: InferenceSource;
   /** false: the date failed validation and the user confirmed it by hand before saving (LL-003) */
   verified: boolean;
+  /** the letter's country (plan.md step 2). Documents saved before it existed read as "de". */
+  country: Country;
 }
 
 /** Exactly the fields firestore.rules allows. Keep in sync with firestore.rules. */
@@ -39,6 +42,7 @@ export const DEADLINE_FIELDS = [
   "status",
   "inferenceSource",
   "verified",
+  "country",
   "createdAt",
 ] as const;
 
@@ -51,17 +55,19 @@ export function toDeadlineData(input: {
   profile?: UserProfile;
 }): DeadlineData {
   const { deadline, extraction, source, profile } = input;
+  const pack = packFor(extraction.country);
   // LL-003 / LL-016: only an amount that passed validation (found in the letter, currency normalised to "EUR").
   const first = extraction.amounts.find((a) => a.check.ok && Number.isFinite(a.value) && a.value > 0);
   const amount = first ? { value: first.value, currency: first.currency } : null;
   // LL-007: a private sender's name is never stored; see safeSenderName().
-  const senderName = redact(safeSenderName(extraction.senderName, extraction.letterType), { profile }).redacted.slice(0, SENDER_MAX);
+  const senderName = redact(safeSenderName(extraction.senderName, extraction.letterType, pack), { profile, pack }).redacted.slice(0, SENDER_MAX);
   const { title } = buildEventText({
     what: deadline.what,
     senderName,
     letterType: extraction.letterType,
     amount,
     profile,
+    pack,
   });
   // Explicit object literal: only allow-listed fields can ever reach Firestore.
   return {
@@ -73,6 +79,7 @@ export function toDeadlineData(input: {
     status: "open",
     inferenceSource: source,
     verified: deadline.check.ok,
+    country: extraction.country,
   };
 }
 

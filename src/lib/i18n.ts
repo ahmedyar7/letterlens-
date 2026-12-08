@@ -494,6 +494,8 @@ const en = {
   "up.pdfCut": "Only the first {n} pages of this PDF were added (a letter can have up to {max} pages).",
   "up.pdfPage": "{name}, page {n}",
   "up.pdfOffline": "Opening a PDF needs internet the first time. Connect, or take photos of the pages.",
+  "country.label": "Letter from",
+  "country.de": "Germany",
 };
 
 export type MsgKey = keyof typeof en;
@@ -986,6 +988,8 @@ const de: Messages = {
   "up.pdfCut": "Nur die ersten {n} Seiten dieses PDFs wurden hinzugefügt (ein Brief kann bis zu {max} Seiten haben).",
   "up.pdfPage": "{name}, Seite {n}",
   "up.pdfOffline": "Zum ersten Öffnen eines PDFs brauchst du Internet. Verbinde dich oder fotografiere die Seiten.",
+  "country.label": "Brief aus",
+  "country.de": "Deutschland",
 };
 
 const tr: Messages = {
@@ -1475,6 +1479,8 @@ const tr: Messages = {
   "up.pdfCut": "Bu PDF'in yalnızca ilk {n} sayfası eklendi (bir mektup en fazla {max} sayfa olabilir).",
   "up.pdfPage": "{name}, sayfa {n}",
   "up.pdfOffline": "Bir PDF'i ilk kez açmak için internet gerekir. Bağlan ya da sayfaların fotoğrafını çek.",
+  "country.label": "Mektubun geldiği ülke",
+  "country.de": "Almanya",
 };
 
 export const UI_LANGS = [

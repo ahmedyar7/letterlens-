@@ -1,3 +1,4 @@
+import type { Country } from "@/types";
 import type { LetterTypeHints } from "../prompts";
 
 /**
@@ -7,7 +8,7 @@ import type { LetterTypeHints } from "../prompts";
  * modules: `g` ones are used with matchAll/replace, the others with test/exec.
  */
 export interface CountryPack {
-  code: "de";
+  code: Country;
   /** Tesseract language data under public/tesseract/lang/ */
   ocrLang: string;
   /** The letter's language for Gemini Nano's expectedInputs (Chrome only accepts some; plan.md step 0). */

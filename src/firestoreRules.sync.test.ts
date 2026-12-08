@@ -26,3 +26,14 @@ describe("firestore.rules is in sync with LETTER_TYPES (LL-013)", () => {
     expect(quoted(inRules, "'")).toEqual(quoted(declared, '"'));
   });
 });
+
+describe("firestore.rules is in sync with COUNTRIES (plan.md step 2)", () => {
+  it("accepts exactly the countries in src/types.ts", () => {
+    const quoted = (s: string, q: string) => [...s.matchAll(new RegExp(`${q}([a-z]+)${q}`, "g"))].map((m) => m[1]).sort();
+    const rules = readFileSync("firestore.rules", "utf8");
+    const inRules = /d\.get\('country', 'de'\) in \[([^\]]*)\]/.exec(rules)?.[1] ?? "";
+    const declared = /COUNTRIES = \[([^\]]*)\]/.exec(readFileSync("src/types.ts", "utf8"))?.[1] ?? "";
+    expect(quoted(declared, '"')).toContain("de");
+    expect(quoted(inRules, "'")).toEqual(quoted(declared, '"'));
+  });
+});

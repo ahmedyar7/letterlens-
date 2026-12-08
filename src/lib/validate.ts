@@ -1,4 +1,4 @@
-import type { Amount, Deadline, Extraction } from "@/types";
+import type { Amount, Country, Deadline, Extraction } from "@/types";
 import { addPeriod, daysUntil, findGermanDates, findLetterDate, findRelativePeriods, parseIsoDate, type RelativePeriod } from "./dates";
 import { getConfig } from "./config";
 import { DE } from "./countries/de";
@@ -78,6 +78,8 @@ export interface RedFlag {
 }
 
 export interface ValidatedExtraction extends Omit<Extraction, "deadlines" | "amounts"> {
+  /** The country whose rules checked this letter (plan.md step 2). Later redaction (Explain, checklist, saving) uses it too. */
+  country: Country;
   typeMismatch: TypeMismatch | null;
   redFlags: RedFlag[];
   deadlines: ValidatedDeadline[];
@@ -303,6 +305,7 @@ export function validate(
     amounts,
     noDeadlineFound: deadlines.length === 0 && received.length === 0,
     receivedPeriods: received,
+    country: pack.code,
     typeMismatch: checkLetterType(extraction.letterType, ocrText, hints),
     redFlags: redFlags(ocrText, pack),
     allOk: deadlines.every((d) => d.check.ok) && amounts.every((a) => a.check.ok),

@@ -1,4 +1,6 @@
 import type { LetterType } from "@/types";
+import { DE } from "./countries/de";
+import type { CountryPack } from "./countries/types";
 import { parseIsoDate } from "./dates";
 import { translate, type MsgKey, type UiLang } from "./i18n";
 import { formatAmount, LETTER_TYPE_LABEL } from "./labels";
@@ -29,10 +31,10 @@ function truncate(s: string, max: number): string {
  * The sender as stored (Firestore) and sent (Google Calendar), LL-007. A rent letter, or a sender that isn't clearly
  * an organisation, can be a private person (a landlord): then the letter-type label is used instead of the name.
  */
-export function safeSenderName(senderName: string, letterType: string): string {
+export function safeSenderName(senderName: string, letterType: string, pack: CountryPack = DE): string {
   const typeLabel = LETTER_TYPE_LABEL[letterType as LetterType] ?? LETTER_TYPE_LABEL.other;
   const name = senderName.trim();
-  if (!name || letterType === "rent" || !looksLikeOrganisation(name)) return typeLabel;
+  if (!name || letterType === "rent" || !looksLikeOrganisation(name, pack)) return typeLabel;
   return name;
 }
 
@@ -42,13 +44,15 @@ export function buildEventText(input: {
   letterType: string;
   amount?: { value: number; currency: string } | null;
   profile?: UserProfile;
+  /** the letter's country rules (plan.md step 2); default Germany */
+  pack?: CountryPack;
 }): { title: string; description: string } {
   const typeLabel = LETTER_TYPE_LABEL[input.letterType as LetterType] ?? LETTER_TYPE_LABEL.other;
   const what = input.what.trim() || typeLabel;
   // The label is already in "Letter: …"; don't repeat it as the sender.
-  const safe = safeSenderName(input.senderName ?? "", input.letterType);
+  const safe = safeSenderName(input.senderName ?? "", input.letterType, input.pack);
   const sender = safe === typeLabel ? "" : safe;
-  const clean = (s: string) => redact(s, { profile: input.profile }).redacted;
+  const clean = (s: string) => redact(s, { profile: input.profile, pack: input.pack }).redacted;
 
   const title = truncate(clean(sender ? `${what} — ${sender}` : what), TITLE_MAX);
   const lines = [`Letter: ${typeLabel}`];

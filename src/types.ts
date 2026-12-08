@@ -15,6 +15,14 @@ export const LETTER_TYPES = [
 ] as const;
 export type LetterType = (typeof LETTER_TYPES)[number];
 
+/**
+ * Countries whose letters LetterLens can read (plan.md step 2). One rule set per country in src/lib/countries/.
+ * Only add a country together with its rule set and tests: a country without its own rules would redact with the
+ * wrong patterns. Mirrored in firestore.rules (sync test).
+ */
+export const COUNTRIES = ["de"] as const;
+export type Country = (typeof COUNTRIES)[number];
+
 export const URGENCIES = ["low", "medium", "high"] as const;
 export type Urgency = (typeof URGENCIES)[number];
 
