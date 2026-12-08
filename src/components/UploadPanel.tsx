@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Camera, FileImage, FolderOpen, Lock, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MAX_INPUT_CHARS, MAX_PAGES, MIN_TEXT_CHARS, tooMuchText, visibleChars, type AnalysisInput } from "@/lib/analysis";
 import { heicToPng, prepareImage } from "@/lib/image";
 import { useT } from "@/hooks/useT";
+import { getCountry, subscribeCountry } from "@/lib/country";
 import type { SampleOracle } from "@/types";
 
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -328,6 +329,7 @@ function SampleTab({ onSubmit, disabled }: Props) {
   const [file, setFile] = useState<string>("");
   const groupName = useId();
   const { t } = useT();
+  const country = useSyncExternalStore(subscribeCountry, getCountry, () => "de" as const);
 
   useEffect(() => {
     let alive = true;
@@ -336,7 +338,6 @@ function SampleTab({ onSubmit, disabled }: Props) {
       .then((s) => {
         if (!alive) return;
         setSamples(s);
-        setFile((f) => f || s[0]?.file || "");
       })
       .catch(() => alive && setLoadError(true));
     return () => {
@@ -344,7 +345,9 @@ function SampleTab({ onSubmit, disabled }: Props) {
     };
   }, []);
 
-  const selected = samples.find((s) => s.file === file);
+  // plan.md step 3: only the samples of the chosen country, so a sample is always read with its own rules.
+  const shown = samples.filter((s) => (s.country ?? "de") === country);
+  const selected = shown.find((s) => s.file === file) ?? shown[0];
   if (loadError) return <p className="text-sm text-destructive">{t("up.samplesError")}</p>;
 
   return (
@@ -352,18 +355,18 @@ function SampleTab({ onSubmit, disabled }: Props) {
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_9.5rem] sm:items-start">
         <fieldset className="min-w-0 space-y-2">
           <legend className="mb-2 text-sm font-medium">{t("up.sampleLegend")}</legend>
-          {samples.map((s) => (
+          {shown.map((s) => (
             <label
               key={s.file}
               className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50 ${
-                s.file === file ? "border-primary bg-secondary/70" : "hover:bg-muted/60"
+                s === selected ? "border-primary bg-secondary/70" : "hover:bg-muted/60"
               }`}
             >
               <input
                 type="radio"
                 name={groupName}
                 value={s.file}
-                checked={s.file === file}
+                checked={s === selected}
                 onChange={() => setFile(s.file)}
                 className="mt-1 size-4 shrink-0 accent-primary outline-none"
               />

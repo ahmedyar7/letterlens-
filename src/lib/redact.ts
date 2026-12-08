@@ -204,7 +204,9 @@ function redactAddressBlocks(r: Redactor) {
   for (let i = 0; i < lines.length; i++) {
     if (!r.pack.postcodeLineRe.test(bare(lines[i]))) continue;
     const above: number[] = [];
-    for (let j = i - 1; j >= 0 && above.length < BLOCK_LINES_ABOVE && bare(lines[j]).trim(); j--) {
+    // OCR often puts an empty line between the street and the postcode line: skip ONE such gap.
+    const start = i >= 2 && !bare(lines[i - 1]).trim() ? i - 2 : i - 1;
+    for (let j = start; j >= 0 && above.length < BLOCK_LINES_ABOVE && bare(lines[j]).trim(); j--) {
       if (!r.pack.addressWordLineRe.test(bare(lines[j]))) above.push(j);
     }
     // An organisation's block, or a contact footer ("Tel. … / Mail …"), is not the recipient.

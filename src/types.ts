@@ -64,6 +64,8 @@ export interface SampleOracle {
   label: string;
   /** one line, shown in the "Try a sample" picker */
   description?: string;
+  /** the country the letter comes from; missing = "de" (plan.md step 3) */
+  country?: Country;
   expectedLetterType: LetterType;
   expectedDeadline: string | null; // YYYY-MM-DD
   expectedAmount: number | null;

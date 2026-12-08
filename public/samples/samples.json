@@ -38,5 +38,50 @@
     "expectedLetterType": "rent",
     "expectedDeadline": "2027-01-31",
     "expectedAmount": 40
+  },
+  {
+    "file": "06-at-orf-beitrag.png",
+    "label": "ORF-Beitrag reminder",
+    "description": "Austrian broadcast fee with a \"Jänner\" date",
+    "country": "at",
+    "expectedLetterType": "broadcast_fee",
+    "expectedDeadline": "2027-01-15",
+    "expectedAmount": 46.2
+  },
+  {
+    "file": "07-at-aufenthaltstitel.png",
+    "label": "Residence permit appointment (Vienna)",
+    "description": "Appointment with a list of documents to bring",
+    "country": "at",
+    "expectedLetterType": "residence_permit",
+    "expectedDeadline": "2027-01-12",
+    "expectedAmount": null
+  },
+  {
+    "file": "08-at-gesundheitskasse.png",
+    "label": "Health insurance – study confirmation",
+    "description": "\"Binnen 14 Tagen\" from the letter date, with a social security number",
+    "country": "at",
+    "expectedLetterType": "health_insurance",
+    "expectedDeadline": "2026-12-18",
+    "expectedAmount": null
+  },
+  {
+    "file": "09-at-finanzamt.png",
+    "label": "Tax office – back payment",
+    "description": "Amount and date, Austrian Steuernummer",
+    "country": "at",
+    "expectedLetterType": "tax",
+    "expectedDeadline": "2027-01-29",
+    "expectedAmount": 318
+  },
+  {
+    "file": "10-at-studienbeitrag.png",
+    "label": "Tuition and ÖH fee",
+    "description": "University fee with an Austrian IBAN",
+    "country": "at",
+    "expectedLetterType": "university",
+    "expectedDeadline": "2027-01-31",
+    "expectedAmount": 748.92
   }
 ]

@@ -49,6 +49,12 @@ describe("Austria pack (plan.md step 3)", () => {
     expect(redacted).toContain("31. Jänner 2027"); // the deadline stays readable
   });
 
+  it("redacts the street when OCR leaves an empty line above the postcode (as on the AT sample PNGs)", () => {
+    const { redacted } = redact("Ayesha Khan Wien, am 2. Dezember 2026\nBeispielgasse 12/3/7\n\n1020 Wien\n\nText", { pack: AT });
+    expect(redacted).not.toContain("Beispielgasse");
+    expect(redacted).not.toContain("1020");
+  });
+
   it("knows Austrian offices, letter types and the home IBAN", () => {
     expect(looksLikeOrganisation("ÖGK", AT)).toBe(true);
     expect(looksLikeOrganisation("Bezirkshauptmannschaft Musterbezirk", AT)).toBe(true);
