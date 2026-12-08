@@ -20,13 +20,19 @@ async function bitmapToPng(bitmap: ImageBitmap, scale: number): Promise<Blob | n
   return canvasToPng(canvas);
 }
 
-/** Downscales images whose longest side is > 2400 px (EXIF orientation respected) to PNG; otherwise returns the original. */
-export async function prepareImage(file: Blob): Promise<Blob> {
+/**
+ * Downscales images whose longest side is > 2400 px (EXIF orientation respected) to PNG; otherwise returns the original.
+ * `toPng`: always re-encode as PNG (for HEIC, which OCR can't read), and fail instead of returning the original.
+ */
+export async function prepareImage(file: Blob, toPng = false): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {
     const longest = Math.max(bitmap.width, bitmap.height);
-    if (longest <= MAX_IMAGE_SIDE) return file;
-    return (await bitmapToPng(bitmap, MAX_IMAGE_SIDE / longest)) ?? file;
+    if (longest <= MAX_IMAGE_SIDE && !toPng) return file;
+    const png = await bitmapToPng(bitmap, Math.min(1, MAX_IMAGE_SIDE / longest));
+    if (png) return png;
+    if (toPng) throw new Error("IMAGE_ENCODE_FAILED");
+    return file;
   } finally {
     bitmap.close();
   }
@@ -37,16 +43,4 @@ export async function prepareImage(file: Blob): Promise<Blob> {
  * system can't decode HEIC (the caller then asks for a JPEG).
  * ponytail: no decoder library; add one (e.g. heic2any, lazy-loaded) if many users hit the JPEG message.
  */
-export async function heicToPng(file: Blob): Promise<Blob | null> {
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  } catch {
-    return null;
-  }
-  try {
-    return await bitmapToPng(bitmap, Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height)));
-  } finally {
-    bitmap.close();
-  }
-}
+export const heicToPng = (file: Blob): Promise<Blob | null> => prepareImage(file, true).catch(() => null);

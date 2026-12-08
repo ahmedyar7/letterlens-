@@ -12,9 +12,7 @@ import type { SampleOracle } from "@/types";
 const MAX_BYTES = 15 * 1024 * 1024;
 const ACCEPT = "image/jpeg,image/png,image/heic,image/heif,.heic,.heif,application/pdf";
 
-type Kind = "image" | "heic" | "pdf";
-
-function fileKind(file: File): Kind | null {
+function fileKind(file: File): "image" | "heic" | "pdf" | null {
   const name = file.name.toLowerCase();
   if (file.type === "image/heic" || file.type === "image/heif" || /\.(heic|heif)$/.test(name)) return "heic";
   if (file.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
@@ -95,7 +93,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
   /** Adds pages. A bad file is skipped with a message; the good ones are still added. */
   const choose = useCallback(
     async (picked: Iterable<File> | File | undefined | null) => {
-      if (!picked) return;
+      if (!picked || converting) return;
       const list = picked instanceof File ? [picked] : Array.from(picked);
       if (list.length === 0) return;
       let p: string | null = null;
@@ -136,7 +134,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
       setFiles(next);
       setProblem(p);
     },
-    [files, setPreview, t],
+    [files, converting, setPreview, t],
   );
 
   function removePage(i: number) {
@@ -154,21 +152,21 @@ function PhotoTab({ onSubmit, disabled }: Props) {
       // Array.from, not [...]: DataTransferItemList is only iterable with the "DOM.Iterable" lib, which tsconfig doesn't load.
       const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.kind === "file" && i.type.startsWith("image/"));
       const f = item?.getAsFile();
-      if (f && !converting) {
+      if (f) {
         e.preventDefault();
         void choose(f);
       }
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [choose, disabled, converting]);
+  }, [choose, disabled]);
 
   async function submit() {
     if (files.length === 0) return;
     // P-22: a PDF with a text layer on every page needs no OCR. Its text is handled like pasted text (same redaction).
     const texts = files.map((f) => pdfText.current.get(f) ?? "");
     const pdfOnly = texts.join("\n\n").trim();
-    if (texts.every((x) => x.trim()) && visibleChars(pdfOnly) >= MIN_TEXT_CHARS && pdfOnly.length <= MAX_INPUT_CHARS) {
+    if (texts.every((x) => x.trim()) && visibleChars(pdfOnly) >= MIN_TEXT_CHARS) {
       onSubmit({ kind: "text", text: pdfOnly });
       return;
     }
@@ -230,10 +228,9 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         role="button"
         tabIndex={0}
         aria-label={t("up.dropAria")}
-        aria-disabled={converting}
-        onClick={() => !converting && inputRef.current?.click()}
+        onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
-          if (!converting && (e.key === "Enter" || e.key === " ")) {
+          if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             inputRef.current?.click();
           }
@@ -246,7 +243,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          if (!converting) void choose(e.dataTransfer.files);
+          void choose(e.dataTransfer.files);
         }}
         className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 ${
           dragging ? "border-primary bg-secondary" : "border-input bg-muted/40 hover:border-primary/60 hover:bg-secondary/60"
