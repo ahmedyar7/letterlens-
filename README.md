@@ -1,56 +1,131 @@
+<div align="center">
+
+<img src="public/favicon.svg" alt="LetterLens logo" width="72" height="72" />
+
 # LetterLens
 
-**Understand official German letters: the deadline, the amount and what to do next. Private by default.**
+**Turn official German letters into clear next steps: the deadline, the amount and what to do. Private by default.**
 
-LetterLens is a web app for international students in Germany. You give it a photo or the text of an official letter.
-It tells you what the letter wants from you and by when. Gemini Nano in Chrome reads the letter on your device. The
-cloud is only used after your personal details are removed and you approve exactly what is sent.
-
+[![Live demo](https://img.shields.io/badge/Live%20demo-letterlens--1d31c.web.app-0f766e?logo=firebase&logoColor=white)](https://letterlens-1d31c.web.app)
+[![Demo video](https://img.shields.io/badge/Demo%20video-YouTube-red?logo=youtube&logoColor=white)](https://youtu.be/03605B-Qe70)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-![React 19](https://img.shields.io/badge/React-19-61dafb)
-![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6)
-![Vite 8](https://img.shields.io/badge/Vite-8-646cff)
-![Firebase AI Logic](https://img.shields.io/badge/Firebase-AI%20Logic-ffca28)
 
-Built for the #BuildHybridAI hackathon (Devpost) with Firebase AI Logic hybrid inference.
+![React 19](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
+![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
+![Firebase AI Logic](https://img.shields.io/badge/Firebase-AI%20Logic-ffca28?logo=firebase&logoColor=black)
+![Gemini Nano](https://img.shields.io/badge/Gemini%20Nano-on--device-4285f4?logo=googlegemini&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-414%20unit%20%2B%209%20rules-16a34a)
 
-**Live demo:** https://letterlens-1d31c.web.app (Chrome on desktop)
-**Demo video:** https://youtu.be/03605B-Qe70
+[Live demo](https://letterlens-1d31c.web.app) · [Demo video](https://youtu.be/03605B-Qe70) · [How it works](#how-it-works) · [Privacy](#privacy-by-design) · [Getting started](#getting-started)
+
+<br />
 
 [![Watch the LetterLens demo video on YouTube](https://img.youtube.com/vi/03605B-Qe70/hqdefault.jpg)](https://youtu.be/03605B-Qe70)
 
-![LetterLens home page: a fictional sample letter and the deadline found in it](docs/screenshots/01-home.png)
-
-<!-- TODO: optional demo GIF (upload → result → Explain more), e.g. docs/screenshots/demo.gif -->
+</div>
 
 ---
+
+## Contents
+
+- [Overview](#overview)
+- [The problem](#the-problem)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [How it works](#how-it-works)
+- [Privacy by design](#privacy-by-design)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Set up your own Firebase project](#set-up-your-own-firebase-project)
+- [Available scripts](#available-scripts)
+- [Project structure](#project-structure)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Limitations and known issues](#limitations-and-known-issues)
+- [Roadmap](#roadmap)
+- [Disclaimer](#disclaimer)
+- [Contributing](#contributing)
+- [Acknowledgments](#acknowledgments)
+- [License](#license)
+
+## Overview
+
+LetterLens is a web app for international students in Germany. Give it a photo of an official letter (one per page,
+up to five pages), a PDF or the pasted text, and it tells you **what the letter wants from you and by when**.
+
+- 🔒 **On your device first.** Gemini Nano in Chrome reads the letter locally. Nothing leaves the computer.
+- ✋ **The cloud only with your approval.** Without Gemini Nano, personal details are removed on the device, you see
+  exactly what would be sent, and nothing is sent until you approve it.
+- ✅ **Every answer checked.** Each deadline and amount must be found in the letter itself, or it is marked
+  _Please verify_.
+
+LetterLens started as an entry for the #BuildHybridAI hackathon (Devpost) and is now developed further as an
+independent project. It runs on **Chrome on desktop**.
+
+| | |
+|---|---|
+| **Live app** | https://letterlens-1d31c.web.app |
+| **Demo video** | https://youtu.be/03605B-Qe70 |
+| **Interface languages** | English, German, Turkish |
+| **Explanation languages** | English, Turkish, Urdu, Arabic |
+| **Letter types** | 12: broadcast fee, residence permit, health insurance, tax, rent, utilities, university, bank, debt collection, fine, Jobcenter, other |
 
 ## The problem
 
 International students in Germany receive official letters from the broadcasting fee service, the immigration
-office, health insurers, the tax office and landlords. They are written in formal German legal language, and some
-look like advertising. Many of them set a deadline, and missing it can mean late fees, a lost appointment or a
+office, health insurers, the tax office, banks and landlords. They are written in formal German legal language, and
+some look like advertising. Many of them set a deadline, and missing it can mean late fees, a lost appointment or a
 problem with a residence permit. A translation alone doesn't say what to do or by when. And pasting a letter with
 your name, address and bank details into a chatbot is a privacy risk.
 
 ## Features
 
-- **Read a letter** from a photo (JPEG or PNG, up to 15 MB; paste a screenshot with Ctrl+V), pasted text, or one of
-  five fictional sample letters. Text recognition (OCR) runs in the browser.
-- **Find the deadlines, amounts and next steps**, with a short English summary, the letter type and an urgency level.
-- **Check the answer against the letter.** Every deadline and amount must be found in the letter text. It shows
-  _Found in letter_ and highlights the sentence, or _Please verify_ with the reason.
-- **Ask before using the cloud.** Without Gemini Nano, you see your letter next to the redacted text that would be
-  sent, and nothing is sent until you approve.
-- **Explain more:** a plain explanation in Urdu, Arabic, Turkish or English, plus a short, polite German reply draft.
-  Each language needs its own approval.
-- **Checklist:** a short to-do list built from the extracted facts (not from the letter text).
-- **Calendar:** download an `.ics` file (with a reminder 3 days before) or open a pre-filled Google Calendar event.
-- **Saved deadlines:** save a deadline to a personal list (anonymous sign-in). Only the deadline's facts are stored,
-  never the letter. "Download all as .ics" keeps a copy outside the browser.
-- **Works offline** after the first visit, for reading letters with Gemini Nano (installable PWA).
+### Reading the letter
 
-![Approval preview: the letter on this device next to the redacted text that would be sent](docs/screenshots/02-approval-preview.png)
+- **Any input:** a photo (JPEG, PNG or iPhone HEIC, up to 15 MB each; paste a screenshot with Ctrl+V), several photos
+  for a multi-page letter (up to five), a PDF, pasted text, or one of five fictional sample letters.
+- **Text recognition in the browser** with Tesseract.js (German). A PDF is opened on the device with pdf.js; if it
+  has its own text on every page, that text is used and OCR is skipped.
+- **The result:** deadlines, amounts and next steps, a short English summary, the letter type and an urgency level.
+
+### Trust and checking
+
+- **Found in letter:** every deadline and amount must be quoted from the letter text. LetterLens highlights the
+  sentence it came from, or shows _Please verify_ with the reason.
+- **Relative deadlines:** "innerhalb von 14 Tagen nach Datum dieses Schreibens" is calculated by LetterLens itself
+  from the letter date. For deadlines that run from the day you received the letter, you enter that day.
+- **Red flags:** wording that scam letters often use (a foreign IBAN, payment by voucher, crypto or cash transfer,
+  threats of arrest) is pointed out, as a hint to check the sender, never as a verdict.
+- **Letter type check:** a warning when the type the model chose contradicts the letter's own keywords.
+
+### Privacy
+
+- **Ask before the cloud:** the approval dialog shows your letter next to the redacted text that would be sent.
+- **AI activity panel:** every AI request in this session, where it ran, how long it took, how many characters were
+  sent and how many personal details were removed first. Memory only.
+
+### Acting on it
+
+- **Explain more:** a plain explanation in English (on the device when Gemini Nano is ready), Turkish, Urdu or Arabic,
+  plus a short, polite German reply draft. Each cloud request needs its own approval.
+- **Checklist:** a short to-do list built from the extracted facts, never from the letter text.
+- **Calendar:** an `.ics` file with a reminder 3 days before, or a pre-filled Google Calendar event.
+- **Saved deadlines:** a personal list (anonymous sign-in, deadline facts only, never the letter). Optional **Sign in
+  with Google** in Settings opens the same list on other devices.
+
+### Everywhere
+
+- **Interface in English, German or Turkish**, chosen in the header and kept in this browser.
+- **Installable PWA** that reads letters offline with Gemini Nano after the first visit.
+
+## Screenshots
+
+| Home | Approval preview |
+|---|---|
+| ![LetterLens home page: a fictional sample letter and the deadline found in it](docs/screenshots/01-home.png) | ![Approval preview: the letter on this device next to the redacted text that would be sent](docs/screenshots/02-approval-preview.png) |
+| **How it works** | **On a phone** |
+| ![How it works page: one letter, two places, one gate](docs/screenshots/03-how-it-works.png) | ![LetterLens on a narrow screen](docs/screenshots/04-phone.png) |
 
 ## How it works
 
@@ -89,7 +164,8 @@ sensitive the task's input is:
 |---|---|---|
 | Read the letter, Gemini Nano ready | `ONLY_ON_DEVICE` | The letter text (up to 12,000 characters), on the device |
 | Read the letter, no Gemini Nano | `ONLY_IN_CLOUD` | The redacted letter, after approval |
-| Explain more + German reply | `ONLY_IN_CLOUD` | The redacted letter, after preview and approval, for each language |
+| Explain more in English, Gemini Nano ready | `ONLY_ON_DEVICE` | The redacted letter (the same text the cloud would get), on the device. No German reply |
+| Explain more (other languages, the German reply, or after an on-device failure) | `ONLY_IN_CLOUD` | The redacted letter, after preview and approval, for each language |
 | Checklist | `PREFER_ON_DEVICE` | Redacted extracted facts. Never the letter text |
 
 **Why reading the letter never uses `PREFER_ON_DEVICE`:** on a device without Gemini Nano it would send the
@@ -107,12 +183,14 @@ the SDK's `inferenceSource`, so it reports where the answer was really made.
 | OCR (photo → text) | Nothing | Stays in the browser (self-hosted Tesseract.js) | Always local |
 | Read the letter, Route A | Nothing | Gemini Nano inside Chrome | Automatic when Gemini Nano is ready |
 | Read the letter, Route B | The letter text with personal details replaced by placeholders | Gemini API via Firebase AI Logic | Only after you approve the preview. Optional "Don't ask again until I reload or change my Settings" (see below) |
-| Explain more | The redacted letter and the chosen language | Gemini API via Firebase AI Logic | Every time: preview, then approve. Each language is a separate request |
+| Explain more in English, Gemini Nano ready | Nothing | Gemini Nano inside Chrome, from the redacted letter | Automatic. If it fails, nothing is sent: you can choose the cloud, which then asks for approval |
+| Explain more (other languages, German reply) | The redacted letter and the chosen language | Gemini API via Firebase AI Logic | Every time: preview, then approve. Each language is a separate request |
 | Checklist | Letter type, deadline dates and tasks, amounts and actions, redacted. No letter text, no sender, no quotes | Gemini Nano if ready, otherwise Gemini API | When you click **Make a checklist**. No preview: the SDK decides on-device or cloud |
 | Save deadline | Title, letter type, sender (or the letter type label, see below), due date, amount, status, which route was used, whether the date was verified, timestamps | Cloud Firestore, `users/{uid}/deadlines/{id}` | When you click **Save deadline**. An unverified date needs an extra confirmation |
 | Google Calendar link | Date, title, and a note with the letter type, sender, amount and task (the note under the button lists exactly which) | Google Calendar, in a new tab | When you click the button |
 | `.ics` download | Nothing | A file saved on your computer | When you click the button |
 | Sign-in | An anonymous account ID | Firebase Authentication | On start |
+| Google sign-in (optional) | Your Google account's name and email, linked to the account ID | Firebase Authentication, Google | When you click Sign in with Google in Settings |
 | App Check | A reCAPTCHA Enterprise check of the browser | Google reCAPTCHA / Firebase App Check | On start, for every cloud request |
 | Remote Config | A config fetch (no letter data) | Firebase Remote Config | On start |
 
@@ -160,10 +238,24 @@ Every model answer is checked before it is shown ([`src/lib/validate.ts`](src/li
 - each deadline and amount must come with a quote that is found in the OCR text (small OCR differences are allowed);
 - the date or amount itself must appear in the matched part of the letter, not only in the model's quote;
 - dates must be real calendar dates between one year in the past and two years in the future;
-- an action that names an IBAN that isn't in the letter is marked _Please verify_.
+- an action that names an IBAN that isn't in the letter is marked _Please verify_;
+- _Red flags_ point out wording that scam letters often use: an IBAN from outside Germany, payment by voucher,
+  crypto or cash transfer, and threats of arrest or deadlines counted in hours. It is a hint to check the sender, not
+  proof that a letter is fake or genuine;
+- a relative deadline ("innerhalb von 14 Tagen nach Datum dieses Schreibens") is calculated by LetterLens itself from
+  the date printed on the letter, and marked _Calculated from letter_. A deadline that runs from the day you received
+  the letter ("innerhalb eines Monats nach Bekanntgabe") gets an empty date field: you enter that day and LetterLens
+  calculates the due date, marked _Calculated from your date_. Neither date is sent anywhere.
 
-Failed fields are not hidden. They are shown with _Please verify_ and the reason. The summary, urgency and letter type
-are not validated. They are shown as the model gave them.
+**AI activity.** At the bottom of every page, _AI activity this session_ lists each AI request: what it was for,
+where it ran (on your device or in the cloud), how long it took, how many characters were sent and how many personal
+details were removed first. A cloud request that failed is listed too, because its text may already have
+been sent. It keeps only those numbers, in memory, and forgets them when you reload.
+
+Failed fields are not hidden. They are shown with _Please verify_ and the reason. The letter type
+is checked against German keywords per type (the same list the prompt uses): if the letter names another type,
+for example "Krankenkasse" on a letter marked as a tax letter, the type shows _Please verify_. A letter with no
+keywords at all is not flagged. The summary and urgency are shown as the model gave them.
 
 The privacy rules are also enforced by tests. [`src/privacy.invariants.test.ts`](src/privacy.invariants.test.ts)
 scans the source and fails, for example, if a `PREFER_*` mode appears outside the checklist, if a cloud function is
@@ -179,6 +271,9 @@ imported anywhere other than its hook, or if a redaction map is passed to state,
 | AI | Firebase AI Logic (`firebase/ai`), Gemini Nano via Chrome's Prompt API, `gemini-3.5-flash-lite` | Hybrid inference: on-device first, cloud only after redaction and consent |
 | OCR | tesseract.js 7 (German), self-hosted | Text recognition in the browser, also offline |
 | Security | Firebase App Check (reCAPTCHA Enterprise), Anonymous Auth, Firestore rules | Protects the AI endpoint; no account needed |
+| Accounts | Firebase Auth, Google provider (optional) | Saved deadlines on other devices |
+| Documents | pdf.js (`pdfjs-dist`), loaded only when a PDF is picked | PDF pages as images, plus their own text layer |
+| i18n | Own typed dictionary (`src/lib/i18n.ts`), date-fns locales | English, German and Turkish interface, no extra library |
 | Data | Cloud Firestore | Saved deadline facts only |
 | Config | Firebase Remote Config | Model names, prompt text, letter type keywords and Explain languages, validated in code. It can't change the inference mode |
 | Matching | fastest-levenshtein, date-fns | Fuzzy quote matching, German date parsing |
@@ -217,8 +312,8 @@ Nano were unavailable, and a banner says so. `?nano=on` ends it. This switch can
 ### Install and run
 
 ```bash
-git clone https://github.com/your-account/letterlens.git   # TODO: replace with the real repository URL
-cd letterlens
+git clone https://github.com/ahmedyar7/letterlens-.git
+cd letterlens-
 npm ci
 cp .env.example .env.local      # then fill in the values (see the table below)
 npm run dev                     # http://localhost:5173 — open it in Chrome
@@ -258,7 +353,8 @@ or a permission error.
 1. **Create the project** in the [Firebase console](https://console.firebase.google.com) and add a **Web app**. Copy
    its config into `.env.local`. Point the CLI at your project with `firebase use --add` (the committed
    [`.firebaserc`](.firebaserc) points at the original project).
-2. **Authentication** → Sign-in method → enable **Anonymous**. Without it, saving deadlines fails.
+2. **Authentication** → Sign-in method → enable **Anonymous**. Without it, saving deadlines fails. Also enable
+   **Google** for "Sign in with Google" in Settings, and add your Hosting domain under Settings → Authorized domains.
 3. **Firestore** → create a database in production mode. Then deploy the rules:
    ```bash
    firebase deploy --only firestore:rules
@@ -282,9 +378,9 @@ or a permission error.
 9. **Quotas** (recommended): in Google Cloud console → APIs & Services → Gemini API (Generative Language API) →
    Quotas, set a per-minute limit, and set a budget alert under Billing.
 
-**Billing:** <!-- TODO: confirm which plan this project needs (Spark or Blaze) and whether reCAPTCHA Enterprise required a billing account --> check
-whether your project needs a billing account for the Gemini Developer API usage you expect and for reCAPTCHA
-Enterprise.
+**Billing:** the project behind the live demo runs on the free **Spark** plan. Free quotas apply to the Gemini
+Developer API and to reCAPTCHA Enterprise assessments (one per AI request if you enforce replay protection), so check
+them against the usage you expect.
 
 <details>
 <summary><strong>Troubleshooting: "Security check failed"</strong></summary>
@@ -340,12 +436,14 @@ letterlens/
 │   │   ├── redact.ts, pii.ts # redaction layers and placeholder restore
 │   │   ├── validate.ts       # "Found in letter" checks
 │   │   ├── textmatch.ts      # fuzzy quote matching
-│   │   ├── ocr.ts, image.ts  # Tesseract worker, image downscaling
+│   │   ├── ocr.ts, image.ts  # Tesseract worker, image downscaling, HEIC via the browser
+│   │   ├── pdf.ts            # PDF pages to images + text layer (pdf.js, lazy-loaded)
+│   │   ├── i18n.ts           # interface text in English, German and Turkish
 │   │   ├── explain.ts, checklist.ts, checklistRun.ts
 │   │   ├── deadlines.ts, deadlineModel.ts, db.ts  # Firestore (deadline facts only)
 │   │   ├── calendar.ts, download.ts  # .ics and Google Calendar links
 │   │   ├── config.ts, prompts.ts     # Remote Config (validated) and prompt defaults
-│   │   └── firebase.ts       # Firebase app, App Check, AI Logic, anonymous auth
+│   │   └── firebase.ts       # Firebase app, App Check, AI Logic, anonymous + Google auth
 │   ├── types.ts              # shared types, LETTER_TYPES
 │   └── privacy.invariants.test.ts  # source scan for the privacy rules
 ├── tests/rules/              # Firestore rules emulator tests
@@ -363,14 +461,14 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 355 tests in 29 files (Vitest)
-npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
+npm test             # 414 tests in 34 files (Vitest)
+npm run test:rules   # 9 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
 
 The tests cover:
 
-- **Privacy invariants** ([`src/privacy.invariants.test.ts`](src/privacy.invariants.test.ts)): a source scan with nine
+- **Privacy invariants** ([`src/privacy.invariants.test.ts`](src/privacy.invariants.test.ts)): a source scan with ten
   rules. For example: `PREFER_*` modes only in the checklist model; no runtime caching in the service worker; storage
   and Firestore writes only in allowed files; cloud functions imported only by their hooks; no `innerHTML`;
   `firestore.rules` uses an allow-list; a redaction map never reaches state, storage, Firestore or the console.
@@ -384,6 +482,13 @@ The tests cover:
 - **Sync checks:** `firestore.rules` matches the stored fields and letter types; the on-device and cloud schemas
   match; the hosting headers allow every Firebase service the app uses.
 - **Firestore rules** (emulator): owner-only access, the field allow-list, types and limits.
+
+**Accuracy per route.** The unit tests can't call Gemini, so accuracy is measured by hand on the five fictional
+sample letters (`public/samples/samples.json` holds the expected type, deadline and amount). Run `npm run dev`, open
+`/dev` (only in development), choose Route A or Route B and click **Run all samples**, then **Copy as Markdown table**.
+"Verified" means the answer passed `validate()`, so the app showed _Found in letter_ or _Calculated from letter_.
+Route B in this page sends the samples redacted, without the approval dialog (fictional letters only). Results:
+not measured yet.
 
 The rules tests use the demo project `demo-letterlens`, so they never touch a real project. They aren't part of
 `npm test`.
@@ -412,28 +517,41 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 - **Chrome on desktop only.** Gemini Nano needs Chrome 149+ on desktop and capable hardware. Without a GPU it can take
   a minute or more per letter. Other browsers can use only the cloud route, and are not tested.
 - **OCR quality:** blurry, dark or angled phone photos give worse text. Heavy OCR errors can stop a quote from
-  matching, and the field then shows _Please verify_. iPhone HEIC photos must be exported as JPEG first.
-- **Relative deadlines:** for "within 14 days", the model computes the date from the letter date if one is printed,
-  and otherwise leaves the deadline out. LetterLens doesn't know when the letter was delivered.
+  matching, and the field then shows _Please verify_. HEIC photos are opened with the browser's own decoder; where
+  Chrome can't decode them, the app asks for a JPEG. Opening a PDF needs internet the first time (pdf.js isn't
+  cached for offline use), and password-protected PDFs aren't supported.
+- **Relative deadlines:** calculated dates don't move a deadline that ends on a weekend or public holiday to the next
+  working day (§193 BGB), so they can be up to three days early, never late. Periods in working days ("5 Werktage")
+  are not calculated.
 - **Long letters:** pasted text is limited to 20,000 characters. On the device, only the first 12,000 characters are
   read, and the result says so.
 - **Redaction limits:** see [Redaction](#redaction-what-it-catches-and-what-it-doesnt). Always check the preview.
-- **Not everything is validated:** the summary, urgency and letter type are shown as the model gave them.
-- **Saved deadlines are tied to an anonymous account in this browser.** Clearing site data, another browser profile or
-  a new device starts with an empty list, and the old list can't be recovered. Use "Download all as .ics" to keep a
-  copy.
+- **Not everything is validated:** the summary and urgency are shown as the model gave them. The letter type check
+  only catches a clear contradiction with the keywords.
+- **Saved deadlines are tied to an anonymous account in this browser** until you sign in with Google in Settings.
+  Clearing site data, another browser profile or a new device starts with an empty list, and the old list can't be
+  recovered. Use "Download all as .ics" to keep a copy. Signing in to a Google account that is already linked on
+  another device copies this browser's deadlines into it; the anonymous copies stay behind, unreachable.
 - **Merged deadlines:** a saved deadline's ID is built from the due date, letter type, sender and amount, so saving the
   same letter again updates the entry. Two different tasks from one sender with the same date and amount share one entry.
-- **Explain more always needs the cloud:** Urdu and Arabic output isn't supported on-device.
+- **Explain more on the device is English only, without the German reply:** Gemini Nano's output languages don't
+  cover Urdu or Arabic, and the reply draft needs German output, so those use the cloud.
 
 ## Roadmap
 
-<!-- TODO: confirm or replace these roadmap items -->
+Every item of the current [improvement plan](docs/IMPROVEMENT_PLAN.md) is done. Recently shipped:
 
-- [ ] More letter types and Explain languages
-- [ ] Reminders before a deadline
-- [ ] Optional account linking, so saved deadlines move between devices
-- [ ] Android with Gemini Nano
+- [x] Multi-page letters, PDF upload and iPhone HEIC photos
+- [x] Relative deadlines calculated from the letter date or the day you received it
+- [x] Red-flag hints for possible scam letters, without claiming to verify them
+- [x] Explain in English on the device, with the redacted text
+- [x] AI activity panel for every request in the session
+- [x] Five more letter types: university, bank, debt collection, fine, Jobcenter
+- [x] Optional Google sign-in, so saved deadlines move between devices
+- [x] The interface in German and Turkish
+
+Next ideas, not yet planned: measured accuracy per route (Dev Lab tables in this README), more interface languages,
+and reordering pages of a multi-page upload.
 
 ## Disclaimer
 
@@ -446,9 +564,8 @@ All letters in `public/samples/` and `docs/test-letters/` are fictional samples.
 
 ## Contributing
 
-<!-- TODO: add contribution guidelines (or a CONTRIBUTING.md), and a contact for questions -->
-
-Issues and pull requests are welcome. Before you open a pull request, run `npm run build`, `npm test` and
+Issues and pull requests are welcome: use [GitHub issues](https://github.com/ahmedyar7/letterlens-/issues) for
+questions too. Before you open a pull request, run `npm run build`, `npm test` and
 `npm run lint`. Never add real personal data to the repository. Sample and test letters must be fictional.
 
 ## Acknowledgments
@@ -456,8 +573,6 @@ Issues and pull requests are welcome. Before you open a pull request, run `npm r
 - [Firebase AI Logic](https://firebase.google.com/docs/ai-logic) and Gemini Nano in Chrome
 - [Tesseract.js](https://github.com/naptha/tesseract.js) and the Tesseract German language data
 - [shadcn/ui](https://ui.shadcn.com) and [lucide](https://lucide.dev)
-
-<!-- TODO: add team members / credits -->
 
 ## License
 

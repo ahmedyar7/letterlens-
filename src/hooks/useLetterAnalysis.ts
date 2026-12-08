@@ -6,7 +6,7 @@ import {
   MAX_INPUT_CHARS,
   MIN_TEXT_CHARS,
   restoreExtraction,
-  TOO_MUCH_TEXT,
+  tooMuchText,
   toOcrError,
   toUserError,
   visibleChars,
@@ -16,9 +16,10 @@ import {
   type ConsentReason,
   type Route,
 } from "@/lib/analysis";
+import { logActivity, removedCount } from "@/lib/activityLog";
 import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
 import { nanoStatus } from "@/lib/nano";
-import { cancelOcr, runOcr } from "@/lib/ocr";
+import { cancelOcr, runOcrPages } from "@/lib/ocr";
 import { getProfile, profileFor } from "@/lib/profile";
 import { redact, spansFromMap, type PiiKind, type RedactionMap } from "@/lib/redact";
 import { canSkipConsent, grantSessionConsent } from "@/lib/sessionConsent";
@@ -110,12 +111,16 @@ export function useLetterAnalysis() {
       const { map } = pending;
       dispatch({ type: "extracting", runId, route: "B", startedAt: Date.now() });
       // LL-005: restore + validate are inside the try, so ANY failure ends in an error state, never a stuck spinner.
+      const sent = { feature: "read", charsSent: pending.redactedText.length, removed: removedCount(pending.counts) } as const;
+      const t0 = performance.now();
       try {
         const r: ExtractionResult = await extractInCloudRoute(pending.redactedText);
+        logActivity({ ...sent, source: r.source, ms: r.ms, ok: true });
         if (!isCurrent(runId)) return;
         const restored = restoreExtraction(r.data, map);
         finish(pending, "B", r, { piiSpans: [], redactionCounts: pending.counts, truncated: false, knownSpans: spansFromMap(map) }, restored);
       } catch (e) {
+        logActivity({ ...sent, source: "in_cloud", ms: Math.round(performance.now() - t0), ok: false });
         if (isCurrent(runId)) dispatch({ type: "error", runId, ...toUserError(e) });
       }
       // `map` goes out of scope here; nothing else references it.
@@ -179,6 +184,7 @@ export function useLetterAnalysis() {
         if (isCurrent(ctx.runId)) toConsent(ctx, "device_error", toUserError(e).message);
         return;
       }
+      logActivity({ feature: "read", source: r.source, ms: r.ms, charsSent: 0, removed: null, ok: true });
       if (!isCurrent(ctx.runId)) return;
       try {
         finish(ctx, "A", r, { piiSpans: r.data.piiSpans.map((p) => ({ ...p })), redactionCounts: null, truncated, knownSpans: [] });
@@ -211,7 +217,7 @@ export function useLetterAnalysis() {
             const onProgress = (progress: number) => {
               if (isCurrent(runId)) dispatch({ type: "progress", runId, progress });
             };
-            const ocr = await runOcr(input.kind === "image" ? input.image : input.imageUrl, onProgress);
+            const ocr = await runOcrPages(input.kind === "image" ? input.images : [input.imageUrl], onProgress);
             ({ text } = ocr);
             ocrConfidence = ocr.confidence;
             ocrMs = ocr.ms;
@@ -228,7 +234,7 @@ export function useLetterAnalysis() {
           return;
         }
         if (text.length > MAX_INPUT_CHARS) {
-          dispatch({ type: "error", runId, message: TOO_MUCH_TEXT, retryable: false });
+          dispatch({ type: "error", runId, message: tooMuchText(), retryable: false });
           return;
         }
 

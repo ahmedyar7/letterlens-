@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 import StateMessage from "@/components/StateMessage";
+import { getUiLang, translate, type MsgKey } from "@/lib/i18n";
 
 // Route-level error boundary (Day 4 Part A, finding 14): a render crash shows a message instead of a blank page.
 // PRIVACY: never shows or logs the error (its message or stack can contain letter text). React already reports
@@ -23,13 +24,15 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (!this.state.crashed) return this.props.children;
+    // A class can't use hooks; the language rarely changes while this message is shown.
+    const t = (key: MsgKey) => translate(getUiLang(), key);
     return (
       <StateMessage
         variant="error"
-        title="Something went wrong on this page."
-        body="Your letter wasn't sent anywhere. Reload the page, or go back to the start."
-        primary={{ label: "Reload", onClick: () => window.location.reload() }}
-        secondary={{ label: "Go to Home", onClick: () => window.location.assign("/") }}
+        title={t("eb.title")}
+        body={t("eb.body")}
+        primary={{ label: t("app.reload"), onClick: () => window.location.reload() }}
+        secondary={{ label: t("common.home"), onClick: () => window.location.assign("/") }}
       />
     );
   }

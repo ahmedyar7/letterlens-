@@ -4,22 +4,22 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_INPUT_CHARS, MIN_TEXT_CHARS, TOO_MUCH_TEXT, visibleChars, type AnalysisInput } from "@/lib/analysis";
-import { prepareImage } from "@/lib/image";
+import { MAX_INPUT_CHARS, MAX_PAGES, MIN_TEXT_CHARS, tooMuchText, visibleChars, type AnalysisInput } from "@/lib/analysis";
+import { heicToPng, prepareImage } from "@/lib/image";
+import { useT } from "@/hooks/useT";
 import type { SampleOracle } from "@/types";
 
 const MAX_BYTES = 15 * 1024 * 1024;
-const ACCEPTED = ["image/jpeg", "image/png"];
+const ACCEPT = "image/jpeg,image/png,image/heic,image/heif,.heic,.heif,application/pdf";
 
-function fileProblem(file: File): string | null {
+function fileKind(file: File): "image" | "heic" | "pdf" | null {
   const name = file.name.toLowerCase();
-  if (file.type === "image/heic" || file.type === "image/heif" || /\.(heic|heif)$/.test(name)) {
-    return "iPhone photos: export as JPEG first.";
-  }
-  if (!ACCEPTED.includes(file.type)) return "Please choose a JPEG or PNG photo of the letter.";
-  if (file.size > MAX_BYTES) return "This photo is larger than 15 MB. Please use a smaller one.";
-  return null;
+  if (file.type === "image/heic" || file.type === "image/heif" || /\.(heic|heif)$/.test(name)) return "heic";
+  if (file.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+  return file.type === "image/jpeg" || file.type === "image/png" ? "image" : null;
 }
+
+const png = (blob: Blob, name: string) => new File([blob], name, { type: "image/png" });
 
 /** Object URL for the thumbnail: created when a file is chosen, revoked on change and unmount. */
 function useObjectUrl() {
@@ -45,13 +45,14 @@ interface Props {
 }
 
 export default function UploadPanel({ onSubmit, disabled }: Props) {
+  const { t } = useT();
   return (
     <div className="space-y-4">
       <Tabs defaultValue="photo" className="w-full">
         <TabsList className="w-full">
-          <TabsTrigger value="photo">Photo</TabsTrigger>
-          <TabsTrigger value="text">Paste text</TabsTrigger>
-          <TabsTrigger value="sample">Try a sample</TabsTrigger>
+          <TabsTrigger value="photo">{t("up.tabPhoto")}</TabsTrigger>
+          <TabsTrigger value="text">{t("up.tabText")}</TabsTrigger>
+          <TabsTrigger value="sample">{t("up.tabSample")}</TabsTrigger>
         </TabsList>
         <TabsContent value="photo" className="pt-3">
           <PhotoTab onSubmit={onSubmit} disabled={disabled} />
@@ -65,7 +66,7 @@ export default function UploadPanel({ onSubmit, disabled }: Props) {
       </Tabs>
       <p className="flex items-center gap-2 border-t pt-4 text-sm text-muted-foreground">
         <Lock className="size-4 shrink-0" aria-hidden />
-        Your letter is read on this device. Nothing is sent unless you approve it.
+        {t("up.private")}
       </p>
     </div>
   );
@@ -76,22 +77,72 @@ function PhotoTab({ onSubmit, disabled }: Props) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const cameraId = useId();
-  const [file, setFile] = useState<File | null>(null);
+  // P-17: one photo per page, in the order they were added.
+  const [files, setFiles] = useState<File[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [preview, setPreview] = useObjectUrl();
+  // P-22/P-23: a PDF or HEIC is turned into PNG pages when it's added; the inputs are locked meanwhile, so `files` can't go stale.
+  const [converting, setConverting] = useState(false);
+  // P-22: the PDF's own text per page (empty for a scan); used instead of OCR when every page has it.
+  const pdfText = useRef(new WeakMap<File, string>());
+  const full = files.length >= MAX_PAGES;
+  const { t } = useT();
 
+  /** Adds pages. A bad file is skipped with a message; the good ones are still added. */
   const choose = useCallback(
-    (f: File | undefined | null) => {
-      if (!f) return;
-      const p = fileProblem(f);
+    async (picked: Iterable<File> | File | undefined | null) => {
+      if (!picked || converting) return;
+      const list = picked instanceof File ? [picked] : Array.from(picked);
+      if (list.length === 0) return;
+      let p: string | null = null;
+      const next = [...files];
+      setConverting(true);
+      try {
+        for (const f of list) {
+          const kind = fileKind(f);
+          if (!kind) p = t("up.wrongType");
+          else if (f.size > MAX_BYTES) p = t("up.tooBig");
+          else if (next.length >= MAX_PAGES) p = t("up.maxPages", { n: MAX_PAGES });
+          else if (kind === "image") next.push(f);
+          else if (kind === "heic") {
+            const converted = await heicToPng(f);
+            if (converted) next.push(png(converted, f.name.replace(/\.\w+$/, ".png")));
+            else p = t("up.heic");
+          } else {
+            try {
+              const { readPdf } = await import("@/lib/pdf");
+              const room = MAX_PAGES - next.length;
+              const { pages, total } = await readPdf(f, room);
+              pages.forEach((pg, i) => {
+                const page = png(pg.image, t("up.pdfPage", { name: f.name, n: i + 1 }));
+                pdfText.current.set(page, pg.text);
+                next.push(page);
+              });
+              if (total > room) p = t("up.pdfCut", { n: room, max: MAX_PAGES });
+            } catch (e) {
+              const locked = e instanceof Error && e.name === "PasswordException";
+              p = t(locked ? "up.pdfLocked" : navigator.onLine ? "up.pdfFailed" : "up.pdfOffline");
+            }
+          }
+        }
+      } finally {
+        setConverting(false);
+      }
+      if (next[0] && next[0] !== files[0]) setPreview(next[0]);
+      setFiles(next);
       setProblem(p);
-      setFile(p ? null : f);
-      setPreview(p ? null : f);
     },
-    [setPreview],
+    [files, converting, setPreview, t],
   );
+
+  function removePage(i: number) {
+    const next = files.filter((_, j) => j !== i);
+    if (next[0] !== files[0]) setPreview(next[0] ?? null);
+    setFiles(next);
+    setProblem(null);
+  }
 
   // Ctrl+V an image from the clipboard (e.g. a screenshot).
   // Not while disabled: the panel stays mounted (hidden) while a result is shown.
@@ -103,7 +154,7 @@ function PhotoTab({ onSubmit, disabled }: Props) {
       const f = item?.getAsFile();
       if (f) {
         e.preventDefault();
-        choose(f);
+        void choose(f);
       }
     };
     window.addEventListener("paste", onPaste);
@@ -111,12 +162,19 @@ function PhotoTab({ onSubmit, disabled }: Props) {
   }, [choose, disabled]);
 
   async function submit() {
-    if (!file) return;
+    if (files.length === 0) return;
+    // P-22: a PDF with a text layer on every page needs no OCR. Its text is handled like pasted text (same redaction).
+    const texts = files.map((f) => pdfText.current.get(f) ?? "");
+    const pdfOnly = texts.join("\n\n").trim();
+    if (texts.every((x) => x.trim()) && visibleChars(pdfOnly) >= MIN_TEXT_CHARS) {
+      onSubmit({ kind: "text", text: pdfOnly });
+      return;
+    }
     setPreparing(true);
     try {
-      onSubmit({ kind: "image", image: await prepareImage(file), name: file.name });
+      onSubmit({ kind: "image", images: await Promise.all(files.map((f) => prepareImage(f))) });
     } catch {
-      setProblem("We couldn't open this image. Try another photo.");
+      setProblem(t("up.openFailed"));
     } finally {
       setPreparing(false);
     }
@@ -125,23 +183,25 @@ function PhotoTab({ onSubmit, disabled }: Props) {
   return (
     <div className="space-y-3">
       <label htmlFor={inputId} className="sr-only">
-        Photo of the letter (JPEG or PNG)
+        {t("up.photoLabel")}
       </label>
       <input
         ref={inputRef}
         id={inputId}
         type="file"
-        accept="image/jpeg,image/png"
+        accept={ACCEPT}
+        multiple
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
-          choose(e.target.files?.[0]);
+          // Copy first: clearing the value below empties the live FileList.
+          void choose(Array.from(e.target.files ?? []));
           e.target.value = ""; // allow picking the same file again
         }}
       />
       {/* Phones: opens the back camera directly (Day 4 Part A, finding 12). Desktops show the file picker. */}
       <label htmlFor={cameraId} className="sr-only">
-        Take a photo of the letter
+        {t("up.cameraLabel")}
       </label>
       <input
         ref={cameraRef}
@@ -152,22 +212,22 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         className="sr-only"
         tabIndex={-1}
         onChange={(e) => {
-          choose(e.target.files?.[0]);
+          void choose(Array.from(e.target.files ?? []));
           e.target.value = "";
         }}
       />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={() => cameraRef.current?.click()}>
-          <Camera aria-hidden /> Take a photo
+        <Button type="button" variant="outline" disabled={full || converting} onClick={() => cameraRef.current?.click()}>
+          <Camera aria-hidden /> {files.length ? t("up.nextPhoto") : t("up.takePhoto")}
         </Button>
-        <Button type="button" variant="outline" onClick={() => inputRef.current?.click()}>
-          <FolderOpen aria-hidden /> Choose a file
+        <Button type="button" variant="outline" disabled={full || converting} onClick={() => inputRef.current?.click()}>
+          <FolderOpen aria-hidden /> {files.length ? t("up.addPage") : t("up.chooseFiles")}
         </Button>
       </div>
       <div
         role="button"
         tabIndex={0}
-        aria-label="Choose a photo of the letter, or drop it here"
+        aria-label={t("up.dropAria")}
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -183,25 +243,42 @@ function PhotoTab({ onSubmit, disabled }: Props) {
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          choose(e.dataTransfer.files[0]);
+          void choose(e.dataTransfer.files);
         }}
         className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 ${
           dragging ? "border-primary bg-secondary" : "border-input bg-muted/40 hover:border-primary/60 hover:bg-secondary/60"
         }`}
       >
         {preview ? (
-          <img src={preview} alt="Selected letter" className="max-h-56 rounded-md border object-contain" />
+          <img src={preview} alt={t("up.selectedAlt")} className="max-h-56 rounded-md border object-contain" />
         ) : (
           <>
             <Upload className="size-7 text-primary" aria-hidden />
-            <span className="font-medium">Drop a photo here, or click to choose</span>
-            <span className="text-sm text-muted-foreground">JPEG or PNG, up to 15 MB. You can also paste with Ctrl+V.</span>
+            <span className="font-medium">{t("up.drop")}</span>
+            <span className="text-sm text-muted-foreground">
+              {t("up.dropHint", { n: MAX_PAGES })}
+            </span>
           </>
         )}
       </div>
-      {file && (
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <FileImage className="size-3.5" aria-hidden /> {file.name}
+      {files.length > 0 && (
+        <ol className="space-y-1 text-sm text-muted-foreground" aria-label={t("up.pagesAria")}>
+          {files.map((f, i) => (
+            <li key={`${i}-${f.name}`} className="flex items-center gap-1.5">
+              <FileImage className="size-3.5 shrink-0" aria-hidden />
+              <span className="min-w-0 truncate">
+                {t("up.page", { n: i + 1, name: f.name })}
+              </span>
+              <Button type="button" variant="ghost" size="sm" onClick={() => removePage(i)} aria-label={t("up.removePage", { n: i + 1 })}>
+                {t("up.remove")}
+              </Button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {converting && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("up.converting")}
         </p>
       )}
       {problem && (
@@ -209,8 +286,8 @@ function PhotoTab({ onSubmit, disabled }: Props) {
           {problem}
         </p>
       )}
-      <Button size="lg" onClick={submit} disabled={!file || disabled || preparing}>
-        {preparing ? "Preparing…" : "Read letter"}
+      <Button size="lg" onClick={submit} disabled={files.length === 0 || disabled || preparing || converting}>
+        {preparing ? t("up.preparing") : files.length > 1 ? t("up.readPages", { n: files.length }) : t("up.read")}
       </Button>
     </div>
   );
@@ -221,23 +298,25 @@ function TextTab({ onSubmit, disabled }: Props) {
   const id = useId();
   const enough = visibleChars(text) >= MIN_TEXT_CHARS;
   const tooLong = text.length > MAX_INPUT_CHARS;
+  const { t } = useT();
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>Letter text</Label>
+      <Label htmlFor={id}>{t("up.textLabel")}</Label>
       <Textarea
         id={id}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Paste the German letter here…"
+        placeholder={t("up.textPlaceholder")}
         className="min-h-48"
         aria-describedby={`${id}-count`}
       />
       <p id={`${id}-count`} className="text-sm text-muted-foreground">
-        {text.length} characters{!enough && ` · at least ${MIN_TEXT_CHARS} needed`}
-        {tooLong && <span className="text-destructive"> · {TOO_MUCH_TEXT}</span>}
+        {t("up.chars", { n: text.length })}
+        {!enough && ` · ${t("up.minChars", { n: MIN_TEXT_CHARS })}`}
+        {tooLong && <span className="text-destructive"> · {tooMuchText()}</span>}
       </p>
       <Button size="lg" onClick={() => onSubmit({ kind: "text", text })} disabled={!enough || tooLong || disabled}>
-        Read letter
+        {t("up.read")}
       </Button>
     </div>
   );
@@ -248,6 +327,7 @@ function SampleTab({ onSubmit, disabled }: Props) {
   const [loadError, setLoadError] = useState(false);
   const [file, setFile] = useState<string>("");
   const groupName = useId();
+  const { t } = useT();
 
   useEffect(() => {
     let alive = true;
@@ -265,13 +345,13 @@ function SampleTab({ onSubmit, disabled }: Props) {
   }, []);
 
   const selected = samples.find((s) => s.file === file);
-  if (loadError) return <p className="text-sm text-destructive">Couldn't load the sample letters.</p>;
+  if (loadError) return <p className="text-sm text-destructive">{t("up.samplesError")}</p>;
 
   return (
     <div className="space-y-4">
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_9.5rem] sm:items-start">
         <fieldset className="min-w-0 space-y-2">
-          <legend className="mb-2 text-sm font-medium">Sample letter (fictional)</legend>
+          <legend className="mb-2 text-sm font-medium">{t("up.sampleLegend")}</legend>
           {samples.map((s) => (
             <label
               key={s.file}
@@ -298,7 +378,7 @@ function SampleTab({ onSubmit, disabled }: Props) {
           <div className="relative w-fit sm:mt-7">
             <img
               src={`/samples/${selected.file}`}
-              alt={`Sample letter: ${selected.label}`}
+              alt={t("up.sampleAlt", { label: selected.label })}
               className="max-h-56 rounded-md border object-contain shadow-soft"
             />
             <span className="absolute top-2 left-2 rounded bg-red-700 px-1.5 py-0.5 text-[11px] font-bold text-white">SAMPLE</span>
@@ -310,7 +390,7 @@ function SampleTab({ onSubmit, disabled }: Props) {
         disabled={!selected || disabled}
         onClick={() => selected && onSubmit({ kind: "sample", sampleId: selected.file, imageUrl: `/samples/${selected.file}` })}
       >
-        Read sample letter
+        {t("up.readSample")}
       </Button>
     </div>
   );

@@ -4,26 +4,25 @@ import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useNano } from "@/hooks/useNano";
 import { chipClass } from "@/lib/chip";
-
-export const UNAVAILABLE_HELP =
-  "Needs Chrome 149+ on desktop, ≥ 22 GB free disk, and a GPU with > 4 GB VRAM or 16 GB RAM with 4+ CPU cores. LetterLens will ask before using the cloud.";
+import { useT } from "@/hooks/useT";
 
 export default function PrivateModeButton() {
   const { status, progress, enable } = useNano();
+  const { t } = useT();
 
   switch (status) {
     case undefined:
-      return <span className="text-xs text-muted-foreground">Checking private mode…</span>;
+      return <span className="text-xs text-muted-foreground">{t("pm.checking")}</span>;
     case "available":
       return (
         <span className={chipClass("success")}>
-          <Lock className="size-3.5" aria-hidden /> Private mode on
+          <Lock className="size-3.5" aria-hidden /> {t("pm.on")}
         </span>
       );
     case "downloadable":
       return (
         <Button size="sm" variant="outline" onClick={() => void enable()}>
-          <Download aria-hidden /> Enable private mode
+          <Download aria-hidden /> {t("pm.enable")}
         </Button>
       );
     case "downloading":
@@ -31,9 +30,9 @@ export default function PrivateModeButton() {
         <div className="w-48 space-y-1" role="status" aria-live="polite">
           {/* The % is aria-hidden: a live region would read out every tick. The progress bar still exposes it. */}
           <p className="text-xs text-muted-foreground">
-            Downloading private model… <span aria-hidden>{progress ?? 0}%</span>
+            {t("pm.downloading")} <span aria-hidden>{progress ?? 0}%</span>
           </p>
-          <Progress value={progress ?? 0} aria-label="Private model download" />
+          <Progress value={progress ?? 0} aria-label={t("pm.downloadAria")} />
         </div>
       );
     case "unavailable":
@@ -44,10 +43,10 @@ export default function PrivateModeButton() {
               type="button"
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <LockOpen className="size-3.5" aria-hidden /> Private mode not available
+              <LockOpen className="size-3.5" aria-hidden /> {t("pm.unavailable")}
             </button>
           </TooltipTrigger>
-          <TooltipContent>{UNAVAILABLE_HELP}</TooltipContent>
+          <TooltipContent>{t("pm.unavailableHelp")}</TooltipContent>
         </Tooltip>
       );
   }

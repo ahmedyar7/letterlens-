@@ -1,3 +1,4 @@
+import { getUiLang, translate } from "@/lib/i18n";
 import { useEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { enablePrivateMode, nanoStatus, type NanoStatus } from "@/lib/nano";
@@ -46,11 +47,11 @@ function enableNano(): Promise<void> {
       await enablePrivateMode((pct) => update({ progress: pct }));
       enabling = null;
       await refreshNano();
-      if (snapshot.status === "available") toast.success("Private mode ready");
+      if (snapshot.status === "available") toast.success(translate(getUiLang(), "nano.ready"));
     } catch {
       enabling = null;
       await refreshNano();
-      toast.error("Couldn't download the private model. LetterLens will ask before using the cloud.");
+      toast.error(translate(getUiLang(), "nano.downloadFailed"));
     }
   })();
   return enabling;

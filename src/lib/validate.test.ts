@@ -1,6 +1,7 @@
+import { DEFAULT_LETTER_TYPE_HINTS } from "./prompts";
 import { describe, expect, it } from "vitest";
 import type { Extraction } from "@/types";
-import { amountSpellings, validate } from "./validate";
+import { checkLetterType, deadlineFromReceived, amountSpellings, redFlags, validate } from "./validate";
 
 const now = new Date(2026, 10, 27); // 27 Nov 2026, local
 
@@ -45,12 +46,32 @@ describe("validate — deadlines", () => {
     expect(v.allOk).toBe(false);
   });
 
-  it("flags a calculated date but still finds its quote", () => {
+  // P-08: "14 days after the letter date" with the letter date printed: computed here, the model's count is not used.
+  it("calculates a deadline from the letter date, correcting the model's count", () => {
     const q = "innerhalb von 14 Tagen nach Datum dieses Schreibens";
-    const v = validate(extraction({ deadlines: [deadline("2026-12-04", q)] }), OCR, now);
+    const v = validate(extraction({ deadlines: [deadline("2026-12-05", q)] }), OCR, now);
     const d = v.deadlines[0];
-    expect(d.check.reasons).toEqual(["date_not_in_quote"]);
+    expect(d.dateIso).toBe("2026-12-04"); // 20.11.2026 + 14 days
+    expect(d.check.ok).toBe(true);
+    expect(d.calculated).toEqual({ amount: 14, unit: "day", from: "letter", fromIso: "2026-11-20" });
     expect(OCR.slice(d.check.span!.start, d.check.span!.end)).toBe(q);
+  });
+
+  it("still flags a calculated date when the letter date isn't printed", () => {
+    const text = OCR.replace("Datum: 20.11.2026\n", "");
+    const q = "innerhalb von 14 Tagen nach Datum dieses Schreibens";
+    const d = validate(extraction({ deadlines: [deadline("2026-12-04", q)] }), text, now).deadlines[0];
+    expect(d.check.reasons).toEqual(["date_not_in_quote"]);
+    expect(d.calculated).toBeUndefined();
+  });
+
+  it("lists 'within N days of receipt' for the user to date, unless a deadline quote covers it", () => {
+    const text = "Datum: 20.11.2026\nSie können innerhalb eines Monats nach Zugang Widerspruch einlegen.";
+    const v = validate(extraction(), text, now);
+    expect(v.receivedPeriods).toEqual([{ amount: 1, unit: "month", span: expect.any(Object) }]);
+    expect(v.noDeadlineFound).toBe(false);
+    const covered = validate(extraction({ deadlines: [deadline("2026-12-20", "innerhalb eines Monats nach Zugang")] }), text, now);
+    expect(covered.receivedPeriods).toEqual([]);
   });
 
   it("flags dates out of range", () => {
@@ -205,5 +226,102 @@ describe("validate — actions (LL-008)", () => {
       now,
     );
     expect(v.actionChecks).toEqual([false, true, true]);
+  });
+});
+
+// P-11. All letter text is fictional.
+describe("checkLetterType", () => {
+  const hints = DEFAULT_LETTER_TYPE_HINTS;
+  it("accepts a type whose keyword is in the letter", () => {
+    expect(checkLetterType("tax", "Finanzamt Musterstadt\nSteuerbescheid 2025", hints)).toBeNull();
+  });
+  it("flags a type contradicted by another type's keyword", () => {
+    expect(checkLetterType("tax", "Ihre Krankenkasse bittet um eine Bescheinigung.", hints)).toEqual({
+      suggested: "health_insurance",
+      word: "Krankenkasse",
+    });
+    expect(checkLetterType("health_insurance", "Ihre Mieterhöhung zum 01.02.2027", hints)).toMatchObject({ suggested: "rent" });
+  });
+  it("doesn't flag a letter with no keywords at all, or a keyword inside a word", () => {
+    expect(checkLetterType("tax", "Bitte melden Sie sich.", hints)).toBeNull();
+    // a university letter is "other" and may ask for health insurance proof
+    expect(checkLetterType("other", "Bitte reichen Sie den Nachweis Ihrer Krankenkasse ein.", hints)).toBeNull();
+    expect(checkLetterType("tax", "Ihre Abgasuntersuchung", hints)).toBeNull(); // "Gas" not at a word start
+    expect(checkLetterType("health_insurance", "Lange Gasse 4, Ihr Gastbeitrag", hints)).toBeNull(); // short keyword: whole word only
+    expect(checkLetterType("residence_permit", "Landesamt für Einwanderung: Ihre Aufenthaltserlaubnis. Nachweis Ihrer Krankenkasse.", hints)).toBeNull();
+  });
+  it("is part of validate()", () => {
+    expect(validate(extraction({ letterType: "tax" }), OCR, now, hints).typeMismatch).toEqual(checkLetterType("tax", OCR, hints));
+  });
+});
+
+// Sample 03 as Tesseract reads it (fictional): the date line shares a line with the recipient, the phrase is split.
+it("calculates sample 03 from its OCR text", () => {
+  const ocr =
+    "Musterkasse Krankenversicherung\n\nMax Muster Hamburg, 20.11.2026\nMusterweg 1\n\n" +
+    "Bitte reichen Sie die Bescheinigung innerhalb von 14 Tagen\n\nnach Datum dieses Schreibens bei uns ein.";
+  const v = validate(
+    extraction({ deadlines: [deadline("2026-12-05", "innerhalb von 14 Tagen nach Datum dieses Schreibens")] }),
+    ocr,
+    now,
+  );
+  expect(v.deadlines[0]).toMatchObject({ dateIso: "2026-12-04", check: { ok: true }, calculated: { from: "letter" } });
+  expect(v.receivedPeriods).toEqual([]);
+});
+
+it("shows a repeated 'within one month of receipt' period once", () => {
+  const ocr = "Sie können innerhalb eines Monats nach Bekanntgabe Einspruch einlegen.\nRechtsbehelfsbelehrung: innerhalb eines Monats nach Bekanntgabe.";
+  expect(validate(extraction({ deadlines: [] }), ocr, now).receivedPeriods).toHaveLength(1);
+});
+
+// Audit: a typed received date outside the past year must not become a deadline that looks verified.
+it("calculates a received-date deadline only from a date in the past year", () => {
+  const period = { amount: 1, unit: "month" as const, span: { start: 0, end: 1 } };
+  expect(deadlineFromReceived(period, "2026-11-20", now)).toMatchObject({ dateIso: "2026-12-20", check: { ok: true } });
+  for (const typo of ["2062-11-20", "0202-11-20", "2026-11-28", "2025-11-01", ""]) {
+    expect(deadlineFromReceived(period, typo, now), typo).toBeNull();
+  }
+});
+
+// P-19: student letter types. All text is fictional.
+describe("checkLetterType — student letter types", () => {
+  const hints = DEFAULT_LETTER_TYPE_HINTS;
+  it.each([
+    ["university", "Hochschule Musterstadt, Studierendensekretariat: Rückmeldung für das Sommersemester. Bitte Nachweis Ihrer Krankenkasse."],
+    ["bank", "Ihr Girokonto: neue Kontoführungsgebühren ab 01.02.2027."],
+    ["debt_collection", "Muster Inkasso GmbH: Hauptforderung 120,00 € der Stadtwerke Musterstadt."],
+    ["fine", "Anhörungsbogen zur Ordnungswidrigkeit: Verwarnungsgeld 35,00 €."],
+    ["jobcenter", "Jobcenter Musterstadt: Ihr Antrag auf Bürgergeld."],
+  ] as const)("accepts %s", (type, text) => expect(checkLetterType(type, text, hints)).toBeNull());
+
+  it("flags an Inkasso letter typed as a utility bill, but not the Bankverbindung line", () => {
+    expect(checkLetterType("utility", "Muster Inkasso GmbH fordert 120,00 €.", hints)).toMatchObject({ suggested: "debt_collection" });
+    expect(checkLetterType("utility", "Stadtwerke Musterstadt. Bankverbindung: Sparkasse Musterstadt", hints)).toBeNull();
+  });
+
+  it("doesn't flag a student health insurance letter that asks for the enrolment certificate", () => {
+    const text = "Musterkasse Krankenversicherung: bitte senden Sie Ihre Immatrikulationsbescheinigung.";
+    expect(checkLetterType("health_insurance", text, hints)).toBeNull();
+  });
+});
+
+// P-18. All letter text is fictional; the IBANs are well-known example numbers.
+describe("redFlags", () => {
+  it("finds nothing in an ordinary German office letter", () => {
+    const text = "Finanzamt Musterstadt\nBitte überweisen Sie 120,00 EUR bis zum 15.01.2027 auf DE89 3704 0044 0532 0130 00.";
+    expect(redFlags(text)).toEqual([]);
+  });
+  it("flags a foreign IBAN by country code only, voucher payment and pressure wording", () => {
+    const text =
+      "Zahlen Sie innerhalb von 24 Stunden per Paysafecard oder auf GB29 NWBK 6016 1331 9268 19, sonst droht ein Haftbefehl.";
+    expect(redFlags(text)).toEqual([
+      { kind: "foreign_iban", word: "GB" },
+      { kind: "unusual_payment", word: "Paysafecard" },
+      { kind: "pressure", word: "innerhalb von 24 Stunden" },
+    ]);
+  });
+  it("is part of validate()", () => {
+    const x = validate(extraction(), "Zahlung nur in Bitcoin.");
+    expect(x.redFlags).toEqual([{ kind: "unusual_payment", word: "Bitcoin" }]);
   });
 });

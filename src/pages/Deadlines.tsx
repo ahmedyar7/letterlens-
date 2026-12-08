@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, CalendarX2, Download, Lock, Trash2, WifiOff } from "lucide-react";
 import { toast } from "sonner";
@@ -10,12 +10,13 @@ import PageHeader from "@/components/PageHeader";
 import RouteBadge from "@/components/RouteBadge";
 import StateMessage from "@/components/StateMessage";
 import { useCloud } from "@/hooks/useCloud";
+import { useT } from "@/hooks/useT";
 import { toUserError } from "@/lib/analysis";
-import { daysUntil, formatDe, relativeLabel } from "@/lib/dates";
+import { daysUntil, formatDe } from "@/lib/dates";
 import { deleteDeadline, restoreDeadline, setStatus, storedToEvent, watchDeadlines, type StoredDeadline } from "@/lib/deadlines";
 import { downloadAllIcs, downloadIcs } from "@/lib/download";
-import { ensureSignedIn } from "@/lib/firebase";
-import { formatAmount, LETTER_TYPE_LABEL } from "@/lib/labels";
+import { auth, ensureSignedIn } from "@/lib/firebase";
+import { formatAmount } from "@/lib/labels";
 import { chipClass } from "@/lib/chip";
 
 type Load = { phase: "loading" } | { phase: "ready"; uid: string; items: StoredDeadline[] } | { phase: "error"; message: string };
@@ -43,6 +44,7 @@ export default function Deadlines() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
   const cloud = useCloud();
+  const { t } = useT();
   // No Firestore offline cache today: offline (or App Check stalled) before anything was loaded → explain instead
   // of showing an empty list.
   const offlineNoData = cloud !== "ready" && load.phase !== "ready";
@@ -70,45 +72,41 @@ export default function Deadlines() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
-      <PageHeader title="Deadlines">
-        The dates you saved from your letters. Add them to your calendar, and tick them off when they're done.
+      <PageHeader title={t("dl.title")}>
+        {t("dl.lead")}
       </PageHeader>
       {offlineNoData ? (
         // No Firestore offline cache: without this, an offline load would look like "No saved deadlines yet".
         <StateMessage
           variant="info"
           icon={WifiOff}
-          title={cloud === "offline" ? "You're offline." : "Reload to load your deadlines."}
-          body={
-            cloud === "offline"
-              ? "Saved deadlines load when you're back online. Letters can still be read on this device."
-              : "This page was opened offline, so it needs a reload before it can load your saved deadlines."
-          }
-          primary={cloud === "reload" ? { label: "Reload", onClick: () => window.location.reload() } : undefined}
+          title={t(cloud === "offline" ? "dl.offlineTitle" : "dl.reloadTitle")}
+          body={t(cloud === "offline" ? "dl.offlineBody" : "dl.reloadBody")}
+          primary={cloud === "reload" ? { label: t("app.reload"), onClick: () => window.location.reload() } : undefined}
         />
       ) : (
         <DeadlineList load={load} today={today} online={cloud !== "offline"} />
       )}
       <p className="flex items-start gap-1.5 border-t pt-4 text-xs text-muted-foreground">
         <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />
-        Saved anonymously in this browser. Only the date, title, sender, amount, letter type and whether the date was
-        verified are stored — never the letter.
+        {t("dl.footer")}
       </p>
     </div>
   );
 }
 
 function DeadlineList({ load, today, online }: { load: Load; today: Date; online: boolean }) {
+  const { t } = useT();
   return (
     <>
       {!online && load.phase === "ready" && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <WifiOff className="size-3.5 shrink-0" aria-hidden />
-          You're offline. This list was loaded earlier; changes are sent when you're back online.
+          {t("dl.offlineList")}
         </p>
       )}
       {load.phase === "loading" && (
-        <div className="space-y-2" aria-busy="true" aria-label="Loading deadlines">
+        <div className="space-y-2" aria-busy="true" aria-label={t("dl.loadingAria")}>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-20 w-full rounded-xl" />
           ))}
@@ -117,9 +115,9 @@ function DeadlineList({ load, today, online }: { load: Load; today: Date; online
       {load.phase === "error" && (
         <StateMessage
           variant="error"
-          title="Couldn't load your saved deadlines."
+          title={t("dl.loadError")}
           body={load.message}
-          primary={{ label: "Reload", onClick: () => window.location.reload() }}
+          primary={{ label: t("app.reload"), onClick: () => window.location.reload() }}
         />
       )}
       {load.phase === "ready" && <DeadlineSections uid={load.uid} items={load.items} today={today} />}
@@ -129,18 +127,20 @@ function DeadlineList({ load, today, online }: { load: Load; today: Date; online
 
 function EmptyList() {
   const navigate = useNavigate();
+  const { t } = useT();
   return (
     <StateMessage
       variant="empty"
       icon={CalendarX2}
-      title="No saved deadlines yet."
-      body="Read a letter, then use “Save deadline” to keep its date here."
-      primary={{ label: "Read a letter", onClick: () => navigate("/") }}
+      title={t("dl.emptyTitle")}
+      body={t("dl.emptyBody")}
+      primary={{ label: t("dl.readLetter"), onClick: () => navigate("/") }}
     />
   );
 }
 
 function DeadlineSections({ uid, items, today }: { uid: string; items: StoredDeadline[]; today: Date }) {
+  const { t } = useT();
   if (items.length === 0) {
     return <EmptyList />;
   }
@@ -149,9 +149,9 @@ function DeadlineSections({ uid, items, today }: { uid: string; items: StoredDea
   const done = items.filter((d) => d.status === "done");
   const days = open.map((d) => daysUntil(d.dueDateIso, today));
   const stats = [
-    { label: "Open", value: open.length },
-    { label: "Due in 7 days", value: days.filter((n) => n >= 0 && n <= 7).length },
-    { label: "Overdue", value: days.filter((n) => n < 0).length },
+    { label: t("dl.open"), value: open.length },
+    { label: t("dl.due7"), value: days.filter((n) => n >= 0 && n <= 7).length },
+    { label: t("dl.overdue"), value: days.filter((n) => n < 0).length },
   ];
   return (
     <>
@@ -164,22 +164,22 @@ function DeadlineSections({ uid, items, today }: { uid: string; items: StoredDea
           </div>
         ))}
       </dl>
-      <Section title="Open" uid={uid} items={open} today={today} empty="Nothing open. Nice." />
-      {done.length > 0 && <Section title="Done" uid={uid} items={done} today={today} />}
+      <Section title={t("dl.open")} uid={uid} items={open} today={today} empty={t("dl.nothingOpen")} />
+      {done.length > 0 && <Section title={t("dl.done")} uid={uid} items={done} today={today} />}
     </>
   );
 }
 
 /** LL-011: the list is tied to an anonymous sign-in in THIS browser. Say so, and offer a copy outside it. */
 function KeepACopy({ items }: { items: StoredDeadline[] }) {
+  const { t } = useT();
+  if (auth.currentUser?.isAnonymous === false) return null; // P-20: linked to Google, kept in the account
   return (
     <div role="note" className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-amber-800 dark:bg-amber-950/40">
       <p className="flex items-start gap-2">
         <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />
         <span>
-          <strong className="font-semibold">These deadlines are only in this browser.</strong> Clearing site data, using
-          another browser profile or a new device starts an empty list, and these can&apos;t be recovered. Keep a copy in
-          your calendar.
+          <strong className="font-semibold">{t("dl.onlyHere")}</strong> {t("dl.onlyHereBody")}
         </span>
       </p>
       <Button
@@ -188,16 +188,17 @@ function KeepACopy({ items }: { items: StoredDeadline[] }) {
         className="shrink-0"
         onClick={() => downloadAllIcs(items.map((d) => ({ event: storedToEvent(d), uid: d.id })))}
       >
-        <Download aria-hidden /> Download all as .ics
+        <Download aria-hidden /> {t("dl.downloadAll")}
       </Button>
     </div>
   );
 }
 
 function Section({ title, uid, items, today, empty }: { title: string; uid: string; items: StoredDeadline[]; today: Date; empty?: string }) {
+  const headingId = useId();
   return (
-    <section aria-labelledby={`section-${title}`} className="space-y-2">
-      <h2 id={`section-${title}`} className="text-lg font-semibold">
+    <section aria-labelledby={headingId} className="space-y-2">
+      <h2 id={headingId} className="text-lg font-semibold">
         {title} <span className="font-normal text-muted-foreground">({items.length})</span>
       </h2>
       {items.length === 0 && empty ? (
@@ -216,6 +217,7 @@ function Section({ title, uid, items, today, empty }: { title: string; uid: stri
 function DeadlineItem({ uid, d, today }: { uid: string; d: StoredDeadline; today: Date }) {
   const days = daysUntil(d.dueDateIso, today);
   const isDone = d.status === "done";
+  const { t, relative } = useT();
   const checkboxId = `done-${d.id}`;
 
   async function toggle(next: boolean) {
@@ -229,10 +231,10 @@ function DeadlineItem({ uid, d, today }: { uid: string; d: StoredDeadline; today
   async function remove() {
     try {
       const data = await deleteDeadline(uid, d.id);
-      toast("Deadline deleted", {
+      toast(t("dl.deleted"), {
         action: data
           ? {
-              label: "Undo",
+              label: t("common.undo"),
               onClick: () => void restoreDeadline(uid, d.id, data).catch((e: unknown) => toast.error(toUserError(e).message)),
             }
           : undefined,
@@ -249,13 +251,13 @@ function DeadlineItem({ uid, d, today }: { uid: string; d: StoredDeadline; today
         checked={isDone}
         onCheckedChange={(v) => void toggle(v === true)}
         className="mt-1"
-        aria-label={isDone ? `Mark "${d.title}" as open` : `Mark "${d.title}" as done`}
+        aria-label={t(isDone ? "dl.markOpen" : "dl.markDone", { title: d.title })}
       />
       <DateTile dateIso={d.dueDateIso} tone={dateTone(days, isDone)} />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-semibold tabular-nums">{formatDe(d.dueDateIso)}</span>
-          {!isDone && !Number.isNaN(days) && <span className={`text-sm ${dueClass(days)}`}>{relativeLabel(days)}</span>}
+          {!isDone && !Number.isNaN(days) && <span className={`text-sm ${dueClass(days)}`}>{relative(days)}</span>}
         </p>
         <label htmlFor={checkboxId} className={`block text-sm ${isDone ? "line-through" : ""}`}>
           {d.title}
@@ -264,19 +266,19 @@ function DeadlineItem({ uid, d, today }: { uid: string; d: StoredDeadline; today
           {d.senderName && <span>{d.senderName}</span>}
           {d.amount && <span className="font-medium text-foreground">{formatAmount(d.amount.value, d.amount.currency)}</span>}
           {!d.verified && (
-            <span className={chipClass("warning", "sm")} title="LetterLens couldn't confirm this date in the letter. Check the original.">
-              <AlertTriangle aria-hidden /> Please verify
+            <span className={chipClass("warning", "sm")} title={t("dl.unverified")}>
+              <AlertTriangle aria-hidden /> {t("rc.verify")}
             </span>
           )}
-          <span className={chipClass("neutral", "sm")}>{LETTER_TYPE_LABEL[d.letterType]}</span>
+          <span className={chipClass("neutral", "sm")}>{t(`type.${d.letterType}`)}</span>
           <RouteBadge source={d.inferenceSource} size="sm" />
         </div>
       </div>
       <div className="flex shrink-0 gap-1">
-        <Button size="icon-sm" variant="ghost" aria-label={`Download calendar file for "${d.title}"`} onClick={() => downloadIcs(storedToEvent(d), d.letterType)}>
+        <Button size="icon-sm" variant="ghost" aria-label={t("dl.downloadOne", { title: d.title })} onClick={() => downloadIcs(storedToEvent(d), d.letterType)}>
           <Download aria-hidden />
         </Button>
-        <Button size="icon-sm" variant="ghost" aria-label={`Delete "${d.title}"`} onClick={() => void remove()}>
+        <Button size="icon-sm" variant="ghost" aria-label={t("dl.delete", { title: d.title })} onClick={() => void remove()}>
           <Trash2 aria-hidden />
         </Button>
       </div>

@@ -18,8 +18,5 @@ export function useCloud(): CloudStatus {
   return stalled ? "reload" : "ready";
 }
 
-/** Short hint for a disabled cloud button. */
-export const CLOUD_HINT: Record<Exclude<CloudStatus, "ready">, string> = {
-  offline: "Needs internet",
-  reload: "Reload the page to use cloud features",
-};
+/** Short hint for a disabled cloud button (P-21: translated, keys "cloud.offline" / "cloud.reload" in i18n.ts). */
+export const cloudHintKey = (status: Exclude<CloudStatus, "ready">) => `cloud.${status}` as const;

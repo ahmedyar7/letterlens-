@@ -30,7 +30,7 @@
     },
     "letter_type_hints": {
       "defaultValue": {
-        "value": "{\"broadcast_fee\":[\"Rundfunkbeitrag\",\"Beitragsservice\"],\"residence_permit\":[\"Ausländerbehörde\",\"Aufenthaltstitel\"],\"health_insurance\":[\"Krankenkasse\"],\"tax\":[\"Finanzamt\",\"Steuer\"],\"rent\":[\"Miete\",\"Vermieter\",\"Mieterhöhung\"],\"utility\":[\"Stadtwerke\",\"Strom\",\"Gas\"]}"
+        "value": "{\"broadcast_fee\":[\"Rundfunkbeitrag\",\"Beitragsservice\"],\"residence_permit\":[\"Ausländerbehörde\",\"Aufenthalt\",\"Einwanderung\"],\"health_insurance\":[\"Krankenkasse\",\"Krankenversicherung\"],\"tax\":[\"Finanzamt\",\"Steuer\"],\"rent\":[\"Miete\",\"Vermieter\",\"Mieterhöhung\"],\"utility\":[\"Stadtwerke\",\"Strom\",\"Gas\"],\"university\":[\"Universität\",\"Hochschule\",\"Studierendensekretariat\",\"Semesterbeitrag\",\"Rückmeldung\",\"Exmatrikulation\"],\"bank\":[\"Girokonto\",\"Kontoführung\",\"Kontoauszug\",\"Kreditkarte\"],\"debt_collection\":[\"Inkasso\",\"Hauptforderung\"],\"fine\":[\"Bußgeld\",\"Bussgeld\",\"Verwarnungsgeld\",\"Ordnungswidrigkeit\",\"Anhörungsbogen\"],\"jobcenter\":[\"Jobcenter\",\"Bürgergeld\",\"Arbeitsagentur\",\"Agentur für Arbeit\"]}"
       },
       "valueType": "JSON",
       "description": "German keywords per letter type, filled into {{letter_type_hints}}."

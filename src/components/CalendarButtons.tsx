@@ -2,6 +2,7 @@ import { CalendarPlus, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import NeedsInternet from "@/components/NeedsInternet";
 import { useOnline } from "@/hooks/useOnline";
+import { useT } from "@/hooks/useT";
 import { buildEventText, googleCalendarUrl, googleDisclosure, type CalendarEvent } from "@/lib/calendar";
 import { UNVERIFIED_NOTE, UNVERIFIED_PREFIX } from "@/lib/deadlineModel";
 import { downloadIcs } from "@/lib/download";
@@ -16,6 +17,7 @@ interface Props {
 
 export default function CalendarButtons({ deadline, extraction, profile }: Props) {
   const online = useOnline();
+  const { t, lang } = useT();
   const disabled = deadline.check.reasons.includes("date_unparseable");
   // LL-003: only an amount that passed validation.
   const amount = extraction.amounts.find((a) => a.check.ok && a.value > 0) ?? null;
@@ -33,7 +35,7 @@ export default function CalendarButtons({ deadline, extraction, profile }: Props
     <div className="contents">
       <div className="contents">
         <Button size="sm" variant="outline" disabled={disabled} onClick={() => downloadIcs(event(), extraction.letterType)}>
-          <Download aria-hidden /> Download .ics
+          <Download aria-hidden /> {t("cal.ics")}
         </Button>
         <Button
           size="sm"
@@ -45,9 +47,9 @@ export default function CalendarButtons({ deadline, extraction, profile }: Props
         </Button>
       </div>
       {online ? (
-        <p className="basis-full text-xs text-muted-foreground">{googleDisclosure(event())}</p>
+        <p className="basis-full text-xs text-muted-foreground">{googleDisclosure(event(), lang)}</p>
       ) : (
-        <NeedsInternet text="Google Calendar needs internet. The .ics download works offline." />
+        <NeedsInternet text={t("cal.offline")} />
       )}
     </div>
   );

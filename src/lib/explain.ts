@@ -1,6 +1,9 @@
 import type { Source } from "@/types";
 import { LANGUAGE_BY_CODE, type ExplainLang } from "./languages";
-import { makeExplainModel } from "./models";
+import { MAX_DEVICE_CHARS } from "./analysis";
+import { DEVICE_TIMEOUT_MS, EXTRACT_TIMEOUT } from "./extract";
+import { getExplainOnDevice, makeExplainModel } from "./models";
+import { assertOnDeviceReady } from "./nano";
 import { wrapLetter } from "./prompts";
 import { PLACEHOLDER_LABELS, restore, type RedactionMap } from "./redact";
 
@@ -29,8 +32,11 @@ export function buildExplainPrompt(redactedText: string, lang: ExplainLang): str
   return `Language: ${l.name} (${l.code})\n${wrapLetter("Letter (redacted)", redactedText)}`;
 }
 
-/** Both fields must be non-empty strings. Any problem → Error(EXPLAIN_BAD_JSON), never the raw text. */
-export function parseExplanation(raw: string): Explanation {
+/**
+ * Both fields must be non-empty strings (only the explanation when `withReply` is false: the on-device answer).
+ * Any problem → Error(EXPLAIN_BAD_JSON), never the raw text.
+ */
+export function parseExplanation(raw: string, withReply = true): Explanation {
   let data: unknown;
   try {
     data = JSON.parse(raw);
@@ -39,9 +45,9 @@ export function parseExplanation(raw: string): Explanation {
   }
   if (typeof data !== "object" || data === null) throw new Error(EXPLAIN_BAD_JSON);
   const { explanation, replyDe } = data as Record<string, unknown>;
-  if (typeof explanation !== "string" || !explanation.trim() || typeof replyDe !== "string" || !replyDe.trim()) {
-    throw new Error(EXPLAIN_BAD_JSON);
-  }
+  if (typeof explanation !== "string" || !explanation.trim()) throw new Error(EXPLAIN_BAD_JSON);
+  if (!withReply) return { explanation: explanation.trim(), replyDe: "" };
+  if (typeof replyDe !== "string" || !replyDe.trim()) throw new Error(EXPLAIN_BAD_JSON);
   return { explanation: explanation.trim(), replyDe: replyDe.trim() };
 }
 
@@ -52,6 +58,34 @@ export async function explainInCloud(redactedText: string, lang: ExplainLang): P
   const result = await makeExplainModel().generateContent(buildExplainPrompt(redactedText, lang));
   const parsed = parseExplanation(result.response.text());
   return { ...parsed, source: result.response.inferenceSource, ms: Math.round(performance.now() - t0) };
+}
+
+/**
+ * P-07: English explanation with Gemini Nano. Gets the same REDACTED text as the cloud (cut like Route A), so no
+ * preview is needed: nothing leaves the device. No German reply (replyDe is ""). Never falls back to the cloud.
+ */
+export async function explainOnDevice(redactedText: string, signal?: AbortSignal): Promise<ExplainResult> {
+  await assertOnDeviceReady(); // without it the SDK would send ONLY_ON_DEVICE requests to the cloud (nano.ts)
+  const t0 = performance.now();
+  // Abort on timeout or Cancel, so Nano stops instead of competing with the next run for the GPU.
+  const controller = new AbortController();
+  signal?.addEventListener("abort", () => controller.abort());
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(EXTRACT_TIMEOUT));
+    }, DEVICE_TIMEOUT_MS);
+  });
+  try {
+    const prompt = buildExplainPrompt(redactedText.slice(0, MAX_DEVICE_CHARS), "en");
+    const result = await Promise.race([getExplainOnDevice().generateContent(prompt, { signal: controller.signal }), timeout]);
+    if (result.response.inferenceSource !== "on_device") throw new Error("ON_DEVICE_ROUTE_LEAK");
+    const parsed = parseExplanation(result.response.text(), false);
+    return { ...parsed, source: "on_device", ms: Math.round(performance.now() - t0) };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // A placeholder the model kept, altered ("[Name 1]", "[NAME-1]") or invented, still visible after restore().

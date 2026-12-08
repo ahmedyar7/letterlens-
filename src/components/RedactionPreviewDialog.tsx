@@ -3,6 +3,7 @@ import { Send, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import RedactionPreview, { type RedactionPreviewProps } from "@/components/RedactionPreview";
+import { useT } from "@/hooks/useT";
 
 // Approval dialog for NEW cloud requests (Explain more, D3.3). Every request needs its own approval, so there
 // is deliberately NO "don't ask again" option here (Day 3 Part A, finding 3). The extraction consent dialog
@@ -28,12 +29,13 @@ export default function RedactionPreviewDialog({
   title,
   description,
   preview,
-  approveLabel = "Approve & send",
+  approveLabel,
   onApprove,
   onCancel,
   offline = false,
-  offlineMessage = "You're offline. This needs internet.",
+  offlineMessage,
 }: Props) {
+  const { t } = useT();
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   return (
@@ -50,7 +52,8 @@ export default function RedactionPreviewDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            Nothing has been sent yet.{description ? ` ${description}` : ""}
+            {t("rpd.nothingSent")}
+            {description ? ` ${description}` : ""}
           </DialogDescription>
         </DialogHeader>
 
@@ -59,16 +62,16 @@ export default function RedactionPreviewDialog({
         {offline && (
           <p role="status" className="flex items-center gap-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-950">
             <WifiOff className="size-4 shrink-0" aria-hidden />
-            {offlineMessage}
+            {offlineMessage ?? t("rpd.offline")}
           </p>
         )}
 
         <DialogFooter className="gap-2">
           <Button ref={cancelRef} variant="outline" onClick={onCancel}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button onClick={onApprove} disabled={offline}>
-            <Send aria-hidden /> {approveLabel}
+            <Send aria-hidden /> {approveLabel ?? t("rpd.approve")}
           </Button>
         </DialogFooter>
       </DialogContent>

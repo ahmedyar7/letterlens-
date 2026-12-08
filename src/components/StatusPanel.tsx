@@ -5,6 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import StateMessage from "@/components/StateMessage";
 import type { AnalysisState } from "@/lib/analysis";
+import { useT } from "@/hooks/useT";
 
 /** After this, a running step shows "Still working…" (D4.2). */
 const SLOW_AFTER_S = 30;
@@ -22,6 +23,7 @@ function useElapsed(startedAt: number) {
 type StepState = "done" | "current" | "todo";
 
 function Steps({ steps }: { steps: { label: string; state: StepState }[] }) {
+  const { t } = useT();
   return (
     <ol className="space-y-3">
       {steps.map((s) => (
@@ -35,7 +37,7 @@ function Steps({ steps }: { steps: { label: string; state: StepState }[] }) {
           )}
           <span className={s.state === "current" ? "font-medium" : "text-muted-foreground"}>
             {s.label}
-            {s.state === "done" && <span className="sr-only"> (done)</span>}
+            {s.state === "done" && <span className="sr-only">{t("sp.doneSr")}</span>}
           </span>
         </li>
       ))}
@@ -57,6 +59,7 @@ function Working({
   onCancel: () => void;
   children?: React.ReactNode;
 }) {
+  const { t } = useT();
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
       <div className="space-y-6 rounded-xl border bg-card p-5 shadow-soft sm:p-6">
@@ -66,7 +69,7 @@ function Working({
             {title}
           </p>
           <Button variant="outline" size="sm" onClick={onCancel}>
-            <X aria-hidden /> Cancel
+            <X aria-hidden /> {t("cancel")}
           </Button>
         </div>
         <Steps steps={steps} />
@@ -84,17 +87,15 @@ function Working({
   );
 }
 
-const READ = "Read the text on your device";
-const CHECK = "Check every date and amount against the letter";
-
-const stepsFor = (phase: "reading" | "extracting", route?: "A" | "B"): { label: string; state: StepState }[] => [
-  { label: READ, state: phase === "reading" ? "current" : "done" },
+const stepsFor = (t: T, phase: "reading" | "extracting", route?: "A" | "B"): { label: string; state: StepState }[] => [
+  { label: t("sp.stepRead"), state: phase === "reading" ? "current" : "done" },
   {
-    label: route === "B" ? "Understand it in the cloud, personal details removed" : route === "A" ? "Understand it on your device" : "Understand the letter",
+    label: t(route === "B" ? "sp.stepUnderstandB" : route === "A" ? "sp.stepUnderstandA" : "sp.stepUnderstand"),
     state: phase === "reading" ? "todo" : "current",
   },
-  { label: CHECK, state: "todo" },
+  { label: t("sp.stepCheck"), state: "todo" },
 ];
+type T = ReturnType<typeof useT>["t"];
 
 function Elapsed({ startedAt, note, slowNote }: { startedAt: number; note?: string; slowNote: string }) {
   const s = useElapsed(startedAt);
@@ -118,50 +119,51 @@ interface Props {
 
 /** Shows the "in progress" and error phases. The done / needs_consent phases are rendered by Home. */
 export default function StatusPanel({ state, onRetry, onEdit, onCancel }: Props) {
+  const { t } = useT();
   switch (state.phase) {
     case "reading":
       return (
         <Working
           icon={<ScanText className="size-5 text-primary" aria-hidden />}
-          title="Reading the letter…"
-          steps={stepsFor("reading")}
+          title={t("sp.reading")}
+          steps={stepsFor(t, "reading")}
           onCancel={onCancel}
         >
-          {state.progress !== null && <Progress value={Math.round(state.progress * 100)} aria-label="Reading progress" />}
+          {state.progress !== null && <Progress value={Math.round(state.progress * 100)} aria-label={t("sp.readingAria")} />}
         </Working>
       );
     case "extracting":
       return state.route === "A" ? (
         <Working
           icon={<Lock className="size-5 text-primary" aria-hidden />}
-          title="Understanding it on your device…"
-          steps={stepsFor("extracting", "A")}
+          title={t("sp.understandingA")}
+          steps={stepsFor(t, "extracting", "A")}
           onCancel={onCancel}
         >
           <Elapsed
             startedAt={state.startedAt}
-            note="Can take a minute or more on laptops without a GPU. Nothing is sent."
-            slowNote="Still working… This computer is slow with the private model. You can keep waiting, or cancel."
+            note={t("sp.noteA")}
+            slowNote={t("sp.slowA")}
           />
         </Working>
       ) : (
         <Working
           icon={<Cloud className="size-5 text-primary" aria-hidden />}
-          title="Asking Gemini in the cloud (personal details removed)…"
-          steps={stepsFor("extracting", "B")}
+          title={t("sp.askingB")}
+          steps={stepsFor(t, "extracting", "B")}
           onCancel={onCancel}
         >
-          <Elapsed startedAt={state.startedAt} slowNote="Still waiting for the cloud… You can keep waiting, or cancel and try again." />
+          <Elapsed startedAt={state.startedAt} slowNote={t("sp.slowB")} />
         </Working>
       );
     case "error":
       return (
         <StateMessage
           variant="error"
-          title="That didn't work"
+          title={t("sp.error")}
           body={state.message}
-          primary={state.retryable ? { label: "Try again", onClick: onRetry, icon: <RotateCcw aria-hidden /> } : undefined}
-          secondary={{ label: "Change the letter", onClick: onEdit, icon: <Pencil aria-hidden /> }}
+          primary={state.retryable ? { label: t("common.tryAgain"), onClick: onRetry, icon: <RotateCcw aria-hidden /> } : undefined}
+          secondary={{ label: t("sp.change"), onClick: onEdit, icon: <Pencil aria-hidden /> }}
         />
       );
     default:

@@ -11,10 +11,10 @@ const { extractInCloudRoute, extractOnDeviceRoute, nanoStatus } = vi.hoisted(() 
 }));
 vi.mock("@/lib/extract", () => ({ extractInCloudRoute, extractOnDeviceRoute }));
 vi.mock("@/lib/nano", () => ({ nanoStatus }));
-vi.mock("@/lib/ocr", () => ({ runOcr: vi.fn(), cancelOcr: vi.fn(async () => {}) }));
+vi.mock("@/lib/ocr", () => ({ runOcrPages: vi.fn(), cancelOcr: vi.fn(async () => {}) }));
 
 import { EXTRACT_BAD_JSON, MAX_INPUT_CHARS } from "@/lib/analysis";
-import { cancelOcr, runOcr } from "@/lib/ocr";
+import { cancelOcr, runOcrPages } from "@/lib/ocr";
 import { clearProfile, setProfile } from "@/lib/profile";
 import { resetSessionConsent } from "@/lib/sessionConsent";
 import { useLetterAnalysis } from "./useLetterAnalysis";
@@ -210,10 +210,10 @@ describe("useLetterAnalysis — input size (LL-009)", () => {
 // LL-017: resetting while reading stops OCR.
 describe("useLetterAnalysis — reset during OCR (LL-017)", () => {
   it("cancels the running OCR", async () => {
-    vi.mocked(runOcr).mockReturnValue(new Promise(() => {}));
+    vi.mocked(runOcrPages).mockReturnValue(new Promise(() => {}));
     const { result } = renderHook(() => useLetterAnalysis());
-    act(() => result.current.analyze({ kind: "image", image: new Blob(["x"]), name: "a.png" }));
-    await waitFor(() => expect(runOcr).toHaveBeenCalled());
+    act(() => result.current.analyze({ kind: "image", images: [new Blob(["x"])] }));
+    await waitFor(() => expect(runOcrPages).toHaveBeenCalled());
     act(() => result.current.reset());
     expect(cancelOcr).toHaveBeenCalledTimes(1);
   });

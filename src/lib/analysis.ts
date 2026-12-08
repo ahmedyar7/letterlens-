@@ -3,12 +3,17 @@ import type { Extraction } from "@/types";
 import type { NanoStatus } from "./nano";
 import { restore, type PiiKind, type RedactionMap } from "./redact";
 import type { ValidatedExtraction } from "./validate";
+import { getUiLang, translate, type MsgKey, type Params } from "./i18n";
+
+/** User-facing messages in the interface language (English in Node tests). The dev App Check hint stays English. */
+const msg = (key: MsgKey, params?: Params) => translate(getUiLang(), key, params);
 
 // Pure analysis logic (no React, no Firebase runtime). The hook in src/hooks/useLetterAnalysis.ts drives it.
 // Architecture (plan §3): OCR → nanoStatus() → Route A (ONLY_ON_DEVICE) or consent → redact() → Route B → validate().
 
 export type AnalysisInput =
-  | { kind: "image"; image: Blob; name: string }
+  /** P-17: one photo per page, in reading order (1 to MAX_PAGES) */
+  | { kind: "image"; images: Blob[] }
   | { kind: "text"; text: string }
   | { kind: "sample"; sampleId: string; imageUrl: string };
 
@@ -78,9 +83,12 @@ export type AnalysisAction =
 export const MIN_TEXT_CHARS = 40;
 /** The on-device limit is 9,216 tokens including prompt and output. */
 export const MAX_DEVICE_CHARS = 12_000;
+/** P-17: photos per letter. The text limits below still apply to all pages together. */
+export const MAX_PAGES = 5;
 /** LL-009: longest text LetterLens reads at all (a long letter is ~6,000). Longer input is refused, never sent. */
 export const MAX_INPUT_CHARS = 20_000;
-export const TOO_MUCH_TEXT = `This text is too long. LetterLens reads one letter of up to ${MAX_INPUT_CHARS.toLocaleString("en")} characters: paste only the letter.`;
+/** P-21: a function, so it follows the interface language. */
+export const tooMuchText = () => msg("err.tooMuch", { max: MAX_INPUT_CHARS.toLocaleString(getUiLang()) });
 
 /** Non-space characters, for the MIN_TEXT_CHARS check. */
 export const visibleChars = (text: string) => text.replace(/\s/g, "").length;
@@ -178,18 +186,18 @@ export function toUserError(err: unknown, dev: boolean = import.meta.env.DEV): {
   const offline = typeof navigator !== "undefined" && navigator.onLine === false;
 
   if (haystack.includes(EXTRACT_BAD_JSON.toLowerCase())) {
-    return { message: "The answer came back in a format we couldn't read. Try again.", retryable: true };
+    return { message: msg("err.badJson"), retryable: true };
   }
   // Before App Check: its own network failures ("appCheck/fetch-network-error") are a connection problem.
   if (offline || /fetch-network-error/.test(haystack)) {
-    return { message: "You're offline. Cloud mode needs internet.", retryable: true };
+    return { message: msg("err.offline"), retryable: true };
   }
   if (http === 429 || /\b429\b|quota|resource[_-]exhausted|rate.?limit/.test(haystack)) {
-    return { message: "The cloud model is busy. Try again in a minute.", retryable: true };
+    return { message: msg("err.busy"), retryable: true };
   }
   // LL-016: Firestore's bare "permission-denied" is a rules rejection (e.g. a field it doesn't accept), not App Check.
   if (str(e.code) === "permission-denied" && !/app.?check/.test(haystack)) {
-    return { message: "This change wasn't allowed, so it couldn't be saved. Reload the page and try again.", retryable: false };
+    return { message: msg("err.notAllowed"), retryable: false };
   }
   if (http === 401 || http === 403 || /app.?check|\b403\b|permission[_-]denied|unauthenticated/.test(haystack)) {
     return dev
@@ -199,31 +207,31 @@ export function toUserError(err: unknown, dev: boolean = import.meta.env.DEV): {
           retryable: true, // the debug token is exchanged again on the next call, so no reload is needed
         }
       : {
-          message: "Security check failed. Reload the page, and turn off ad or script blockers for this site.",
+          message: msg("err.security"),
           retryable: false,
         };
   }
   // A real HTTP answer from the server is never "offline", although the AI SDK's code for it is "fetch-error".
-  if (http === 404) return { message: "This Gemini model isn't available right now. Try again later.", retryable: true };
+  if (http === 404) return { message: msg("err.noModel"), retryable: true };
   if (http !== undefined && http >= 500) {
-    return { message: "Gemini is overloaded right now. Try again in a moment.", retryable: true };
+    return { message: msg("err.overloaded"), retryable: true };
   }
   if (name === "AbortError" || /timeout|timed out/.test(haystack)) {
-    return { message: "Gemini took too long to answer. Try again.", retryable: true };
+    return { message: msg("err.timeout"), retryable: true };
   }
   if (/response-error/.test(haystack)) {
-    return { message: "Gemini couldn't answer for this letter. Try again.", retryable: true };
+    return { message: msg("err.noAnswer"), retryable: true };
   }
   if (http === undefined && /offline|network|failed to fetch/.test(haystack)) {
-    return { message: "You're offline. Cloud mode needs internet.", retryable: true };
+    return { message: msg("err.offline"), retryable: true };
   }
   if (name === "NotSupportedError" || /notsupported/.test(haystack)) {
-    return { message: "The private model can't handle this text.", retryable: false };
+    return { message: msg("err.notSupported"), retryable: false };
   }
   if (/on_device_unavailable|on_device_route_leak/.test(haystack)) {
-    return { message: "The private model isn't ready on this device.", retryable: false };
+    return { message: msg("err.notReady"), retryable: false };
   }
-  return { message: "Something went wrong.", retryable: true };
+  return { message: msg("err.generic"), retryable: true };
 }
 
 /**
@@ -232,9 +240,9 @@ export function toUserError(err: unknown, dev: boolean = import.meta.env.DEV): {
  */
 export function toOcrError(online: boolean): { message: string; retryable: boolean } {
   return online
-    ? { message: "We couldn't read this image. Try a flatter, brighter photo, or paste the text.", retryable: true }
+    ? { message: msg("err.ocr"), retryable: true }
     : {
-        message: "The letter reader needs internet the first time it starts. Connect once, then it also works offline.",
+        message: msg("err.ocrOffline"),
         retryable: true,
       };
 }

@@ -1,5 +1,18 @@
 /** The ONE list of letter types (LL-013). Schemas, parsing and the Firestore converter use it; a test checks firestore.rules. */
-export const LETTER_TYPES = ["broadcast_fee", "residence_permit", "health_insurance", "tax", "rent", "utility", "other"] as const;
+export const LETTER_TYPES = [
+  "broadcast_fee",
+  "residence_permit",
+  "health_insurance",
+  "tax",
+  "rent",
+  "utility",
+  "university",
+  "bank",
+  "debt_collection",
+  "fine",
+  "jobcenter",
+  "other",
+] as const;
 export type LetterType = (typeof LETTER_TYPES)[number];
 
 export const URGENCIES = ["low", "medium", "high"] as const;

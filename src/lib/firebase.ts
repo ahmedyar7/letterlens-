@@ -1,7 +1,7 @@
-import { initializeApp } from "firebase/app";
+import { FirebaseError, initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAI, GoogleAIBackend } from "firebase/ai";
-import { getAuth, signInAnonymously } from "firebase/auth";
+import { getAuth, GoogleAuthProvider, linkWithPopup, signInAnonymously, signInWithCredential, signOut } from "firebase/auth";
 import type { User } from "firebase/auth";
 
 // Every VITE_* key from .env.example. Each is read explicitly so Vite inlines it.
@@ -85,7 +85,7 @@ let signInPromise: Promise<User> | null = null;
 /**
  * Waits for Auth to restore the saved session first. Otherwise the returning anonymous user would be replaced by a
  * new one on reload (and lose their saved deadlines). Only signs in anonymously if there is still no user.
- * Anonymous only: clearing site data or a new browser means a new uid (LL-011; the Deadlines page says so).
+ * An anonymous uid is lost with the site data or in a new browser (LL-011) unless it is linked to Google (P-20).
  */
 export function ensureSignedIn(): Promise<User> {
   signInPromise ??= (async () => {
@@ -96,4 +96,39 @@ export function ensureSignedIn(): Promise<User> {
     throw e;
   });
   return signInPromise;
+}
+
+/**
+ * P-20: links this browser's anonymous account to Google, so its deadlines (same uid) can be opened on other
+ * devices. Call from a click (popup). Only Auth gets the Google identity; Firestore still stores deadline metadata only.
+ * If the Google account is already linked elsewhere, signs in to it and copies this browser's deadlines over.
+ */
+export async function linkGoogle(): Promise<{ user: User; moved: number }> {
+  const current = await ensureSignedIn();
+  try {
+    return { user: (await linkWithPopup(current, new GoogleAuthProvider())).user, moved: 0 };
+  } catch (e) {
+    const credential =
+      e instanceof FirebaseError && e.code === "auth/credential-already-in-use" ? GoogleAuthProvider.credentialFromError(e) : null;
+    if (!credential) throw e;
+    // Read before switching: the rules only let the owner read users/{uid}.
+    const { listDeadlines, saveDeadline } = await import("./deadlines");
+    const items = await listDeadlines(current.uid);
+    const { user } = await signInWithCredential(auth, credential);
+    signInPromise = Promise.resolve(user);
+    // ponytail: the anonymous copies stay behind, unreachable. Delete them before switching if storage matters.
+    for (const d of items) await saveDeadline(user.uid, d);
+    return { user, moved: items.length };
+  }
+}
+
+/** P-20: signs out of Google. The next Firestore use starts a new, empty anonymous account in this browser. */
+export async function signOutGoogle(): Promise<void> {
+  await signOut(auth);
+  signInPromise = null;
+}
+
+/** True if the popup was closed or replaced by the user: nothing to report. */
+export function isPopupCancelled(e: unknown): boolean {
+  return e instanceof FirebaseError && (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request");
 }

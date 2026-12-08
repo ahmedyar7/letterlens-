@@ -74,6 +74,14 @@ describe("firestore.rules — users/{uid}/deadlines/{id}", () => {
     await assertSucceeds(updateDoc(aliceDoc("old"), { status: "done" }));
   });
 
+  it("P-16: an update can change the title or status, not the date or letter type", async () => {
+    await assertSucceeds(setDoc(aliceDoc(), VALID()));
+    await assertSucceeds(updateDoc(aliceDoc(), { title: "Pay the bill", status: "done" }));
+    await assertFails(updateDoc(aliceDoc(), { dueDateIso: "2027-01-15" }));
+    await assertFails(updateDoc(aliceDoc(), { dueDate: Timestamp.fromMillis(Date.UTC(2027, 0, 15, 12)) }));
+    await assertFails(updateDoc(aliceDoc(), { letterType: "tax" }));
+  });
+
   it("denies everything outside users/{uid}/deadlines", async () => {
     await assertFails(setDoc(doc(alice(), "users/alice"), { any: 1 }));
     await assertFails(setDoc(doc(alice(), "other/x"), { any: 1 }));

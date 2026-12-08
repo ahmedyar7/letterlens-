@@ -18,11 +18,3 @@ export function setOnboarded(): void {
     // storage blocked: the card shows again next time
   }
 }
-
-export function resetOnboarding(): void {
-  try {
-    localStorage.removeItem(ONBOARDED_KEY);
-  } catch {
-    // nothing to reset
-  }
-}

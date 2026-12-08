@@ -9,8 +9,9 @@ import { Progress } from "@/components/ui/progress";
 import ProfilePrompt from "@/components/ProfilePrompt";
 import RedactionPreview from "@/components/RedactionPreview";
 import { getNanoStatus, useNano } from "@/hooks/useNano";
-import { CLOUD_HINT, useCloud } from "@/hooks/useCloud";
-import type { AnalysisState, ConsentReason } from "@/lib/analysis";
+import { useCloud } from "@/hooks/useCloud";
+import { useT } from "@/hooks/useT";
+import type { AnalysisState } from "@/lib/analysis";
 import { removedSummary } from "@/lib/labels";
 import { getProfile, isProfileSet } from "@/lib/profile";
 
@@ -25,13 +26,6 @@ interface Props {
   onProfileSaved: () => void;
 }
 
-const TITLE: Record<ConsentReason, string> = {
-  unavailable: "Private mode isn't available on this device",
-  downloadable: "Private mode needs a one-time download",
-  downloading: "Private mode is still downloading",
-  device_error: "The private model ran into a problem",
-};
-
 export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDevice, onProfileSaved }: Props) {
   const [remember, setRemember] = useState(false);
   const [enabling, setEnabling] = useState(false);
@@ -40,7 +34,8 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
   const checkboxId = useId();
   const nano = useNano();
   const cloud = useCloud();
-  const summary = removedSummary(state.counts);
+  const { t, lang } = useT();
+  const summary = removedSummary(state.counts, lang);
   const isSample = state.inputKind === "sample";
   const [profileSet, setProfileSet] = useState(() => isProfileSet(getProfile()));
   // LL-001: open by default when nothing was found OR when Settings is empty: pattern rules alone can miss a name,
@@ -61,19 +56,18 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
         }}
       >
         <DialogHeader>
-          <DialogTitle>{TITLE[state.reason]}</DialogTitle>
+          <DialogTitle>{t(`cd.title.${state.reason}`)}</DialogTitle>
           {state.reason === "device_error" && state.deviceError && (
             <p className="text-sm text-muted-foreground">{state.deviceError}</p>
           )}
           <DialogDescription>
-            Nothing has been sent yet. To continue now, LetterLens will remove personal details and send the rest to Gemini in
-            the cloud.
+            {t("cd.desc")}
           </DialogDescription>
         </DialogHeader>
 
         <p className="flex items-start gap-2 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-950">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {summary ?? "We didn't find personal details to remove. Check the text below before sending."}
+          {summary ?? t("cd.nothingFound")}
         </p>
 
         {!profileSet && !isSample && (
@@ -89,7 +83,7 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
           <CollapsibleTrigger asChild>
             <Button variant="ghost" size="sm" className="group -ml-2">
               <ChevronDown className="transition-transform group-data-[state=open]:rotate-180" aria-hidden />
-              See exactly what will be sent
+              {t("cd.seeSent")}
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className="pt-2">
@@ -109,7 +103,7 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
           <div className="flex items-center gap-2">
             <Checkbox id={checkboxId} checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
             <Label htmlFor={checkboxId} className="font-normal">
-              Don't ask again until I reload or change my Settings
+              {t("cd.remember")}
             </Label>
           </div>
         )}
@@ -117,18 +111,16 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
         {cloud !== "ready" && (
           <p role="status" className="flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm">
             <WifiOff className="size-4 shrink-0" aria-hidden />
-            {cloud === "offline"
-              ? "You're offline. Cloud mode needs internet. Nothing will be sent."
-              : "Reload the page to use cloud mode (it was opened offline). Nothing will be sent."}
+            {t(cloud === "offline" ? "cd.offline" : "cd.reload")}
           </p>
         )}
 
         {downloadingNow && (
           <div className="space-y-1" role="status" aria-live="polite">
             <p className="text-xs text-muted-foreground">
-              Downloading private model… <span aria-hidden>{nano.progress ?? 0}%</span>
+              {t("cd.downloading")} <span aria-hidden>{nano.progress ?? 0}%</span>
             </p>
-            <Progress value={nano.progress ?? 0} aria-label="Private model download" />
+            <Progress value={nano.progress ?? 0} aria-label={t("cd.downloadAria")} />
           </div>
         )}
 
@@ -148,14 +140,14 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
                 });
               }}
             >
-              <Download aria-hidden /> Enable private mode instead
+              <Download aria-hidden /> {t("cd.enable")}
             </Button>
           ) : (
             <span />
           )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button ref={cancelRef} variant="outline" onClick={onCancel}>
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               ref={primaryRef}
@@ -163,10 +155,10 @@ export default function ConsentDialog({ state, onApprove, onCancel, onRetryOnDev
               disabled={downloadingNow || cloud !== "ready"}
             >
               {cloud === "ready" ? (
-                <>Remove details &amp; continue</>
+                <>{t("cd.approve")}</>
               ) : (
                 <>
-                  <WifiOff aria-hidden /> {CLOUD_HINT[cloud]}
+                  <WifiOff aria-hidden /> {t(`cloud.${cloud}`)}
                 </>
               )}
             </Button>

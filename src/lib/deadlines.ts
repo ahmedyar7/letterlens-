@@ -3,6 +3,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -101,6 +102,12 @@ export function watchDeadlines(
 ): () => void {
   const q = query(deadlinesCol(uid), orderBy("dueDateIso")).withConverter(deadlineConverter);
   return onSnapshot(q, (snap) => onChange(snap.docs.map((d) => d.data())), onError);
+}
+
+/** P-20: one read of the whole list, to copy it to a linked Google account. */
+export async function listDeadlines(uid: string): Promise<StoredDeadline[]> {
+  const snap = await getDocs(deadlinesCol(uid).withConverter(deadlineConverter));
+  return snap.docs.map((d) => d.data());
 }
 
 export function setStatus(uid: string, id: string, status: DeadlineStatus): Promise<void> {

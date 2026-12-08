@@ -2,24 +2,38 @@
 
 export const MAX_IMAGE_SIDE = 2400;
 
-/** Downscales images whose longest side is > 2400 px (EXIF orientation respected) to PNG; otherwise returns the original. */
-export async function prepareImage(file: Blob): Promise<Blob> {
+export function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("IMAGE_ENCODE_FAILED"))), "image/png"),
+  );
+}
+
+/**
+ * Downscales images whose longest side is > 2400 px (EXIF orientation respected) to PNG; otherwise returns the original.
+ * `toPng`: always re-encode as PNG (for HEIC, which OCR can't read).
+ */
+export async function prepareImage(file: Blob, toPng = false): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {
     const longest = Math.max(bitmap.width, bitmap.height);
-    if (longest <= MAX_IMAGE_SIDE) return file;
-    const scale = MAX_IMAGE_SIDE / longest;
+    if (longest <= MAX_IMAGE_SIDE && !toPng) return file;
+    const scale = Math.min(1, MAX_IMAGE_SIDE / longest);
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(bitmap.width * scale);
     canvas.height = Math.round(bitmap.height * scale);
     const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
+    if (!ctx) throw new Error("IMAGE_ENCODE_FAILED");
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("IMAGE_ENCODE_FAILED"))), "image/png"),
-    );
+    return await canvasToPng(canvas);
   } finally {
     bitmap.close();
   }
 }
+
+/**
+ * P-23: an iPhone (HEIC/HEIF) photo as PNG, using only the browser's own decoder. Null where the browser or the
+ * system can't decode HEIC (the caller then asks for a JPEG).
+ * ponytail: no decoder library; add one (e.g. heic2any, lazy-loaded) if many users hit the JPEG message.
+ */
+export const heicToPng = (file: Blob): Promise<Blob | null> => prepareImage(file, true).catch(() => null);

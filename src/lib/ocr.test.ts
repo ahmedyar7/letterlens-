@@ -13,7 +13,7 @@ const { createWorker, workers } = vi.hoisted(() => {
 vi.mock("tesseract.js", () => ({ createWorker }));
 vi.stubGlobal("location", { origin: "http://localhost" });
 
-const { cancelOcr, runOcr, OCR_CANCELLED } = await import("./ocr");
+const { cancelOcr, runOcr, runOcrPages, OCR_CANCELLED } = await import("./ocr");
 
 beforeEach(() => {
   workers.length = 0;
@@ -41,5 +41,28 @@ describe("cancelOcr (LL-017)", () => {
   it("does nothing when no worker was started", async () => {
     await cancelOcr();
     expect(createWorker).not.toHaveBeenCalled();
+  });
+});
+
+// P-17: several photos of one letter.
+describe("runOcrPages", () => {
+  it("reads the pages in order, joins them, and reports progress over all pages", async () => {
+    let n = 0;
+    createWorker.mockImplementationOnce(async () => {
+      const w = {
+        recognize: vi.fn(async () => ({ data: { text: ` Seite ${++n} `, confidence: n === 1 ? 80 : 90 } })),
+        terminate: vi.fn(async () => {}),
+      };
+      workers.push(w);
+      return w;
+    });
+    const progress: number[] = [];
+    const r = await runOcrPages(["a.png", "b.png"], (p) => progress.push(p));
+    expect(r.text).toBe("Seite 1\n\nSeite 2");
+    expect(r.confidence).toBe(85);
+    expect(workers[0].recognize).toHaveBeenNthCalledWith(1, "a.png");
+    expect(workers[0].recognize).toHaveBeenNthCalledWith(2, "b.png");
+    expect(progress.every((p) => p >= 0 && p <= 1)).toBe(true);
+    await cancelOcr();
   });
 });

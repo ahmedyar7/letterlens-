@@ -16,6 +16,7 @@ import TrustStrip from "@/components/TrustStrip";
 import UploadPanel from "@/components/UploadPanel";
 import Welcome from "@/components/Welcome";
 import { useLetterAnalysis } from "@/hooks/useLetterAnalysis";
+import { useT } from "@/hooks/useT";
 import type { AnalysisInput, AnalysisResult } from "@/lib/analysis";
 import { hasOnboarded, setOnboarded } from "@/lib/onboarding";
 import { profileFor } from "@/lib/profile";
@@ -34,6 +35,7 @@ export default function Home() {
   // Back at the upload panel while the dialog is open: nothing has been sent yet.
   const showUpload = state.phase === "idle" || state.phase === "needs_consent";
   const [showWelcome, setShowWelcome] = useState(() => !hasOnboarded());
+  const { t } = useT();
   const uploadRef = useRef<HTMLElement>(null);
 
   // The upload panel can be far down the page (phones): a new run starts at the top, where its progress is shown.
@@ -55,11 +57,10 @@ export default function Home() {
           <div className="min-w-0 space-y-6">
             <header className="space-y-3">
               <h1 className="text-4xl leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl">
-                Don't just translate the letter. <span className="text-primary">Know what to do.</span>
+                {t("home.title1")} <span className="text-primary">{t("home.title2")}</span>
               </h1>
               <p className="max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
-                LetterLens reads official German letters and shows you the deadline, the amount and the next step. Private
-                by default.
+                {t("home.lead")}
               </p>
             </header>
             {showWelcome && state.phase === "idle" && (
@@ -82,7 +83,7 @@ export default function Home() {
               className="scroll-mt-24 space-y-4 rounded-xl border bg-card p-5 shadow-soft outline-none sm:p-6"
             >
               <h2 id="upload-heading" className="text-lg font-semibold">
-                What does this letter want from me?
+                {t("home.uploadHeading")}
               </h2>
               <UploadPanel onSubmit={analyze} disabled={!showUpload || state.phase === "needs_consent"} />
             </section>
@@ -130,6 +131,7 @@ function ResultView({ result, onReset }: { result: AnalysisResult; onReset: () =
   const letterRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [profile] = useState(() => profileFor(result.input));
+  const { t, lang } = useT();
 
   // The progress live region unmounts when the result arrives: move focus here so screen readers announce it.
   useEffect(() => headingRef.current?.focus(), []);
@@ -158,27 +160,28 @@ function ResultView({ result, onReset }: { result: AnalysisResult; onReset: () =
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-semibold tracking-tight outline-none">
-          What this letter wants from you
+          {t("home.resultHeading")}
         </h1>
         <Button variant="outline" onClick={onReset}>
-          <RotateCcw aria-hidden /> Read another letter
+          <RotateCcw aria-hidden /> {t("home.again")}
         </Button>
       </div>
       {result.ocrConfidence !== null && result.ocrConfidence < LOW_OCR_CONFIDENCE && (
         <StateMessage
           variant="warning"
-          title="This photo is hard to read."
-          body="Some words may be wrong. Retake it flat and bright, or paste the text."
+          title={t("home.hardPhoto")}
+          body={t("home.hardPhotoBody")}
         />
       )}
       {notOfficial && (
         <StateMessage
           variant="info"
           icon={FileQuestion}
-          title="This doesn't look like an official letter we know."
-          body="We found no deadline and no amount. If it is an official letter, check it yourself or try a clearer photo."
+          title={t("home.notOfficial")}
+          body={t("home.notOfficialBody")}
         />
       )}
+      {lang !== "en" && <p className="text-sm text-muted-foreground">{t("home.modelEnglish")}</p>}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0 space-y-6">
           <ResultCard

@@ -39,8 +39,9 @@ firebase deploy --only hosting   # only when the user asks
 ## Architecture rules (privacy — do not break these)
 
 1. **Raw letter text (OCR output) must never be sent to the cloud.** Only `extractOnDevice` (`InferenceMode.ONLY_ON_DEVICE`) may receive unredacted text.
-2. Cloud calls (`extractInCloud`, explain model) only receive text that went through `redact()` **and** after the user approved it in the consent / redaction-preview dialog.
+2. Cloud calls (`extractInCloud`, `makeExplainModel`) only receive text that went through `redact()` **and** after the user approved it in the consent / redaction-preview dialog.
 3. **Do not change extraction to `PREFER_ON_DEVICE`.** It would silently fall back to the cloud with unredacted text. `PREFER_ON_DEVICE` is only allowed for PII-free input (e.g. the checklist built from extracted JSON).
+   Explain in English may run on-device (`getExplainOnDevice`, `ONLY_ON_DEVICE`) without a preview, but it gets the **redacted** text too, and a failure never falls back to the cloud by itself.
 4. Firestore stores **deadline metadata only** (`users/{uid}/deadlines/{id}`). Never store OCR text, images, redaction maps or explanations.
 5. The redaction map lives in memory only — never in `localStorage`, Firestore or logs.
 6. Every model output is checked by `validate.ts` before display (date range, `sourceQuote` found in OCR text). Never show unvalidated deadlines as confirmed.

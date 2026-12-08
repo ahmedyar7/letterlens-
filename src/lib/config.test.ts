@@ -21,7 +21,7 @@ Return ONLY JSON matching the schema.
 - actions: short imperative sentences, e.g. "Register online", "Pay 55.08 EUR".
 - piiSpans: the recipient's name, street address, and any account, reference, customer or ID numbers.
 - Never invent data. Leave out anything that is not in the letter.
-Letter type hints (German keywords): broadcast_fee = Rundfunkbeitrag, Beitragsservice; residence_permit = Ausländerbehörde, Aufenthaltstitel; health_insurance = Krankenkasse; tax = Finanzamt, Steuer; rent = Miete, Vermieter, Mieterhöhung; utility = Stadtwerke, Strom, Gas.`;
+Letter type hints (German keywords): broadcast_fee = Rundfunkbeitrag, Beitragsservice; residence_permit = Ausländerbehörde, Aufenthalt, Einwanderung; health_insurance = Krankenkasse, Krankenversicherung; tax = Finanzamt, Steuer; rent = Miete, Vermieter, Mieterhöhung; utility = Stadtwerke, Strom, Gas; university = Universität, Hochschule, Studierendensekretariat, Semesterbeitrag, Rückmeldung, Exmatrikulation; bank = Girokonto, Kontoführung, Kontoauszug, Kreditkarte; debt_collection = Inkasso, Hauptforderung; fine = Bußgeld, Bussgeld, Verwarnungsgeld, Ordnungswidrigkeit, Anhörungsbogen; jobcenter = Jobcenter, Bürgergeld, Arbeitsagentur, Agentur für Arbeit.`;
 
 // Compile-time check: adding a field to AppConfig breaks this until the list below is updated on purpose.
 // There must never be a field that selects an inference mode.
@@ -110,10 +110,19 @@ describe("validateConfig — JSON keys", () => {
     expect(validateConfig({ explain_languages: '"ur"' }).explainLanguages).toEqual(["ur", "ar", "tr", "en"]);
   });
 
-  it("keeps valid hints and ignores unknown letter types", () => {
-    const c = validateConfig({ letter_type_hints: '{"tax": [" Finanzamt ", "Steuer"], "parking": ["Knöllchen"]}' });
-    expect(c.letterTypeHints).toEqual({ tax: ["Finanzamt", "Steuer"] });
-    expect(renderExtractPrompt("Hints: {{letter_type_hints}}.", c.letterTypeHints)).toBe("Hints: tax = Finanzamt, Steuer.");
+  it("uses valid hints, ignores unknown letter types, and keeps the defaults for types the value leaves out", () => {
+    const c = validateConfig({ letter_type_hints: '{"tax": [" Finanzamt ", "Bescheid"], "parking": ["Knöllchen"]}' });
+    expect(c.letterTypeHints).toEqual({ ...DEFAULT_LETTER_TYPE_HINTS, tax: ["Finanzamt", "Bescheid"] });
+    expect(c.letterTypeHints).not.toHaveProperty("parking");
+    expect(renderExtractPrompt("{{letter_type_hints}}", c.letterTypeHints)).toContain("tax = Finanzamt, Bescheid;");
+  });
+
+  // An older published list (before P-19) must not leave the new types without keywords.
+  it("fills in letter types that an older Remote Config value doesn't have", () => {
+    const old = { broadcast_fee: ["Rundfunkbeitrag"], residence_permit: ["Ausländerbehörde"], health_insurance: ["Krankenkasse"], tax: ["Finanzamt"], rent: ["Miete"], utility: ["Stadtwerke"] };
+    const c = validateConfig({ letter_type_hints: JSON.stringify(old) });
+    expect(c.letterTypeHints.university).toEqual(DEFAULT_LETTER_TYPE_HINTS.university);
+    expect(c.letterTypeHints.health_insurance).toEqual(["Krankenkasse"]);
   });
 
   it("filters languages to the allow-list, deduped, in config order", () => {

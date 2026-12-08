@@ -105,10 +105,10 @@ describe("privacy invariants (tripwires)", () => {
   });
 
   // R3 (CLAUDE.md rule 5). Tripwire, not proof. If this fails, a human decides whether the new code is safe and
-  // updates the allow-list. Browser storage may only hold the profile, the ?nano=off switch and the welcome flag.
+  // updates the allow-list. Browser storage may only hold the profile, the ?nano=off switch, the welcome flag and the interface language (P-21).
   it("R3: localStorage / sessionStorage only in allowed files, with allowed keys", () => {
-    const allowedFiles = ["src/lib/profile.ts", "src/lib/nano.ts", "src/lib/onboarding.ts"];
-    const allowedKeys = ["letterlens.profile.v1", "letterlens.nanoOverride", "letterlens.onboarded.v1"];
+    const allowedFiles = ["src/lib/profile.ts", "src/lib/nano.ts", "src/lib/onboarding.ts", "src/lib/i18n.ts"];
+    const allowedKeys = ["letterlens.profile.v1", "letterlens.nanoOverride", "letterlens.onboarded.v1", "letterlens.uiLang"];
     const violations: string[] = [];
     for (const f of files) {
       const uses = hits(f, /\b(?:localStorage|sessionStorage)\b/);
@@ -182,6 +182,8 @@ describe("privacy invariants (tripwires)", () => {
     const rules: Record<string, { definedIn: string; importers: string[] }> = {
       extractInCloudRoute: { definedIn: "src/lib/extract.ts", importers: ["src/hooks/useLetterAnalysis.ts", "src/pages/DevLab.tsx"] },
       explainInCloud: { definedIn: "src/lib/explain.ts", importers: ["src/hooks/useExplain.ts"] },
+      // on-device, but must only get REDACTED text (CLAUDE.md rule 1): useExplain is the one place that redacts it
+      explainOnDevice: { definedIn: "src/lib/explain.ts", importers: ["src/hooks/useExplain.ts"] },
       runChecklist: { definedIn: "src/lib/checklistRun.ts", importers: ["src/hooks/useChecklist.ts"] },
     };
     const violations: string[] = [];
@@ -234,5 +236,19 @@ describe("privacy invariants (tripwires)", () => {
       }
     }
     expect(violations).toEqual([]);
+  });
+
+  // R10 (P-06). The session activity log is shown in the UI, so it must hold numbers and fixed labels only: no text
+  // field in its entry type (TypeScript then rejects letter text, redacted text or a map at every logActivity call),
+  // no imports except types, and no storage, Firestore or console.
+  it("R10: the activity log has no text fields and stays in memory", () => {
+    const f = files.find((x) => x.path === "src/lib/activityLog.ts");
+    expect(f, "src/lib/activityLog.ts must exist").toBeDefined();
+    const code = f!.code;
+    const entry = /export interface ActivityEntry \{([^}]*)\}/.exec(code)?.[1] ?? "";
+    expect(entry, "R10 ActivityEntry not found").not.toBe("");
+    expect(entry, "R10 ActivityEntry must not have a string field").not.toMatch(/\bstring\b/);
+    expect(code.match(/^import (?!type )/gm) ?? [], "R10 activityLog.ts may only import types").toEqual([]);
+    expect(code, "R10 activityLog.ts must not use storage, Firestore or the console").not.toMatch(/Storage|firestore|setDoc|console\./i);
   });
 });

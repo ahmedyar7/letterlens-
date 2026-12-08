@@ -23,7 +23,9 @@ export default defineConfig({
         // LL-018: Tesseract picks ONE core at runtime. Chrome 114+ (our only target) has relaxed SIMD, so it loads
         // tesseract-core-relaxedsimd-lstm.wasm.js; only that one is precached (saves ~7.8 MB per first visit). The
         // other two stay deployed, so an older browser can still read photos online, just not offline.
-        globIgnores: ["**/og-image.png", "**/tesseract/tesseract-core-lstm.wasm.js", "**/tesseract/tesseract-core-simd-lstm.wasm.js"],
+        // P-22: pdf.js (~0.45 MB + a 1.3 MB worker, *.mjs) isn't precached either: it loads only when a PDF is picked,
+        // so opening a PDF needs internet the first time.
+        globIgnores: ["**/og-image.png", "**/tesseract/tesseract-core-lstm.wasm.js", "**/tesseract/tesseract-core-simd-lstm.wasm.js", "**/assets/pdf-*.js"],
         // The Tesseract core files are ~3.9 MB each (WASM embedded in JS); Workbox's default limit is 2 MiB.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: "/index.html",
