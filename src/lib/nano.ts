@@ -1,4 +1,7 @@
-import { deviceCreate, deviceDownloadModel } from "./models";
+import type { CountryPack } from "./countries/types";
+import { deviceCreateFor, deviceDownloadModel } from "./models";
+
+type Lang = CountryPack["nanoInputLang"];
 
 export type NanoStatus = "available" | "downloadable" | "downloading" | "unavailable";
 
@@ -47,13 +50,14 @@ export function isNanoOverridden(): boolean {
 export const AVAILABILITY_TIMEOUT_MS = 8_000;
 
 /** Chrome's answer, or "no_answer" after the time limit. A failed check counts as "unavailable". */
-async function askChrome(LM: LanguageModelGlobal): Promise<NanoStatus | "no_answer"> {
+/** `lang`: the letter's language (plan.md step 4). Chrome answers per language, e.g. "unavailable" for French only. */
+async function askChrome(LM: LanguageModelGlobal, lang: Lang = "de"): Promise<NanoStatus | "no_answer"> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<"no_answer">((resolve) => {
     timer = setTimeout(() => resolve("no_answer"), AVAILABILITY_TIMEOUT_MS);
   });
   try {
-    return await Promise.race([LM.availability(deviceCreate), timeout]);
+    return await Promise.race([LM.availability(deviceCreateFor(lang)), timeout]);
   } catch {
     return "unavailable";
   } finally {
@@ -62,11 +66,11 @@ async function askChrome(LM: LanguageModelGlobal): Promise<NanoStatus | "no_answ
 }
 
 /** No answer in time counts as "unavailable": only ever the MORE cautious path (consent + redaction). */
-export async function nanoStatus(): Promise<NanoStatus> {
+export async function nanoStatus(lang: Lang = "de"): Promise<NanoStatus> {
   if (isNanoOverridden()) return "unavailable"; // don't touch LanguageModel at all
   const LM = getLanguageModel();
   if (!LM) return "unavailable";
-  const answer = await askChrome(LM);
+  const answer = await askChrome(LM, lang);
   return answer === "no_answer" ? "unavailable" : answer;
 }
 
@@ -94,9 +98,9 @@ export async function assertPromptApiAnswers(): Promise<void> {
  *
  * Throws "ON_DEVICE_UNAVAILABLE: <status>" (status "no-prompt-api" if LanguageModel is missing).
  */
-export async function assertOnDeviceReady(): Promise<void> {
+export async function assertOnDeviceReady(lang: Lang = "de"): Promise<void> {
   if (!hasPromptApi()) throw new Error("ON_DEVICE_UNAVAILABLE: no-prompt-api");
-  const status = await nanoStatus();
+  const status = await nanoStatus(lang);
   if (status !== "available") throw new Error(`ON_DEVICE_UNAVAILABLE: ${status}`);
 }
 

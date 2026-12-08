@@ -84,10 +84,24 @@ your name, address and bank details into a chatbot is a privacy risk.
 ### Reading the letter
 
 - **Any input:** a photo (JPEG, PNG or iPhone HEIC, up to 15 MB each; paste a screenshot with Ctrl+V), several photos
-  for a multi-page letter (up to five), a PDF, pasted text, or one of five fictional sample letters.
-- **Text recognition in the browser** with Tesseract.js (German). A PDF is opened on the device with pdf.js; if it
+  for a multi-page letter (up to five), a PDF, pasted text, or one of the fictional sample letters (five per country).
+- **Text recognition in the browser** with Tesseract.js (German, French). A PDF is opened on the device with pdf.js; if it
   has its own text on every page, that text is used and OCR is skipped.
 - **The result:** deadlines, amounts and next steps, a short English summary, the letter type and an urgency level.
+
+### Supported countries
+
+Choose where the letter comes from on the home page ("Letter from"). Each country has its own rules for dates,
+amounts, redaction, letter types and red flags (`src/lib/countries/`), and the choice is saved with each deadline.
+
+| Country | Letter language | Text recognition | Notes |
+| --- | --- | --- | --- |
+| Germany | German | `deu`, cached for offline use | The original rule set. |
+| Austria | German | `deu` | "Jänner", 4-digit postcodes, door numbers (`12/3/7`), SV-Nummer and Steuernummer, ORF-Beitrag, AMS. |
+| France | French | `fra`, downloaded the first time | `15/01/2027`, "1er février", `1 234,56 €`, NIR, numéro fiscal, CAF/CPAM/préfecture. Private mode needs Chrome to accept French for Gemini Nano; otherwise French letters use the redacted cloud route. |
+
+Each country has five fictional sample letters. The summary, steps and explanation are always in English (or the
+language you choose for Explain more); the reply draft is written in the letter's language.
 
 ### Trust and checking
 
@@ -521,7 +535,7 @@ offline with Gemini Nano, and cloud features say "Needs internet".
   Chrome can't decode them, the app asks for a JPEG. Opening a PDF needs internet the first time (pdf.js isn't
   cached for offline use), and password-protected PDFs aren't supported.
 - **Relative deadlines:** calculated dates don't move a deadline that ends on a weekend or public holiday to the next
-  working day (§193 BGB), so they can be up to three days early, never late. Periods in working days ("5 Werktage")
+  working day (§193 BGB, or the French and Austrian rules), so they can be up to three days early, never late. Periods in working days ("5 Werktage")
   are not calculated.
 - **Long letters:** pasted text is limited to 20,000 characters. On the device, only the first 12,000 characters are
   read, and the result says so.
@@ -534,8 +548,10 @@ offline with Gemini Nano, and cloud features say "Needs internet".
   another device copies this browser's deadlines into it; the anonymous copies stay behind, unreachable.
 - **Merged deadlines:** a saved deadline's ID is built from the due date, letter type, sender and amount, so saving the
   same letter again updates the entry. Two different tasks from one sender with the same date and amount share one entry.
-- **Explain more on the device is English only, without the German reply:** Gemini Nano's output languages don't
-  cover Urdu or Arabic, and the reply draft needs German output, so those use the cloud.
+- **Explain more on the device is English only, without the reply draft:** Gemini Nano's output languages don't
+  cover Urdu or Arabic, and the reply draft needs German or French output, so those use the cloud.
+- **French letters are new:** the French rules are tested on fictional letters only. Expect more _Please verify_
+  fields than for German letters until they are tuned on real ones.
 
 ## Roadmap
 

@@ -1,19 +1,22 @@
 import { getGenerativeModel, InferenceMode, Schema, type GenerativeModel } from "firebase/ai";
 import { DEFAULT_EXTRACT_CLOUD_MODEL, getConfig, type AppConfig } from "./config";
 import { DE } from "./countries/de";
+import type { CountryPack } from "./countries/types";
 import { ai } from "./firebase";
-import { CHECKLIST_PROMPT, renderExtractPrompt } from "./prompts";
+import { CHECKLIST_PROMPT, renderExtractPrompt, renderLetterPlaceholders } from "./prompts";
 import { checklistJsonSchema, checklistSchema, extractionJsonSchema, extractionSchema } from "./schema";
 
 // Models are built at CALL time from the validated config (model names + prompt text; see config.ts), so a
 // Remote Config change applies without a code change. The inference MODE of every model is a literal in this
 // file and never comes from config. Prompt texts live in prompts.ts (defaults) and Remote Config.
 
-// Languages must match what you pass to LanguageModel.availability() in nano.ts.
-export const deviceCreate = {
-  expectedInputs: [{ type: "text" as const, languages: ["en", DE.nanoInputLang] }],
+// Languages must match what you pass to LanguageModel.availability() in nano.ts: the letter's language as input
+// (plan.md step 4), English as output. Chrome checks each language on its own, so French never blocks German.
+export const deviceCreateFor = (lang: CountryPack["nanoInputLang"]) => ({
+  expectedInputs: [{ type: "text" as const, languages: ["en", lang] }],
   expectedOutputs: [{ type: "text" as const, languages: ["en"] }],
-};
+});
+export const deviceCreate = deviceCreateFor(DE.nanoInputLang);
 
 // Stable on-device instance, used ONLY by enablePrivateMode() → initializeDeviceModel() to download Gemini Nano.
 // Same createOptions as extraction, no prompt; never used to generate content.
@@ -34,14 +37,14 @@ function memo(key: string, create: () => GenerativeModel): GenerativeModel {
 }
 
 /** ROUTE A — private extraction. ONLY_ON_DEVICE, never falls back. Call only after assertOnDeviceReady() (extract.ts). */
-export function getExtractOnDevice(cfg: AppConfig = getConfig()): GenerativeModel {
-  const system = renderExtractPrompt(cfg.extractPrompt, cfg.letterTypeHints);
-  return memo(`extract-device\u0000${system}`, () =>
+export function getExtractOnDevice(cfg: AppConfig = getConfig(), pack: CountryPack = DE): GenerativeModel {
+  const system = renderExtractPrompt(cfg.extractPrompt, cfg.letterTypeHints, pack);
+  return memo(`extract-device\u0000${pack.nanoInputLang}\u0000${system}`, () =>
     getGenerativeModel(ai, {
       mode: InferenceMode.ONLY_ON_DEVICE,
       onDeviceParams: {
         createOptions: {
-          ...deviceCreate,
+          ...deviceCreateFor(pack.nanoInputLang),
           initialPrompts: [{ role: "system", content: [{ type: "text", value: system }] }],
         },
         // Plain JSON Schema for Chrome (see schema.ts). The cloud route uses the firebase Schema.
@@ -52,8 +55,8 @@ export function getExtractOnDevice(cfg: AppConfig = getConfig()): GenerativeMode
 }
 
 /** ROUTE B — cloud extraction. ONLY_IN_CLOUD. Only call with REDACTED text, after user consent. */
-export function getExtractInCloud(cfg: AppConfig = getConfig()): GenerativeModel {
-  const system = renderExtractPrompt(cfg.extractPrompt, cfg.letterTypeHints);
+export function getExtractInCloud(cfg: AppConfig = getConfig(), pack: CountryPack = DE): GenerativeModel {
+  const system = renderExtractPrompt(cfg.extractPrompt, cfg.letterTypeHints, pack);
   return memo(`extract-cloud\u0000${cfg.extractCloudModel}\u0000${system}`, () =>
     getGenerativeModel(ai, {
       mode: InferenceMode.ONLY_IN_CLOUD,
@@ -75,13 +78,14 @@ export const explainSchema = Schema.object({
 
 // ROUTE C — Explain more. ONLY_IN_CLOUD, never PREFER_*: Urdu/Arabic output isn't supported on-device, and the
 // input is a whole letter. Only ever call it with redactForCloud() output, after the user approved the preview.
-export function makeExplainModel(cfg: AppConfig = getConfig()): GenerativeModel {
-  return memo(`explain\u0000${cfg.explainModel}\u0000${cfg.explainPrompt}`, () =>
+export function makeExplainModel(cfg: AppConfig = getConfig(), pack: CountryPack = DE): GenerativeModel {
+  const system = renderLetterPlaceholders(cfg.explainPrompt, pack);
+  return memo(`explain\u0000${cfg.explainModel}\u0000${system}`, () =>
     getGenerativeModel(ai, {
       mode: InferenceMode.ONLY_IN_CLOUD,
       inCloudParams: {
         model: cfg.explainModel,
-        systemInstruction: cfg.explainPrompt,
+        systemInstruction: system,
         generationConfig: { responseMimeType: "application/json", responseSchema: explainSchema },
       },
     }),
@@ -89,16 +93,18 @@ export function makeExplainModel(cfg: AppConfig = getConfig()): GenerativeModel 
 }
 
 // P-07 — Explain more in English on the device. ONLY_ON_DEVICE, never PREFER_*. Gets the REDACTED text only (same
-// input as the cloud), so CLAUDE.md rule 1 is unchanged. Only the explanation: the German reply needs German output,
-// which deviceCreate doesn't declare, so it stays a cloud step. Call only after assertOnDeviceReady() (explain.ts).
-export function getExplainOnDevice(cfg: AppConfig = getConfig()): GenerativeModel {
-  return memo(`explain-device\u0000${cfg.explainPrompt}`, () =>
+// input as the cloud), so CLAUDE.md rule 1 is unchanged. Only the explanation: the reply draft is in the letter's
+// language, which deviceCreateFor doesn't declare as output, so it stays a cloud step. Call only after
+// assertOnDeviceReady() (explain.ts).
+export function getExplainOnDevice(cfg: AppConfig = getConfig(), pack: CountryPack = DE): GenerativeModel {
+  const system = renderLetterPlaceholders(cfg.explainPrompt, pack);
+  return memo(`explain-device\u0000${pack.nanoInputLang}\u0000${system}`, () =>
     getGenerativeModel(ai, {
       mode: InferenceMode.ONLY_ON_DEVICE,
       onDeviceParams: {
         createOptions: {
-          ...deviceCreate,
-          initialPrompts: [{ role: "system", content: [{ type: "text", value: cfg.explainPrompt }] }],
+          ...deviceCreateFor(pack.nanoInputLang),
+          initialPrompts: [{ role: "system", content: [{ type: "text", value: system }] }],
         },
         promptOptions: {
           responseConstraint: { type: "object", properties: { explanation: { type: "string" } }, required: ["explanation"] },

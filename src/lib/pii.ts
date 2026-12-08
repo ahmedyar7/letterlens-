@@ -69,7 +69,8 @@ function amountRegexes(amounts: number[] = []): RegExp[] {
   return amounts
     .filter((v) => Number.isFinite(v) && v > 0)
     .flatMap((v) => amountSpellings(v))
-    .map((s) => new RegExp(String.raw`(?<![\d.,])${escapeRe(s)}(?!\d|[.,]\d)`));
+    // a space in a spelling ("1 234,56", plan.md step 4.3) also matches the no-break spaces French letters use
+    .map((s) => new RegExp(String.raw`(?<![\d.,])${escapeRe(s).replaceAll(" ", "[ \\t\\u00A0\\u202F]")}(?!\d|[.,]\d)`));
 }
 
 function hasDateOrAmount(s: string, amountRes: RegExp[], pack: CountryPack): boolean {

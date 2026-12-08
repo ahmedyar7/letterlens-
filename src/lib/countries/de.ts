@@ -8,6 +8,8 @@ import type { CountryPack } from "./types";
 /** What differs between German-language countries. Sources are regex alternations without capture groups. */
 export interface GermanParts {
   code: Country;
+  /** in English: "Germany" */
+  countryName: string;
   homeIban: string;
   /** lower-cased month name → number */
   months: [RegExp, number][];
@@ -138,6 +140,8 @@ export function germanPack(p: GermanParts): CountryPack {
     code: p.code,
     ocrLang: "deu",
     nanoInputLang: "de",
+    languageName: "German",
+    countryName: p.countryName,
     numericDateRe,
     monthNames,
     months: p.months,
@@ -196,6 +200,7 @@ export const GERMAN_ORG_SUFFIXES =
 
 export const DE: CountryPack = germanPack({
   code: "de",
+  countryName: "Germany",
   homeIban: "DE",
   months: GERMAN_MONTHS,
   monthNames: GERMAN_MONTH_NAMES,

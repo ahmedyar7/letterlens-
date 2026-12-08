@@ -4,6 +4,7 @@ import type { CountryPack } from "./types";
 // Austria (plan.md step 3): same language as Germany, so the German rules with Austrian data.
 export const AT: CountryPack = germanPack({
   code: "at",
+  countryName: "Austria",
   homeIban: "AT",
   months: [[/^jän/, 1], ...GERMAN_MONTHS],
   monthNames: String.raw`Jänner|Jän\.?|` + GERMAN_MONTH_NAMES,

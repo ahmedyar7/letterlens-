@@ -223,7 +223,7 @@ export function useLetterAnalysis() {
             const onProgress = (progress: number) => {
               if (isCurrent(runId)) dispatch({ type: "progress", runId, progress });
             };
-            const ocr = await runOcrPages(input.kind === "image" ? input.images : [input.imageUrl], onProgress);
+            const ocr = await runOcrPages(input.kind === "image" ? input.images : [input.imageUrl], onProgress, pack.ocrLang);
             ({ text } = ocr);
             ocrConfidence = ocr.confidence;
             ocrMs = ocr.ms;
@@ -245,7 +245,7 @@ export function useLetterAnalysis() {
         }
 
         const ctx: RunContext = { runId, input, text, ocrConfidence, ocrMs, pack };
-        const decision = decideRoute(await nanoStatus());
+        const decision = decideRoute(await nanoStatus(ctx.pack.nanoInputLang)); // Chrome answers per letter language (plan.md step 4)
         if (!isCurrent(runId)) return;
         if (decision.route === "A") await runDevice(ctx);
         else toConsent(ctx, decision.reason);

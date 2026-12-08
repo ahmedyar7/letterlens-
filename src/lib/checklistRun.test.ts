@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock the models so no Firebase code loads and nothing is sent anywhere.
 const { generateContent } = vi.hoisted(() => ({ generateContent: vi.fn() }));
-vi.mock("./models", () => ({ deviceCreate: {}, deviceDownloadModel: {}, getChecklistModel: () => ({ generateContent }) }));
+vi.mock("./models", () => ({ deviceCreateFor: () => ({}), deviceDownloadModel: {}, getChecklistModel: () => ({ generateContent }) }));
 
 import type { ChecklistInput } from "./checklist";
 import { runChecklist } from "./checklistRun";

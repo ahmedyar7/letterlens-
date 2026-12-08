@@ -12,7 +12,10 @@ export interface CountryPack {
   /** Tesseract language data under public/tesseract/lang/ */
   ocrLang: string;
   /** The letter's language for Gemini Nano's expectedInputs (Chrome only accepts some; plan.md step 0). */
-  nanoInputLang: "de";
+  nanoInputLang: "de" | "fr";
+  /** in English, for the model: "Letter (French, from France)" (plan.md step 4.6) */
+  languageName: string;
+  countryName: string;
 
   // ---- dates (dates.ts) ----
   /** one numeric date, groups: day, month, year */

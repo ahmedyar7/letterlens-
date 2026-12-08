@@ -14,6 +14,7 @@ import { useT } from "@/hooks/useT";
 import type { AnalysisResult } from "@/lib/analysis";
 import { splitLtrRuns } from "@/lib/bidi";
 import { getConfig } from "@/lib/config";
+import { packFor } from "@/lib/countries";
 import { LANGUAGE_BY_CODE, type ExplainLang } from "@/lib/languages";
 
 // Explain more (D3.3). Every request: redaction preview → Approve & send. Results stay in memory for this letter.
@@ -26,6 +27,8 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
   const cloud = useCloud();
   const cloudReady = cloud === "ready";
   const { t } = useT();
+  // the reply draft is written in the letter's language (plan.md step 4)
+  const letterLang = { lang: t(`letterLang.${packFor(result.extraction.country).nanoInputLang}`) };
   // Which languages to offer comes from Remote Config (filtered to the allow-list in languages.ts; never empty).
   const [languages] = useState(() => getConfig().explainLanguages.map((code) => LANGUAGE_BY_CODE[code]));
   const [lang, setLang] = useState<ExplainLang>(() => languages[0]?.code ?? "en");
@@ -155,7 +158,7 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
               <section aria-labelledby="reply-heading" className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 id="reply-heading" className="text-sm font-semibold">
-                    {t("xl.reply")}
+                    {t("xl.reply", letterLang)}
                   </h3>
                   <Button variant="outline" size="sm" onClick={() => copyReply(shown.replyDe)}>
                     <Copy aria-hidden /> {t("common.copy")}
@@ -172,7 +175,7 @@ export default function ExplainPanel({ result }: { result: AnalysisResult }) {
             ) : (
               <div className="flex flex-wrap items-center gap-3">
                 <Button variant="outline" size="sm" onClick={() => request(lang, { cloud: true })} disabled={sending || !cloudReady}>
-                  <Cloud aria-hidden /> {t("xl.getReply")}
+                  <Cloud aria-hidden /> {t("xl.getReply", letterLang)}
                 </Button>
                 {cloud !== "ready" && <NeedsInternet status={cloud} />}
               </div>

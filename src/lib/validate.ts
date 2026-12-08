@@ -188,12 +188,15 @@ function receivedPeriods(ocrText: string, deadlines: ValidatedDeadline[], pack: 
 
 const groupInt = (int: string, sep: string) => int.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
 
-/** How a value can be written in German or English notation: 1234.5 → "1.234,50", "1234,50", "1,234.50", … */
+/**
+ * How a value can be written in German, French or English notation: 1234.5 → "1.234,50", "1 234,50", "1234,50",
+ * "1,234.50", … French groups thousands with a (narrow no-break) space: callers match any space there.
+ */
 export function amountSpellings(value: number): string[] {
   const cents = Math.round(Math.abs(value) * 100);
   const int = String(Math.floor(cents / 100));
   const frac = String(cents % 100).padStart(2, "0");
-  const de = [int, groupInt(int, ".")];
+  const de = [int, groupInt(int, "."), groupInt(int, " ")];
   const en = [int, groupInt(int, ",")];
   const out = new Set<string>();
   for (const i of de) {

@@ -169,8 +169,8 @@ export function initConfig(): void {
 const JSON_KEYS: ReadonlySet<ConfigKey> = new Set(["letter_type_hints", "explain_languages"]);
 
 const DESCRIPTIONS: Record<ConfigKey, string> = {
-  extract_prompt: "Extraction system prompt (Routes A + B). Keep {{letter_type_hints}}. The letter is added by the app.",
-  explain_prompt: "Explain more system prompt (Route C, cloud only). The redacted letter is added by the app.",
+  extract_prompt: "Extraction system prompt (Routes A + B). Keep {{letter_type_hints}}; {{letter_language}} and {{letter_country}} name the letter's language and country (default German, Germany). The letter is added by the app.",
+  explain_prompt: "Explain more system prompt (Route C). {{letter_language}} and {{letter_country}} name the letter's language and country (default German, Germany). The redacted letter is added by the app.",
   explain_model: "Cloud model for Explain more. gemini-* only; 1.x/2.x are rejected.",
   extract_cloud_model: "Cloud model for Route B extraction. gemini-* only; 1.x/2.x are rejected.",
   letter_type_hints: "German keywords per letter type, filled into {{letter_type_hints}}.",

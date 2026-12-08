@@ -106,10 +106,10 @@ const cfgFor = (pack: CountryPack) => ({ ...getConfig(), letterTypeHints: hintsF
 
 /** ROUTE A — the letter text never leaves the device. Throws ON_DEVICE_UNAVAILABLE before any request if Nano isn't ready. */
 export async function extractOnDeviceRoute(ocrText: string, pack: CountryPack = DE): Promise<ExtractionResult> {
-  await assertOnDeviceReady(); // without this, a missing Prompt API would send the text to the cloud
-  return run(getExtractOnDevice(cfgFor(pack)), ocrText, true, DEVICE_TIMEOUT_MS); // model built from config at call time; mode fixed in models.ts
+  await assertOnDeviceReady(pack.nanoInputLang); // without this, a missing Prompt API would send the text to the cloud
+  return run(getExtractOnDevice(cfgFor(pack), pack), ocrText, true, DEVICE_TIMEOUT_MS); // model built from config at call time; mode fixed in models.ts
 }
 
 /** ROUTE B — only ever pass REDACTED text here, after the user approved the consent dialog. */
 export const extractInCloudRoute = (redactedText: string, pack: CountryPack = DE) =>
-  run(getExtractInCloud(cfgFor(pack)), redactedText, false, CLOUD_TIMEOUT_MS);
+  run(getExtractInCloud(cfgFor(pack), pack), redactedText, false, CLOUD_TIMEOUT_MS);

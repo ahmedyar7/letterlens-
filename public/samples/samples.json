@@ -83,5 +83,50 @@
     "expectedLetterType": "university",
     "expectedDeadline": "2027-01-31",
     "expectedAmount": 748.92
+  },
+  {
+    "file": "11-fr-prefecture.png",
+    "label": "Préfecture – residence permit appointment",
+    "description": "Appointment with documents to bring, \"1er décembre\" letter date",
+    "country": "fr",
+    "expectedLetterType": "residence_permit",
+    "expectedDeadline": "2027-01-14",
+    "expectedAmount": null
+  },
+  {
+    "file": "12-fr-caf.png",
+    "label": "CAF – housing aid documents",
+    "description": "Numeric date 15/01/2027 and an allocataire number",
+    "country": "fr",
+    "expectedLetterType": "jobcenter",
+    "expectedDeadline": "2027-01-15",
+    "expectedAmount": null
+  },
+  {
+    "file": "13-fr-impots.png",
+    "label": "Tax office – income tax to pay",
+    "description": "Amount with a space as thousands separator, French tax number",
+    "country": "fr",
+    "expectedLetterType": "tax",
+    "expectedDeadline": "2027-02-15",
+    "expectedAmount": 1248
+  },
+  {
+    "file": "14-fr-cpam.png",
+    "label": "CPAM – health insurance affiliation",
+    "description": "\"Dans un délai de 30 jours\" from the letter date, social security number",
+    "country": "fr",
+    "expectedLetterType": "health_insurance",
+    "expectedDeadline": "2027-01-03",
+    "expectedAmount": null
+  },
+  {
+    "file": "15-fr-bail.png",
+    "label": "Rent review",
+    "description": "New rent from \"1er février 2027\"",
+    "country": "fr",
+    "expectedLetterType": "rent",
+    "expectedDeadline": "2027-02-01",
+    "expectedAmount": 612.5
   }
 ]

@@ -67,7 +67,7 @@ export default function DevLab() {
       const row: Row = { sample };
       const pack: CountryPack = packFor(sample.country ?? "de"); // plan.md step 3: each sample with its own country
       try {
-        row.ocr = await runOcr(`/samples/${sample.file}`);
+        row.ocr = await runOcr(`/samples/${sample.file}`, undefined, pack.ocrLang);
         row.result = await extract(row.ocr.text, pack);
         // P-09: score what the user sees, the validated result, against the ORIGINAL OCR text (like the app does).
         row.score = scoreRow(sample, validate(row.result.data, row.ocr.text, undefined, hintsFor(pack), pack));

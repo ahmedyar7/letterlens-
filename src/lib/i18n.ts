@@ -382,8 +382,8 @@ const en = {
   "xl.useCloud": "Use the cloud instead",
   "xl.answeredIn": "answered in {s} s",
   "xl.explanation": "Explanation ({lang})",
-  "xl.reply": "Reply draft (German)",
-  "xl.getReply": "Get a German reply draft (cloud)",
+  "xl.reply": "Reply draft ({lang})",
+  "xl.getReply": "Get a reply draft in {lang} (cloud)",
   "xl.disclaimer": "AI explanation. Check the original letter for anything important.",
   "xl.sendTitle": "Send this letter to Gemini to explain it?",
   "xl.sendDesc": "Personal details are removed first. The answer comes back to this device, where your details are put back.",
@@ -497,6 +497,9 @@ const en = {
   "country.label": "Letter from",
   "country.de": "Germany",
   "country.at": "Austria",
+  "country.fr": "France",
+  "letterLang.de": "German",
+  "letterLang.fr": "French",
 };
 
 export type MsgKey = keyof typeof en;
@@ -877,8 +880,8 @@ const de: Messages = {
   "xl.useCloud": "Stattdessen die Cloud nutzen",
   "xl.answeredIn": "beantwortet in {s} s",
   "xl.explanation": "Erklärung ({lang})",
-  "xl.reply": "Antwortentwurf (Deutsch)",
-  "xl.getReply": "Deutschen Antwortentwurf holen (Cloud)",
+  "xl.reply": "Antwortentwurf ({lang})",
+  "xl.getReply": "Antwortentwurf auf {lang} holen (Cloud)",
   "xl.disclaimer": "KI-Erklärung. Prüfe Wichtiges im Originalbrief.",
   "xl.sendTitle": "Diesen Brief zur Erklärung an Gemini senden?",
   "xl.sendDesc": "Persönliche Daten werden vorher entfernt. Die Antwort kommt auf dieses Gerät zurück, wo deine Daten wieder eingesetzt werden.",
@@ -992,6 +995,9 @@ const de: Messages = {
   "country.label": "Brief aus",
   "country.de": "Deutschland",
   "country.at": "Österreich",
+  "country.fr": "Frankreich",
+  "letterLang.de": "Deutsch",
+  "letterLang.fr": "Französisch",
 };
 
 const tr: Messages = {
@@ -1369,8 +1375,8 @@ const tr: Messages = {
   "xl.useCloud": "Bunun yerine bulutu kullan",
   "xl.answeredIn": "{s} sn'de yanıtlandı",
   "xl.explanation": "Açıklama ({lang})",
-  "xl.reply": "Yanıt taslağı (Almanca)",
-  "xl.getReply": "Almanca yanıt taslağı al (bulut)",
+  "xl.reply": "Yanıt taslağı ({lang})",
+  "xl.getReply": "{lang} yanıt taslağı al (bulut)",
   "xl.disclaimer": "Yapay zekâ açıklaması. Önemli her şeyi asıl mektupta kontrol et.",
   "xl.sendTitle": "Açıklaması için bu mektup Gemini'ye gönderilsin mi?",
   "xl.sendDesc": "Kişisel bilgiler önce çıkarılır. Yanıt bu cihaza geri gelir ve bilgilerin burada yerine konur.",
@@ -1484,6 +1490,9 @@ const tr: Messages = {
   "country.label": "Mektubun geldiği ülke",
   "country.de": "Almanya",
   "country.at": "Avusturya",
+  "country.fr": "Fransa",
+  "letterLang.de": "Almanca",
+  "letterLang.fr": "Fransızca",
 };
 
 export const UI_LANGS = [
