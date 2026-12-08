@@ -46,7 +46,9 @@ service cloud.firestore {
 
       allow update: if isOwner()
         && validDeadline(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.createdAt == resource.data.createdAt
+        // P-16: the ID is built from the date and type (deadlineId), so an update may not change them.
+        && request.resource.data.diff(resource.data).unchangedKeys().hasAll(['dueDateIso', 'dueDate', 'letterType']);
     }
 
     // Everything else is denied (no other match blocks).
