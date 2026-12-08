@@ -34,3 +34,7 @@ public/tesseract/*.js
 CLAUDE.md
 docs/LetterLens-ClaudeCode-Prompts-*.md
 docs/LetterLens-Day*-Prompts.md
+prompt.md
+
+# Local demo material (copies of the repo images + video script). Not published.
+demo-content/

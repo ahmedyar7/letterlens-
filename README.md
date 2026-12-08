@@ -1,60 +1,131 @@
+<div align="center">
+
+<img src="public/favicon.svg" alt="LetterLens logo" width="72" height="72" />
+
 # LetterLens
 
-**Understand official German letters: the deadline, the amount and what to do next. Private by default.**
+**Turn official German letters into clear next steps: the deadline, the amount and what to do. Private by default.**
 
-LetterLens is a web app for international students in Germany. You give it a photo (one per page, up to five pages), a PDF or the text of an official letter.
-It tells you what the letter wants from you and by when. Gemini Nano in Chrome reads the letter on your device. The
-cloud is only used after your personal details are removed and you approve exactly what is sent.
-
+[![Live demo](https://img.shields.io/badge/Live%20demo-letterlens--1d31c.web.app-0f766e?logo=firebase&logoColor=white)](https://letterlens-1d31c.web.app)
+[![Demo video](https://img.shields.io/badge/Demo%20video-YouTube-red?logo=youtube&logoColor=white)](https://youtu.be/03605B-Qe70)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-![React 19](https://img.shields.io/badge/React-19-61dafb)
-![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6)
-![Vite 8](https://img.shields.io/badge/Vite-8-646cff)
-![Firebase AI Logic](https://img.shields.io/badge/Firebase-AI%20Logic-ffca28)
 
-Built for the #BuildHybridAI hackathon (Devpost) with Firebase AI Logic hybrid inference.
+![React 19](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
+![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
+![Firebase AI Logic](https://img.shields.io/badge/Firebase-AI%20Logic-ffca28?logo=firebase&logoColor=black)
+![Gemini Nano](https://img.shields.io/badge/Gemini%20Nano-on--device-4285f4?logo=googlegemini&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-414%20unit%20%2B%209%20rules-16a34a)
 
-**Live demo:** https://letterlens-1d31c.web.app (Chrome on desktop)
-**Demo video:** https://youtu.be/03605B-Qe70
+[Live demo](https://letterlens-1d31c.web.app) · [Demo video](https://youtu.be/03605B-Qe70) · [How it works](#how-it-works) · [Privacy](#privacy-by-design) · [Getting started](#getting-started)
+
+<br />
 
 [![Watch the LetterLens demo video on YouTube](https://img.youtube.com/vi/03605B-Qe70/hqdefault.jpg)](https://youtu.be/03605B-Qe70)
 
-![LetterLens home page: a fictional sample letter and the deadline found in it](docs/screenshots/01-home.png)
+</div>
 
 ---
+
+## Contents
+
+- [Overview](#overview)
+- [The problem](#the-problem)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [How it works](#how-it-works)
+- [Privacy by design](#privacy-by-design)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Set up your own Firebase project](#set-up-your-own-firebase-project)
+- [Available scripts](#available-scripts)
+- [Project structure](#project-structure)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Limitations and known issues](#limitations-and-known-issues)
+- [Roadmap](#roadmap)
+- [Disclaimer](#disclaimer)
+- [Contributing](#contributing)
+- [Acknowledgments](#acknowledgments)
+- [License](#license)
+
+## Overview
+
+LetterLens is a web app for international students in Germany. Give it a photo of an official letter (one per page,
+up to five pages), a PDF or the pasted text, and it tells you **what the letter wants from you and by when**.
+
+- 🔒 **On your device first.** Gemini Nano in Chrome reads the letter locally. Nothing leaves the computer.
+- ✋ **The cloud only with your approval.** Without Gemini Nano, personal details are removed on the device, you see
+  exactly what would be sent, and nothing is sent until you approve it.
+- ✅ **Every answer checked.** Each deadline and amount must be found in the letter itself, or it is marked
+  _Please verify_.
+
+LetterLens started as an entry for the #BuildHybridAI hackathon (Devpost) and is now developed further as an
+independent project. It runs on **Chrome on desktop**.
+
+| | |
+|---|---|
+| **Live app** | https://letterlens-1d31c.web.app |
+| **Demo video** | https://youtu.be/03605B-Qe70 |
+| **Interface languages** | English, German, Turkish |
+| **Explanation languages** | English, Turkish, Urdu, Arabic |
+| **Letter types** | 12: broadcast fee, residence permit, health insurance, tax, rent, utilities, university, bank, debt collection, fine, Jobcenter, other |
 
 ## The problem
 
 International students in Germany receive official letters from the broadcasting fee service, the immigration
-office, health insurers, the tax office and landlords. They are written in formal German legal language, and some
-look like advertising. Many of them set a deadline, and missing it can mean late fees, a lost appointment or a
+office, health insurers, the tax office, banks and landlords. They are written in formal German legal language, and
+some look like advertising. Many of them set a deadline, and missing it can mean late fees, a lost appointment or a
 problem with a residence permit. A translation alone doesn't say what to do or by when. And pasting a letter with
 your name, address and bank details into a chatbot is a privacy risk.
 
 ## Features
 
-- **Read a letter** from a photo (JPEG, PNG or iPhone HEIC, up to 15 MB; paste a screenshot with Ctrl+V), a PDF (up to
-  five pages), pasted text, or one of five fictional sample letters. Text recognition (OCR) runs in the browser. A PDF
-  is opened on your device with pdf.js; if it has its own text on every page, that text is used and OCR is skipped.
-- **Find the deadlines, amounts and next steps**, with a short English summary, the letter type (broadcast fee, residence permit, health insurance, tax, rent, utilities,
-  university, bank, debt collection, fine, Jobcenter or other) and an urgency level.
-- **Check the answer against the letter.** Every deadline and amount must be found in the letter text. It shows
-  _Found in letter_ and highlights the sentence, or _Please verify_ with the reason.
-- **Ask before using the cloud.** Without Gemini Nano, you see your letter next to the redacted text that would be
-  sent, and nothing is sent until you approve.
-- **Explain more:** a plain explanation in Urdu, Arabic, Turkish or English, plus a short, polite German reply draft.
-  Each language needs its own approval.
-- **Interface in English, German or Turkish:** pick it in the header. Covers every page and message except the developer
-  notes on How it works and the dev-only Dev Lab. The model's own answer (summary, actions) stays English; Explain
-  more gives it in Turkish, Urdu or Arabic. The choice is kept in this browser (`localStorage`).
-- **Checklist:** a short to-do list built from the extracted facts (not from the letter text).
-- **Calendar:** download an `.ics` file (with a reminder 3 days before) or open a pre-filled Google Calendar event.
-- **Saved deadlines:** save a deadline to a personal list (anonymous sign-in). Only the deadline's facts are stored,
-  never the letter. "Download all as .ics" keeps a copy outside the browser, or sign in with Google in Settings to
-  open the list on other devices.
-- **Works offline** after the first visit, for reading letters with Gemini Nano (installable PWA).
+### Reading the letter
 
-![Approval preview: the letter on this device next to the redacted text that would be sent](docs/screenshots/02-approval-preview.png)
+- **Any input:** a photo (JPEG, PNG or iPhone HEIC, up to 15 MB each; paste a screenshot with Ctrl+V), several photos
+  for a multi-page letter (up to five), a PDF, pasted text, or one of five fictional sample letters.
+- **Text recognition in the browser** with Tesseract.js (German). A PDF is opened on the device with pdf.js; if it
+  has its own text on every page, that text is used and OCR is skipped.
+- **The result:** deadlines, amounts and next steps, a short English summary, the letter type and an urgency level.
+
+### Trust and checking
+
+- **Found in letter:** every deadline and amount must be quoted from the letter text. LetterLens highlights the
+  sentence it came from, or shows _Please verify_ with the reason.
+- **Relative deadlines:** "innerhalb von 14 Tagen nach Datum dieses Schreibens" is calculated by LetterLens itself
+  from the letter date. For deadlines that run from the day you received the letter, you enter that day.
+- **Red flags:** wording that scam letters often use (a foreign IBAN, payment by voucher, crypto or cash transfer,
+  threats of arrest) is pointed out, as a hint to check the sender, never as a verdict.
+- **Letter type check:** a warning when the type the model chose contradicts the letter's own keywords.
+
+### Privacy
+
+- **Ask before the cloud:** the approval dialog shows your letter next to the redacted text that would be sent.
+- **AI activity panel:** every AI request in this session, where it ran, how long it took, how many characters were
+  sent and how many personal details were removed first. Memory only.
+
+### Acting on it
+
+- **Explain more:** a plain explanation in English (on the device when Gemini Nano is ready), Turkish, Urdu or Arabic,
+  plus a short, polite German reply draft. Each cloud request needs its own approval.
+- **Checklist:** a short to-do list built from the extracted facts, never from the letter text.
+- **Calendar:** an `.ics` file with a reminder 3 days before, or a pre-filled Google Calendar event.
+- **Saved deadlines:** a personal list (anonymous sign-in, deadline facts only, never the letter). Optional **Sign in
+  with Google** in Settings opens the same list on other devices.
+
+### Everywhere
+
+- **Interface in English, German or Turkish**, chosen in the header and kept in this browser.
+- **Installable PWA** that reads letters offline with Gemini Nano after the first visit.
+
+## Screenshots
+
+| Home | Approval preview |
+|---|---|
+| ![LetterLens home page: a fictional sample letter and the deadline found in it](docs/screenshots/01-home.png) | ![Approval preview: the letter on this device next to the redacted text that would be sent](docs/screenshots/02-approval-preview.png) |
+| **How it works** | **On a phone** |
+| ![How it works page: one letter, two places, one gate](docs/screenshots/03-how-it-works.png) | ![LetterLens on a narrow screen](docs/screenshots/04-phone.png) |
 
 ## How it works
 
@@ -200,6 +271,9 @@ imported anywhere other than its hook, or if a redaction map is passed to state,
 | AI | Firebase AI Logic (`firebase/ai`), Gemini Nano via Chrome's Prompt API, `gemini-3.5-flash-lite` | Hybrid inference: on-device first, cloud only after redaction and consent |
 | OCR | tesseract.js 7 (German), self-hosted | Text recognition in the browser, also offline |
 | Security | Firebase App Check (reCAPTCHA Enterprise), Anonymous Auth, Firestore rules | Protects the AI endpoint; no account needed |
+| Accounts | Firebase Auth, Google provider (optional) | Saved deadlines on other devices |
+| Documents | pdf.js (`pdfjs-dist`), loaded only when a PDF is picked | PDF pages as images, plus their own text layer |
+| i18n | Own typed dictionary (`src/lib/i18n.ts`), date-fns locales | English, German and Turkish interface, no extra library |
 | Data | Cloud Firestore | Saved deadline facts only |
 | Config | Firebase Remote Config | Model names, prompt text, letter type keywords and Explain languages, validated in code. It can't change the inference mode |
 | Matching | fastest-levenshtein, date-fns | Fuzzy quote matching, German date parsing |
@@ -362,12 +436,14 @@ letterlens/
 │   │   ├── redact.ts, pii.ts # redaction layers and placeholder restore
 │   │   ├── validate.ts       # "Found in letter" checks
 │   │   ├── textmatch.ts      # fuzzy quote matching
-│   │   ├── ocr.ts, image.ts  # Tesseract worker, image downscaling
+│   │   ├── ocr.ts, image.ts  # Tesseract worker, image downscaling, HEIC via the browser
+│   │   ├── pdf.ts            # PDF pages to images + text layer (pdf.js, lazy-loaded)
+│   │   ├── i18n.ts           # interface text in English, German and Turkish
 │   │   ├── explain.ts, checklist.ts, checklistRun.ts
 │   │   ├── deadlines.ts, deadlineModel.ts, db.ts  # Firestore (deadline facts only)
 │   │   ├── calendar.ts, download.ts  # .ics and Google Calendar links
 │   │   ├── config.ts, prompts.ts     # Remote Config (validated) and prompt defaults
-│   │   └── firebase.ts       # Firebase app, App Check, AI Logic, anonymous auth
+│   │   └── firebase.ts       # Firebase app, App Check, AI Logic, anonymous + Google auth
 │   ├── types.ts              # shared types, LETTER_TYPES
 │   └── privacy.invariants.test.ts  # source scan for the privacy rules
 ├── tests/rules/              # Firestore rules emulator tests
@@ -386,7 +462,7 @@ letterlens/
 
 ```bash
 npm test             # 414 tests in 34 files (Vitest)
-npm run test:rules   # 8 Firestore rules tests in the emulator (needs Java 21+)
+npm run test:rules   # 9 Firestore rules tests in the emulator (needs Java 21+)
 npm run lint
 ```
 
@@ -463,12 +539,19 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 
 ## Roadmap
 
-The open items, with details, are in [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md):
+Every item of the current [improvement plan](docs/IMPROVEMENT_PLAN.md) is done. Recently shipped:
 
-- [x] Careful "red flag" hints for possible scam letters, without claiming to verify them (P-18)
-- [x] Optional account linking, so saved deadlines move between devices (P-20)
-- [x] The app's own interface in German and Turkish (P-21)
-- [x] PDF upload and HEIC photos (P-22, P-23)
+- [x] Multi-page letters, PDF upload and iPhone HEIC photos
+- [x] Relative deadlines calculated from the letter date or the day you received it
+- [x] Red-flag hints for possible scam letters, without claiming to verify them
+- [x] Explain in English on the device, with the redacted text
+- [x] AI activity panel for every request in the session
+- [x] Five more letter types: university, bank, debt collection, fine, Jobcenter
+- [x] Optional Google sign-in, so saved deadlines move between devices
+- [x] The interface in German and Turkish
+
+Next ideas, not yet planned: measured accuracy per route (Dev Lab tables in this README), more interface languages,
+and reordering pages of a multi-page upload.
 
 ## Disclaimer
 
