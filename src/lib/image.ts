@@ -8,31 +8,24 @@ export function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
   );
 }
 
-/** Draws the bitmap at `scale` and encodes it as PNG; null if the browser has no 2D canvas. */
-async function bitmapToPng(bitmap: ImageBitmap, scale: number): Promise<Blob | null> {
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvasToPng(canvas);
-}
-
 /**
  * Downscales images whose longest side is > 2400 px (EXIF orientation respected) to PNG; otherwise returns the original.
- * `toPng`: always re-encode as PNG (for HEIC, which OCR can't read), and fail instead of returning the original.
+ * `toPng`: always re-encode as PNG (for HEIC, which OCR can't read).
  */
 export async function prepareImage(file: Blob, toPng = false): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {
     const longest = Math.max(bitmap.width, bitmap.height);
     if (longest <= MAX_IMAGE_SIDE && !toPng) return file;
-    const png = await bitmapToPng(bitmap, Math.min(1, MAX_IMAGE_SIDE / longest));
-    if (png) return png;
-    if (toPng) throw new Error("IMAGE_ENCODE_FAILED");
-    return file;
+    const scale = Math.min(1, MAX_IMAGE_SIDE / longest);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("IMAGE_ENCODE_FAILED");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return await canvasToPng(canvas);
   } finally {
     bitmap.close();
   }
