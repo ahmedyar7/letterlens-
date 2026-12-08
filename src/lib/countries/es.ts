@@ -75,6 +75,11 @@ export const ES: CountryPack = {
   numberWords,
   periodRe,
   workingDayUnitRe: /h[áa]bil/i,
+  // "días hábiles" exclude Saturdays, Sundays and holidays (Ley 39/2015, art. 30.2)
+  saturdayWorkdayRe: /(?!)/,
+  // national: Año Nuevo, Epifanía, Fiesta del Trabajo, Asunción, Fiesta Nacional, Todos los Santos, Constitución,
+  // Inmaculada Concepción, Navidad; Viernes Santo. Regional ones (Jueves Santo, …) are left out.
+  holidays: { fixed: ["01-01", "01-06", "05-01", "08-15", "10-12", "11-01", "12-06", "12-08", "12-25"], easter: [-2] },
   weekUnitRe: /^semana/i,
   monthUnitRe: /^mes/i,
   // "desde la fecha de este escrito" / "la presente" count from the letter; recepción/notificación don't.

@@ -31,7 +31,15 @@ export interface CountryPack {
   numberWords: Record<string, number>;
   /** relative deadline, groups: lead word, number, unit word, anchor word */
   periodRe: RegExp;
+  /** any working-day unit ("Werktage", "Arbeitstage", "jours ouvrés", "días hábiles"): counted with `holidays` */
   workingDayUnitRe: RegExp;
+  /** the working-day units where Saturday counts too ("Werktage", "jours ouvrables"); the others are Monday–Friday */
+  saturdayWorkdayRe: RegExp;
+  /**
+   * National public holidays: fixed "MM-DD" dates and offsets in days from Easter Sunday. Regional holidays (German
+   * states, Spanish communities) are left out on purpose, so a counted date can be early but never late.
+   */
+  holidays: { fixed: string[]; easter: number[] };
   weekUnitRe: RegExp;
   monthUnitRe: RegExp;
   /** anchor words meaning "from the letter's date" (others mean "from receipt") */

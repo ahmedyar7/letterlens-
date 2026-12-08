@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COUNTRIES, LETTER_TYPES, type Country } from "@/types";
+import { findRelativePeriods, publicHolidays } from "../dates";
 import { redact } from "../redact";
 import { packFor } from ".";
 
@@ -79,4 +80,24 @@ describe.each(COUNTRIES)("country pack %s (plan.md step 5)", (country) => {
     expect(pack.countryName).toMatch(/^\p{Lu}\p{Ll}+$/u);
     expect(pack.homeIban).toBe(country.toUpperCase());
   });
+});
+
+describe.each(COUNTRIES)("working days: %s", (code) => {
+  const pack = packFor(code);
+  it("has well-formed national holidays that include New Year and Christmas", () => {
+    for (const md of pack.holidays.fixed) expect(md).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+    const h = publicHolidays(2027, pack);
+    expect(h.has("2027-01-01")).toBe(true);
+    expect(h.has("2027-12-25")).toBe(true);
+    expect([...h].every((d) => d.startsWith("2027-"))).toBe(true);
+  });
+});
+
+it("country-specific holidays: Fronleichnam in Austria, 14 juillet in France, Inmaculada in Spain", () => {
+  expect(publicHolidays(2027, packFor("at")).has("2027-05-27")).toBe(true);
+  expect(publicHolidays(2027, packFor("de")).has("2027-05-27")).toBe(false);
+  expect(publicHolidays(2027, packFor("fr")).has("2027-07-14")).toBe(true);
+  expect(publicHolidays(2027, packFor("es")).has("2027-12-08")).toBe(true);
+  expect(findRelativePeriods("dans un délai de 5 jours ouvrables à compter de la réception", packFor("fr"))[0]?.unit).toBe("workday_sat");
+  expect(findRelativePeriods("dans un délai de 5 jours ouvrés à compter de la réception", packFor("fr"))[0]?.unit).toBe("workday");
 });

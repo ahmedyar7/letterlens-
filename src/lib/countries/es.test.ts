@@ -55,14 +55,17 @@ describe("Spain pack", () => {
     expect(findLetterDate("Madrid, a 3 de diciembre de 2026", ES)).toBe("2026-12-03");
   });
 
-  it("finds relative deadlines; recepción/notificación count from receipt, días hábiles are left to the user", () => {
+  it("finds relative deadlines; recepción/notificación count from receipt", () => {
     const [p] = findRelativePeriods(LETTER, ES);
     expect(p).toMatchObject({ amount: 10, unit: "day", from: "letter" });
     expect(addPeriod("2026-12-03", p)).toBe("2026-12-13");
     expect(
       findRelativePeriods("en el plazo de un mes a contar desde el día siguiente a la notificación", ES)[0],
     ).toMatchObject({ amount: 1, unit: "month", from: "received" });
-    expect(findRelativePeriods("en el plazo de diez días hábiles desde la recepción", ES)).toEqual([]);
+    const [habiles] = findRelativePeriods("en el plazo de diez días hábiles desde la recepción", ES);
+    expect(habiles).toMatchObject({ amount: 10, unit: "workday", from: "received" });
+    // Thu 03.12.2026: weekends and the Inmaculada (08.12) don't count
+    expect(addPeriod("2026-12-03", habiles, ES)).toBe("2026-12-18");
   });
 
   it("redacts Spanish personal details and keeps the deadline and amount", () => {

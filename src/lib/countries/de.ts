@@ -24,6 +24,7 @@ export interface GermanParts {
   houseNumber: string;
   /** word between place and date on the letter-date line: "Berlin, den 3. Mai" (DE), "Wien, am 3. Jänner" (AT) */
   dateLead: string;
+  holidays: CountryPack["holidays"];
   /** unlabelled tax / social-security numbers */
   taxNumberRe: RegExp;
   /** legal forms and well-known names */
@@ -58,7 +59,7 @@ export function germanPack(p: GermanParts): CountryPack {
   const periodRe = new RegExp(
     String.raw`(?<![\p{L}\p{N}])(?:(innerhalb|binnen)[ \t]+(?:von[ \t]+)?)?` +
       String.raw`([\dlI|O]{1,3}|${Object.keys(numberWords).join("|")})[ \t]+` +
-      String.raw`(Kalendertag(?:e|en)?|Werktag(?:e|en)?|Tag(?:e|en)?|Woche(?:n)?|Monat(?:s|e|en)?)(?![\p{L}])` +
+      String.raw`(Kalendertag(?:e|en)?|Werktag(?:e|en)?|Arbeitstag(?:e|en)?|Tag(?:e|en)?|Woche(?:n)?|Monat(?:s|e|en)?)(?![\p{L}])` +
       // the anchor: "nach Zugang", "ab Datum dieses Schreibens", … (up to 40 characters later, same sentence; line
       // breaks allowed: OCR splits "innerhalb von 14 Tagen\n\nnach Datum dieses Schreibens", sample 03)
       String.raw`(?:[^.]{0,40}?(?<![\p{L}])(?:nach|ab|seit)\s+(?:(?:dem|der|des|diesem)\s+)?` +
@@ -149,7 +150,10 @@ export function germanPack(p: GermanParts): CountryPack {
     datePattern,
     numberWords,
     periodRe,
-    workingDayUnitRe: /^werktag/i,
+    workingDayUnitRe: /^(?:werk|arbeits)tag/i,
+    // "Werktage" are Monday–Saturday in German and Austrian law; "Arbeitstage" Monday–Friday
+    saturdayWorkdayRe: /^werktag/i,
+    holidays: p.holidays,
     weekUnitRe: /^woche/i,
     monthUnitRe: /^monat/i,
     letterDateAnchorRe: /datum/i,
@@ -209,6 +213,9 @@ export const DE: CountryPack = germanPack({
   titles: String.raw`(?:Prof|Dr|med)\.\s*`,
   houseNumber: String.raw`\d{1,4}[a-zA-Z]?`,
   dateLead: "den",
+  // nationwide: Neujahr, Tag der Arbeit, Tag der Deutschen Einheit, Weihnachten; Karfreitag, Ostermontag,
+  // Christi Himmelfahrt, Pfingstmontag
+  holidays: { fixed: ["01-01", "05-01", "10-03", "12-25", "12-26"], easter: [-2, 1, 39, 50] },
   // Steuernummer without a label: "21/815/08150".
   taxNumberRe: /(?<![\d/])\d{2,3}\/\d{3,4}\/\d{4,5}(?![\d/])/g,
   orgWords: String.raw`${GERMAN_LEGAL_FORMS}|AOK|BARMER|DAK|IKK|TK|ARD|ZDF|Rundfunk|Jobcenter|Stadt|Gemeinde|Landkreis|Kreis|Bezirk|Freistaat|Land|Bundes\p{L}*|Landes\p{L}*`,

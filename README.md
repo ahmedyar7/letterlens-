@@ -99,7 +99,7 @@ amounts, redaction, letter types and red flags (`src/lib/countries/`), and the c
 | Germany | German | `deu`, cached for offline use | The original rule set. |
 | Austria | German | `deu` | "Jänner", 4-digit postcodes, door numbers (`12/3/7`), SV-Nummer and Steuernummer, ORF-Beitrag, AMS. |
 | France | French | `fra`, downloaded the first time | `15/01/2027`, "1er février", `1 234,56 €`, NIR, numéro fiscal, CAF/CPAM/préfecture. Private mode needs Chrome to accept French for Gemini Nano; otherwise French letters use the redacted cloud route. |
-| Spain | Spanish | `spa`, downloaded the first time | `15 de enero de 2027`, `15-01-2027`, "1º de febrero", NIE/DNI, Seguridad Social number, Extranjería/TIE, Agencia Tributaria. "Días hábiles" periods are left to you to count. |
+| Spain | Spanish | `spa`, downloaded the first time | `15 de enero de 2027`, `15-01-2027`, "1º de febrero", NIE/DNI, Seguridad Social number, Extranjería/TIE, Agencia Tributaria. "Días hábiles" skip weekends and national holidays. |
 
 Each country has five fictional sample letters. The summary, steps and explanation are always in English (or the
 language you choose for Explain more); the reply draft is written in the letter's language.
@@ -535,9 +535,11 @@ offline with Gemini Nano, and cloud features say "Needs internet".
   matching, and the field then shows _Please verify_. HEIC photos are opened with the browser's own decoder; where
   Chrome can't decode them, the app asks for a JPEG. Opening a PDF needs internet the first time (pdf.js isn't
   cached for offline use), and password-protected PDFs aren't supported.
-- **Relative deadlines:** calculated dates don't move a deadline that ends on a weekend or public holiday to the next
-  working day (§193 BGB, or the French and Austrian rules), so they can be up to three days early, never late. Periods in working days ("5 Werktage")
-  are not calculated.
+- **Relative deadlines:** periods in working days ("5 Werktage", "jours ouvrés", "días hábiles") skip weekends and
+  each country's national public holidays; regional ones (German states, Spanish communities) are not known, so such a
+  date can be a day early. Calendar periods are not moved off a weekend or holiday at the end (§193 BGB and its
+  French, Austrian and Spanish equivalents don't cover every case, e.g. some payments), so they can be up to three
+  days early, never late.
 - **Long letters:** pasted text is limited to 20,000 characters. On the device, only the first 12,000 characters are
   read, and the result says so.
 - **Redaction limits:** see [Redaction](#redaction-what-it-catches-and-what-it-doesnt). Always check the preview.

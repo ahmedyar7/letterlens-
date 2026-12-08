@@ -8,6 +8,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import DateTile, { type DateTone } from "@/components/DateTile";
 import RouteBadge from "@/components/RouteBadge";
 import type { AnalysisResult } from "@/lib/analysis";
+import { packFor } from "@/lib/countries";
+import type { CountryPack } from "@/lib/countries/types";
 import { formatDe, formatLong, toIsoDate } from "@/lib/dates";
 import { formatAmount } from "@/lib/labels";
 import { useT } from "@/hooks/useT";
@@ -140,13 +142,21 @@ function FieldRow({
  * P-08: "within 14 days of receiving this letter". Only the user knows that day, so they enter it (default today);
  * the date stays in this component's state, and only the resulting due date can be saved.
  */
-function ReceivedRow({ period, deadlineActions }: { period: ReceivedPeriod; deadlineActions?: Props["deadlineActions"] }) {
+function ReceivedRow({
+  period,
+  pack,
+  deadlineActions,
+}: {
+  period: ReceivedPeriod;
+  pack: CountryPack;
+  deadlineActions?: Props["deadlineActions"];
+}) {
   const inputId = useId();
   const [now] = useState(() => new Date());
   const today = toIsoDate(now);
   // Empty on purpose (audit): defaulting to today gives a LATER deadline than the real one if the letter came earlier.
   const [receivedIso, setReceivedIso] = useState("");
-  const deadline = deadlineFromReceived(period, receivedIso, now);
+  const deadline = deadlineFromReceived(period, receivedIso, now, pack);
   const { t, plural, relative, dateLocale } = useT();
   const [before, after] = splitAt(t("rc.received"), "period");
 
@@ -293,7 +303,7 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
                 </FieldRow>
               ))}
               {x.receivedPeriods.map((p, i) => (
-                <ReceivedRow key={`received-${i}`} period={p} deadlineActions={deadlineActions} />
+                <ReceivedRow key={`received-${i}`} period={p} pack={packFor(x.country)} deadlineActions={deadlineActions} />
               ))}
             </ul>
           )}

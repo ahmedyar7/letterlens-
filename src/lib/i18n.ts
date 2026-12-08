@@ -503,6 +503,10 @@ const en = {
   "country.beta": "{name} (beta)",
   "country.es": "Spain",
   "letterLang.es": "Spanish",
+  "period.workday.one": "{n} working day",
+  "period.workday.other": "{n} working days",
+  "period.workday_sat.one": "{n} working day (Mon–Sat)",
+  "period.workday_sat.other": "{n} working days (Mon–Sat)",
 };
 
 export type MsgKey = keyof typeof en;
@@ -1004,6 +1008,10 @@ const de: Messages = {
   "country.beta": "{name} (Beta)",
   "country.es": "Spanien",
   "letterLang.es": "Spanisch",
+  "period.workday.one": "{n} Arbeitstag",
+  "period.workday.other": "{n} Arbeitstage",
+  "period.workday_sat.one": "{n} Werktag (Mo–Sa)",
+  "period.workday_sat.other": "{n} Werktage (Mo–Sa)",
 };
 
 const tr: Messages = {
@@ -1502,6 +1510,10 @@ const tr: Messages = {
   "country.beta": "{name} (beta)",
   "country.es": "İspanya",
   "letterLang.es": "İspanyolca",
+  "period.workday.one": "{n} iş günü",
+  "period.workday.other": "{n} iş günü",
+  "period.workday_sat.one": "{n} iş günü (Pzt–Cmt)",
+  "period.workday_sat.other": "{n} iş günü (Pzt–Cmt)",
 };
 
 export const UI_LANGS = [

@@ -15,6 +15,12 @@ export const AT: CountryPack = germanPack({
   // Viennese addresses carry stair and door: "Beispielgasse 12/3/7".
   houseNumber: String.raw`\d{1,4}[a-zA-Z]?(?:\/\d{1,4}){0,3}`,
   dateLead: "(?:den|am)",
+  // Feiertagsruhegesetz: Neujahr, Heilige Drei Könige, Staatsfeiertag, Mariä Himmelfahrt, Nationalfeiertag,
+  // Allerheiligen, Mariä Empfängnis, Christtag, Stefanitag; Ostermontag, Christi Himmelfahrt, Pfingstmontag, Fronleichnam
+  holidays: {
+    fixed: ["01-01", "01-06", "05-01", "08-15", "10-26", "11-01", "12-08", "12-25", "12-26"],
+    easter: [1, 39, 50, 60],
+  },
   // Steuernummer "12 345/6789" and the 10-digit Sozialversicherungsnummer "1234 010190" (4 digits + birth date DDMMYY).
   taxNumberRe:
     /(?<![\d/])(?:\d{2}[ \t-]?\d{3}\/\d{4}|\d{4}[ \t]?(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])\d{2})(?![\d/])/g,

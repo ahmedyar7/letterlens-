@@ -65,6 +65,11 @@ export const FR: CountryPack = {
   numberWords,
   periodRe,
   workingDayUnitRe: /ouvr/i,
+  // "jours ouvrables" are Monday–Saturday, "jours ouvrés" Monday–Friday
+  saturdayWorkdayRe: /ouvrable/i,
+  // jours fériés (Code du travail L3133-1): 1er janvier, 1er mai, 8 mai, 14 juillet, 15 août, 1er novembre,
+  // 11 novembre, 25 décembre; lundi de Pâques, Ascension, lundi de Pentecôte
+  holidays: { fixed: ["01-01", "05-01", "05-08", "07-14", "08-15", "11-01", "11-11", "12-25"], easter: [1, 39, 50] },
   weekUnitRe: /^semaine/i,
   monthUnitRe: /^mois/i,
   // "à compter de la date (du courrier)" / "de la présente" count from the letter; "date de réception" doesn't.

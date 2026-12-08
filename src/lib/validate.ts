@@ -134,7 +134,7 @@ function calculateFromLetter(
 ): { dateIso: string; calculated: Calculated } | null {
   if (!letterDate || findGermanDates(slice, pack).length > 0) return null;
   const p = findRelativePeriods(slice, pack).find((r) => r.from === "letter");
-  const dateIso = p && addPeriod(letterDate, p);
+  const dateIso = p && addPeriod(letterDate, p, pack);
   return p && dateIso ? { dateIso, calculated: { amount: p.amount, unit: p.unit, from: "letter", fromIso: letterDate } } : null;
 }
 
@@ -166,10 +166,15 @@ function validateDeadline(model: Deadline, ocrText: string, letterDate: string |
  * P-08: the deadline for a "within N days of receipt" period, from the date the user typed. Only a date from the
  * past year counts (audit): a typo like 2062 or 0202 must not become a far-off deadline that looks verified.
  */
-export function deadlineFromReceived(period: ReceivedPeriod, receivedIso: string, now: Date): ValidatedDeadline | null {
+export function deadlineFromReceived(
+  period: ReceivedPeriod,
+  receivedIso: string,
+  now: Date,
+  pack: CountryPack = DE,
+): ValidatedDeadline | null {
   const ago = -daysUntil(receivedIso, now);
   if (!(ago >= 0 && ago <= -MIN_DAYS)) return null;
-  const dateIso = addPeriod(receivedIso, period);
+  const dateIso = addPeriod(receivedIso, period, pack); // working days use the letter country's holidays
   if (!dateIso) return null;
   const calculated: Calculated = { amount: period.amount, unit: period.unit, from: "received", fromIso: receivedIso };
   return { dateIso, what: "", sourceQuote: "", check: { ok: true, reasons: [], span: period.span }, daysLeft: daysUntil(dateIso, now), calculated };

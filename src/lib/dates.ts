@@ -70,7 +70,8 @@ export function formatLong(iso: string, locale?: Locale): string {
 
 // ---- P-08: relative deadlines ("innerhalb von 14 Tagen nach Zugang") ----
 
-export type PeriodUnit = "day" | "week" | "month";
+/** "workday": Monday–Friday without public holidays; "workday_sat": Monday–Saturday ("Werktage", "jours ouvrables"). */
+export type PeriodUnit = "day" | "week" | "month" | "workday" | "workday_sat";
 
 export interface RelativePeriod {
   amount: number;
@@ -99,23 +100,70 @@ export function findRelativePeriods(text: string, pack: CountryPack = DE): Relat
   for (const m of text.matchAll(pack.periodRe)) {
     const [, lead, num, unitWord, anchor] = m;
     if (!lead && !anchor) continue;
-    if (pack.workingDayUnitRe.test(unitWord)) continue; // working days need a holiday calendar: leave those to the user
     const amount = periodAmount(num, pack);
     if (!amount) continue;
-    const unit: PeriodUnit = pack.weekUnitRe.test(unitWord) ? "week" : pack.monthUnitRe.test(unitWord) ? "month" : "day";
+    const unit: PeriodUnit = pack.workingDayUnitRe.test(unitWord)
+      ? pack.saturdayWorkdayRe.test(unitWord)
+        ? "workday_sat"
+        : "workday"
+      : pack.weekUnitRe.test(unitWord)
+        ? "week"
+        : pack.monthUnitRe.test(unitWord)
+          ? "month"
+          : "day";
     const from = anchor && pack.letterDateAnchorRe.test(anchor) ? "letter" : "received";
     out.push({ amount, unit, from, start: m.index, end: m.index + m[0].length });
   }
   return out;
 }
 
+/** Easter Sunday (Gregorian calendar; anonymous algorithm, "Meeus/Jones/Butcher"). */
+export function easterSunday(year: number): Date {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return new Date(year, Math.floor(n / 31) - 1, (n % 31) + 1);
+}
+
+/** The pack's national public holidays in one year, as ISO dates. */
+export function publicHolidays(year: number, pack: CountryPack = DE): Set<string> {
+  const easter = easterSunday(year);
+  return new Set([
+    ...pack.holidays.fixed.map((md) => `${year}-${md}`),
+    ...pack.holidays.easter.map((offset) => toIsoDate(addDays(easter, offset))),
+  ]);
+}
+
+/** Counts working days after the start day: no Sundays, no public holidays, Saturdays only for "workday_sat". */
+function addWorkdays(start: Date, amount: number, saturdays: boolean, pack: CountryPack): Date {
+  const holidays = new Map<number, Set<string>>();
+  const isHoliday = (d: Date) => {
+    const y = d.getFullYear();
+    if (!holidays.has(y)) holidays.set(y, publicHolidays(y, pack));
+    return holidays.get(y)!.has(toIsoDate(d));
+  };
+  let d = start;
+  for (let left = amount; left > 0; ) {
+    d = addDays(d, 1);
+    const day = d.getDay(); // 0 Sunday, 6 Saturday
+    if (day !== 0 && (saturdays || day !== 6) && !isHoliday(d)) left--;
+  }
+  return d;
+}
+
 /**
- * The date + period. shortcut: no §193 BGB shift (a Frist ending on a weekend or holiday moves to the next working
- * day), so the result can be up to 3 days early, never late. Upgrade if users report it.
+ * The date + period. Working days skip weekends and the country's national public holidays. Calendar periods are not
+ * moved off a weekend or holiday at the end (§193 BGB, art. 642 CPC, …): a shift the law doesn't apply to a payment
+ * would make the date late. So a calculated date can be up to 3 days early, never late.
  */
-export function addPeriod(iso: string, p: Pick<RelativePeriod, "amount" | "unit">): string | null {
+export function addPeriod(iso: string, p: Pick<RelativePeriod, "amount" | "unit">, pack: CountryPack = DE): string | null {
   const d = parseIsoDate(iso);
   if (!d) return null;
+  if (p.unit === "workday" || p.unit === "workday_sat") return toIsoDate(addWorkdays(d, p.amount, p.unit === "workday_sat", pack));
   return toIsoDate(p.unit === "day" ? addDays(d, p.amount) : p.unit === "week" ? addWeeks(d, p.amount) : addMonths(d, p.amount));
 }
 
