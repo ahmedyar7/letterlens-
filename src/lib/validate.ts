@@ -1,6 +1,8 @@
 import type { Amount, Deadline, Extraction } from "@/types";
 import { addPeriod, daysUntil, findGermanDates, findLetterDate, findRelativePeriods, parseIsoDate, type RelativePeriod } from "./dates";
 import { getConfig } from "./config";
+import { DE } from "./countries/de";
+import type { CountryPack } from "./countries/types";
 import { HINT_TYPES, type HintType, type LetterTypeHints } from "./prompts";
 import { escapeRe, normalizeCurrency } from "./text";
 import { findQuote } from "./textmatch";
@@ -123,17 +125,21 @@ function check(reasons: VerifyReason[], span: TextSpan | null): FieldCheck {
  * P-08: "innerhalb von 14 Tagen nach Datum dieses Schreibens". Both facts are printed in the letter, so the date is
  * computed here, not taken from the model (which may count wrong). Only when the quote has no date of its own.
  */
-function calculateFromLetter(slice: string, letterDate: string | null): { dateIso: string; calculated: Calculated } | null {
-  if (!letterDate || findGermanDates(slice).length > 0) return null;
-  const p = findRelativePeriods(slice).find((r) => r.from === "letter");
+function calculateFromLetter(
+  slice: string,
+  letterDate: string | null,
+  pack: CountryPack,
+): { dateIso: string; calculated: Calculated } | null {
+  if (!letterDate || findGermanDates(slice, pack).length > 0) return null;
+  const p = findRelativePeriods(slice, pack).find((r) => r.from === "letter");
   const dateIso = p && addPeriod(letterDate, p);
   return p && dateIso ? { dateIso, calculated: { amount: p.amount, unit: p.unit, from: "letter", fromIso: letterDate } } : null;
 }
 
-function validateDeadline(model: Deadline, ocrText: string, letterDate: string | null, now: Date): ValidatedDeadline {
+function validateDeadline(model: Deadline, ocrText: string, letterDate: string | null, now: Date, pack: CountryPack): ValidatedDeadline {
   const quoteReasons: VerifyReason[] = [];
   const span = quoteCheck(model.sourceQuote, ocrText, quoteReasons);
-  const calc = span ? calculateFromLetter(letterSlice(ocrText, span), letterDate) : null;
+  const calc = span ? calculateFromLetter(letterSlice(ocrText, span), letterDate, pack) : null;
   const d = calc ? { ...model, dateIso: calc.dateIso } : model;
 
   const reasons: VerifyReason[] = [];
@@ -147,7 +153,7 @@ function validateDeadline(model: Deadline, ocrText: string, letterDate: string |
   }
   reasons.push(...quoteReasons);
   if (parsed && span && !calc) {
-    const written = findGermanDates(letterSlice(ocrText, span));
+    const written = findGermanDates(letterSlice(ocrText, span), pack);
     if (written.length === 0) reasons.push("date_not_in_quote");
     else if (!written.includes(d.dateIso)) reasons.push("date_mismatch");
   }
@@ -168,10 +174,10 @@ export function deadlineFromReceived(period: ReceivedPeriod, receivedIso: string
 }
 
 /** "Received"-anchored periods in the letter that no deadline quote already covers. */
-function receivedPeriods(ocrText: string, deadlines: ValidatedDeadline[]): ReceivedPeriod[] {
+function receivedPeriods(ocrText: string, deadlines: ValidatedDeadline[], pack: CountryPack): ReceivedPeriod[] {
   const covered = (s: number, e: number) => deadlines.some((d) => d.check.span && d.check.span.start < e && s < d.check.span.end);
   const seen = new Set<string>(); // one row per period: a notice often repeats it in the Rechtsbehelfsbelehrung
-  return findRelativePeriods(ocrText)
+  return findRelativePeriods(ocrText, pack)
     .filter((p) => p.from === "received" && !covered(p.start, p.end))
     .filter((p) => !seen.has(`${p.amount}${p.unit}`) && seen.add(`${p.amount}${p.unit}`))
     .map((p) => ({ amount: p.amount, unit: p.unit, span: { start: p.start, end: p.end } }));
@@ -265,20 +271,15 @@ export function checkLetterType(letterType: Extraction["letterType"], ocrText: s
   return null;
 }
 
-// German offices and companies ask for bank transfers to German IBANs, never for vouchers, crypto or cash transfers.
-const UNUSUAL_PAYMENT_RE =
-  /\b(?:paysafe\s?card|google[\s-]?play|i[Tt]unes|apple[\s-]?(?:gift|geschenk)\w*|amazon[\s-]?(?:gutschein|geschenk)\w*|steam[\s-]?(?:karte|guthaben)|guthabenkarte\w*|geschenkkarte\w*|gutscheinkarte\w*|gutscheincode\w*|bitcoin|krypto\w*|western\s+union|moneygram)\b/i;
-// Threats real offices don't make in a letter: arrest, or a deadline counted in hours.
-const PRESSURE_RE = /\b(?:haftbefehl\w*|festnahme|verhaftung|festgenommen|innerhalb\s+(?:von\s+)?\d{1,2}\s+stunden)\b/i;
 
 /** P-18: red-flag hints from the letter text (runs locally on the OCR text, nothing is sent anywhere). */
-export function redFlags(ocrText: string): RedFlag[] {
+export function redFlags(ocrText: string, pack: CountryPack = DE): RedFlag[] {
   const flags: RedFlag[] = [];
   const countries = new Set([...ocrText.matchAll(ACTION_IBAN_RE)].map((m) => m[0].slice(0, 2).toUpperCase()));
-  for (const c of countries) if (c !== "DE") flags.push({ kind: "foreign_iban", word: c });
-  const payment = UNUSUAL_PAYMENT_RE.exec(ocrText);
+  for (const c of countries) if (c !== pack.homeIban) flags.push({ kind: "foreign_iban", word: c });
+  const payment = pack.unusualPaymentRe.exec(ocrText);
   if (payment) flags.push({ kind: "unusual_payment", word: payment[0] });
-  const pressure = PRESSURE_RE.exec(ocrText);
+  const pressure = pack.pressureRe.exec(ocrText);
   if (pressure) flags.push({ kind: "pressure", word: pressure[0] });
   return flags;
 }
@@ -288,10 +289,11 @@ export function validate(
   ocrText: string,
   now: Date = new Date(),
   hints: LetterTypeHints = getConfig().letterTypeHints,
+  pack: CountryPack = DE,
 ): ValidatedExtraction {
-  const letterDate = findLetterDate(ocrText);
-  const deadlines = extraction.deadlines.map((d) => validateDeadline(d, ocrText, letterDate, now)).sort(byDate);
-  const received = receivedPeriods(ocrText, deadlines);
+  const letterDate = findLetterDate(ocrText, pack);
+  const deadlines = extraction.deadlines.map((d) => validateDeadline(d, ocrText, letterDate, now, pack)).sort(byDate);
+  const received = receivedPeriods(ocrText, deadlines, pack);
   const amounts = extraction.amounts.map((a) => validateAmount(a, ocrText));
   return {
     ...extraction,
@@ -302,7 +304,7 @@ export function validate(
     noDeadlineFound: deadlines.length === 0 && received.length === 0,
     receivedPeriods: received,
     typeMismatch: checkLetterType(extraction.letterType, ocrText, hints),
-    redFlags: redFlags(ocrText),
+    redFlags: redFlags(ocrText, pack),
     allOk: deadlines.every((d) => d.check.ok) && amounts.every((a) => a.check.ok),
     actionChecks: extraction.actions.map((a) => actionOk(a, compact(ocrText))),
   };

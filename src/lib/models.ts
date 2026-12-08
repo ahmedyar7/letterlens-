@@ -1,5 +1,6 @@
 import { getGenerativeModel, InferenceMode, Schema, type GenerativeModel } from "firebase/ai";
 import { DEFAULT_EXTRACT_CLOUD_MODEL, getConfig, type AppConfig } from "./config";
+import { DE } from "./countries/de";
 import { ai } from "./firebase";
 import { CHECKLIST_PROMPT, renderExtractPrompt } from "./prompts";
 import { checklistJsonSchema, checklistSchema, extractionJsonSchema, extractionSchema } from "./schema";
@@ -10,7 +11,7 @@ import { checklistJsonSchema, checklistSchema, extractionJsonSchema, extractionS
 
 // Languages must match what you pass to LanguageModel.availability() in nano.ts.
 export const deviceCreate = {
-  expectedInputs: [{ type: "text" as const, languages: ["en", "de"] }],
+  expectedInputs: [{ type: "text" as const, languages: ["en", DE.nanoInputLang] }],
   expectedOutputs: [{ type: "text" as const, languages: ["en"] }],
 };
 

@@ -1,4 +1,5 @@
 import { createWorker, type Worker } from "tesseract.js";
+import { DE } from "./countries/de";
 
 // Offline mode (D3.6): Tesseract's worker, core and German language data are self-hosted under /tesseract
 // (worker + core copied from node_modules by scripts/copy-tesseract.mjs; public/tesseract/lang/deu.traineddata.gz
@@ -16,7 +17,8 @@ let onActiveProgress: ((progress: number) => void) | null = null;
 
 function getWorker() {
   // OEM 1 = LSTM only (Tesseract's default; unchanged from Day 1), so only the -lstm core files are needed.
-  workerPromise ??= createWorker("deu", 1, {
+  // The language data comes from the country pack (plan.md step 1); one worker, so one language for now.
+  workerPromise ??= createWorker(DE.ocrLang, 1, {
     workerPath: asset("/tesseract/worker.min.js"),
     corePath: asset("/tesseract"),
     langPath: asset("/tesseract/lang"),

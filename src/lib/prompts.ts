@@ -1,4 +1,5 @@
 import { LETTER_TYPES, type LetterType } from "@/types";
+import { DE } from "./countries/de";
 
 // Prompt TEXT: the built-in defaults. Remote Config (config.ts) may replace the text, never the inference mode.
 // Pure module (no Firebase), so config.ts and its tests can use it. models.ts builds the models from these.
@@ -10,21 +11,8 @@ export type LetterTypeHints = Partial<Record<HintType, string[]>>;
 /** Order in which hints are written into the prompt (same as the schema's letterType enum). */
 export const HINT_TYPES: readonly HintType[] = LETTER_TYPES.filter((t): t is HintType => t !== "other");
 
-/** German keywords per letter type (the values tuned on Day 1). */
-export const DEFAULT_LETTER_TYPE_HINTS: LetterTypeHints = {
-  broadcast_fee: ["Rundfunkbeitrag", "Beitragsservice"],
-  residence_permit: ["Ausländerbehörde", "Aufenthalt", "Einwanderung"],
-  health_insurance: ["Krankenkasse", "Krankenversicherung"],
-  tax: ["Finanzamt", "Steuer"],
-  rent: ["Miete", "Vermieter", "Mieterhöhung"],
-  utility: ["Stadtwerke", "Strom", "Gas"],
-  // Not "Bank" (every "Bankverbindung" line) or "Immatrikulation" (insurers ask for the certificate): P-19.
-  university: ["Universität", "Hochschule", "Studierendensekretariat", "Semesterbeitrag", "Rückmeldung", "Exmatrikulation"],
-  bank: ["Girokonto", "Kontoführung", "Kontoauszug", "Kreditkarte"],
-  debt_collection: ["Inkasso", "Hauptforderung"],
-  fine: ["Bußgeld", "Bussgeld", "Verwarnungsgeld", "Ordnungswidrigkeit", "Anhörungsbogen"],
-  jobcenter: ["Jobcenter", "Bürgergeld", "Arbeitsagentur", "Agentur für Arbeit"],
-};
+/** Built-in keywords per letter type: Germany's, from its country pack (plan.md step 1). */
+export const DEFAULT_LETTER_TYPE_HINTS: LetterTypeHints = DE.letterTypeHints;
 
 export const HINTS_PLACEHOLDER = "{{letter_type_hints}}";
 
