@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { COUNTRIES, LETTER_TYPES, type Country } from "@/types";
+import { redact } from "../redact";
+import { packFor } from ".";
+
+// plan.md step 5: gates every country must pass. A pack can't ship without working redaction: the Record type makes
+// a new country fail to compile until it has these fixture lines (all fictional).
+const FIXTURES: Record<Country, { salutation: string; name: string; id: string; idValue: string; postcode: string; phone: string }> = {
+  de: {
+    salutation: "Sehr geehrte Frau Beispielname,",
+    name: "Beispielname",
+    id: "Kundennummer: 4711 0815",
+    idValue: "4711 0815",
+    postcode: "Erika Beispielname\nMusterweg 5\n12345 Musterstadt",
+    phone: "Telefon 030 1234567",
+  },
+  at: {
+    salutation: "Sehr geehrte Frau Mag.a Beispielname,",
+    name: "Beispielname",
+    id: "Sozialversicherungsnummer: 1234 010190",
+    idValue: "1234 010190",
+    postcode: "Erika Beispielname\nBeispielgasse 12/3/7\n1020 Wien",
+    phone: "Telefon +43 1 234 56 78",
+  },
+  fr: {
+    salutation: "Madame Beispielname,",
+    name: "Beispielname",
+    id: "N° allocataire : 1234567 X",
+    idValue: "1234567",
+    postcode: "Madame Erika Beispielname\n12 bis avenue des Tilleuls\n69007 Lyon",
+    phone: "Contact : 01 23 45 67 89",
+  },
+};
+
+describe.each(COUNTRIES)("country pack %s (plan.md step 5)", (country) => {
+  const pack = packFor(country);
+  const f = FIXTURES[country];
+  const redacted = (text: string) => redact(text, { pack }).redacted;
+
+  it("is registered under its own code", () => {
+    expect(pack.code).toBe(country);
+  });
+
+  it("redacts the name after the salutation", () => {
+    expect(redacted(f.salutation)).not.toContain(f.name);
+  });
+
+  it("redacts a labelled ID number", () => {
+    expect(redacted(f.id)).not.toContain(f.idValue);
+  });
+
+  it("redacts the recipient's address block", () => {
+    const out = redacted(f.postcode);
+    for (const line of f.postcode.split("\n")) expect(out).not.toContain(line.trim());
+  });
+
+  it("redacts a phone number", () => {
+    expect(redacted(f.phone)).not.toMatch(/\d{3}/);
+  });
+
+  it("uses only known letter types, with keywords for each", () => {
+    for (const [type, words] of Object.entries(pack.letterTypeHints)) {
+      expect(LETTER_TYPES, type).toContain(type);
+      expect(type).not.toBe("other");
+      expect(words?.length, type).toBeGreaterThan(0);
+    }
+  });
+
+  it("names its language and country for the prompts, and has a home IBAN code", () => {
+    expect(pack.languageName).toMatch(/^\p{Lu}\p{Ll}+$/u);
+    expect(pack.countryName).toMatch(/^\p{Lu}\p{Ll}+$/u);
+    expect(pack.homeIban).toBe(country.toUpperCase());
+  });
+});
