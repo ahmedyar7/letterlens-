@@ -19,7 +19,7 @@ import {
 import { logActivity, removedCount } from "@/lib/activityLog";
 import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
 import { nanoStatus } from "@/lib/nano";
-import { packFor } from "@/lib/countries";
+import { hintsFor, packFor } from "@/lib/countries";
 import type { CountryPack } from "@/lib/countries/types";
 import { getCountry } from "@/lib/country";
 import { cancelOcr, runOcrPages } from "@/lib/ocr";
@@ -99,7 +99,7 @@ export function useLetterAnalysis() {
         source: r.source ?? expected, // undefined source is flagged by sourceMismatch above
         sourceMismatch,
         ms: { ocr: ctx.ocrMs, model: r.ms },
-        extraction: validate(data, ctx.text, undefined, undefined, ctx.pack), // always against the ORIGINAL text
+        extraction: validate(data, ctx.text, undefined, hintsFor(ctx.pack), ctx.pack), // always against the ORIGINAL text
         ...extra,
       };
       dispatch({ type: "done", runId: ctx.runId, result });
@@ -119,7 +119,7 @@ export function useLetterAnalysis() {
       const sent = { feature: "read", charsSent: pending.redactedText.length, removed: removedCount(pending.counts) } as const;
       const t0 = performance.now();
       try {
-        const r: ExtractionResult = await extractInCloudRoute(pending.redactedText);
+        const r: ExtractionResult = await extractInCloudRoute(pending.redactedText, pending.pack);
         logActivity({ ...sent, source: r.source, ms: r.ms, ok: true });
         if (!isCurrent(runId)) return;
         const restored = restoreExtraction(r.data, map);
@@ -183,7 +183,7 @@ export function useLetterAnalysis() {
       dispatch({ type: "extracting", runId: ctx.runId, route: "A", startedAt: Date.now() });
       let r: ExtractionResult;
       try {
-        r = await extractOnDeviceRoute(truncated ? ctx.text.slice(0, MAX_DEVICE_CHARS) : ctx.text);
+        r = await extractOnDeviceRoute(truncated ? ctx.text.slice(0, MAX_DEVICE_CHARS) : ctx.text, ctx.pack);
       } catch (e) {
         // ANY Route A error → ask the user. Never an automatic cloud retry.
         if (isCurrent(ctx.runId)) toConsent(ctx, "device_error", toUserError(e).message);

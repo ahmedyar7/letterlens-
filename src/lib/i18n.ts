@@ -496,6 +496,7 @@ const en = {
   "up.pdfOffline": "Opening a PDF needs internet the first time. Connect, or take photos of the pages.",
   "country.label": "Letter from",
   "country.de": "Germany",
+  "country.at": "Austria",
 };
 
 export type MsgKey = keyof typeof en;
@@ -990,6 +991,7 @@ const de: Messages = {
   "up.pdfOffline": "Zum ersten Öffnen eines PDFs brauchst du Internet. Verbinde dich oder fotografiere die Seiten.",
   "country.label": "Brief aus",
   "country.de": "Deutschland",
+  "country.at": "Österreich",
 };
 
 const tr: Messages = {
@@ -1481,6 +1483,7 @@ const tr: Messages = {
   "up.pdfOffline": "Bir PDF'i ilk kez açmak için internet gerekir. Bağlan ya da sayfaların fotoğrafını çek.",
   "country.label": "Mektubun geldiği ülke",
   "country.de": "Almanya",
+  "country.at": "Avusturya",
 };
 
 export const UI_LANGS = [

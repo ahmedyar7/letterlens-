@@ -1,6 +1,10 @@
 import type { GenerativeModel } from "firebase/ai";
 import { LETTER_TYPES, URGENCIES, type Amount, type Deadline, type Extraction, type ExtractionResult } from "@/types";
 import { getExtractInCloud, getExtractOnDevice } from "./models";
+import { getConfig } from "./config";
+import { hintsFor } from "./countries";
+import { DE } from "./countries/de";
+import type { CountryPack } from "./countries/types";
 import { EXTRACT_BAD_JSON } from "./analysis";
 import { assertOnDeviceReady } from "./nano";
 import { wrapLetter } from "./prompts";
@@ -97,11 +101,15 @@ async function run(model: GenerativeModel, letterText: string, mustBeOnDevice: b
   }
 }
 
+/** The model config with the letter-type keywords of the letter's country (plan.md step 3). Read at call time. */
+const cfgFor = (pack: CountryPack) => ({ ...getConfig(), letterTypeHints: hintsFor(pack) });
+
 /** ROUTE A — the letter text never leaves the device. Throws ON_DEVICE_UNAVAILABLE before any request if Nano isn't ready. */
-export async function extractOnDeviceRoute(ocrText: string): Promise<ExtractionResult> {
+export async function extractOnDeviceRoute(ocrText: string, pack: CountryPack = DE): Promise<ExtractionResult> {
   await assertOnDeviceReady(); // without this, a missing Prompt API would send the text to the cloud
-  return run(getExtractOnDevice(), ocrText, true, DEVICE_TIMEOUT_MS); // model built from config at call time; mode fixed in models.ts
+  return run(getExtractOnDevice(cfgFor(pack)), ocrText, true, DEVICE_TIMEOUT_MS); // model built from config at call time; mode fixed in models.ts
 }
 
 /** ROUTE B — only ever pass REDACTED text here, after the user approved the consent dialog. */
-export const extractInCloudRoute = (redactedText: string) => run(getExtractInCloud(), redactedText, false, CLOUD_TIMEOUT_MS);
+export const extractInCloudRoute = (redactedText: string, pack: CountryPack = DE) =>
+  run(getExtractInCloud(cfgFor(pack)), redactedText, false, CLOUD_TIMEOUT_MS);
