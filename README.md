@@ -419,6 +419,7 @@ Every cloud feature needs a valid App Check token, so one cause breaks all of th
 | `npm run preview` | Serves `dist/` on http://localhost:4173 with the same security headers as Firebase Hosting |
 | `npm test` | Runs all unit and hook tests with Vitest |
 | `npm run test:rules` | Runs the Firestore rules tests in the local emulator (needs Java 21+ and the Firebase CLI) |
+| `npm run accuracy` | Reads the 20 sample letters offline (OCR + country rules, no Gemini) and prints a table; fails on any leak |
 | `npm run lint` | Lints with oxlint |
 
 `npm run preview` runs a production build: it uses the service worker and real reCAPTCHA (no debug token). For cloud
@@ -477,7 +478,8 @@ letterlens/
 
 ```bash
 npm test             # 414 tests in 34 files (Vitest)
-npm run test:rules   # 9 Firestore rules tests in the emulator (needs Java 21+)
+npm run test:rules   # 10 Firestore rules tests in the emulator (needs Java 21+)
+npm run accuracy     # offline OCR + rules check on all 20 sample letters (about 30 s)
 npm run lint
 ```
 
@@ -498,7 +500,12 @@ The tests cover:
   match; the hosting headers allow every Firebase service the app uses.
 - **Firestore rules** (emulator): owner-only access, the field allow-list, types and limits.
 
-**Accuracy per route.** The unit tests can't call Gemini, so accuracy is measured by hand on the five fictional
+**Offline accuracy.** `npm run accuracy` reads all 20 fictional sample letters with Tesseract and checks, with each
+country's rules and without Gemini, that the expected deadline and amount can be found in the text (so the app can
+confirm them), that the letter-type keywords match, and that none of the recipient's details (`mustRedact` in
+`samples.json`) survive redaction. It fails on any leak or lost deadline. Last run: 20 of 20 pass on every check.
+
+**Accuracy per route.** The unit tests can't call Gemini, so accuracy is measured by hand on the fictional
 sample letters (`public/samples/samples.json` holds the expected type, deadline and amount). Run `npm run dev`, open
 `/dev` (only in development), choose Route A or Route B and click **Run all samples**, then **Copy as Markdown table**.
 "Verified" means the answer passed `validate()`, so the app showed _Found in letter_ or _Calculated from letter_.

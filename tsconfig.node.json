@@ -20,5 +20,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vitest.rules.config.ts", "src/privacy.invariants.test.ts", "src/firestoreRules.sync.test.ts", "src/hosting.headers.test.ts", "tests/rules/**/*.ts"]
+  "include": ["vite.config.ts", "vitest.rules.config.ts", "vitest.accuracy.config.ts", "src/privacy.invariants.test.ts", "src/firestoreRules.sync.test.ts", "src/hosting.headers.test.ts", "tests/rules/**/*.ts"]
 }

@@ -69,4 +69,6 @@ export interface SampleOracle {
   expectedLetterType: LetterType;
   expectedDeadline: string | null; // YYYY-MM-DD
   expectedAmount: number | null;
+  /** the recipient's details as printed; none may survive redaction (`npm run accuracy`) */
+  mustRedact?: string[];
 }
