@@ -51,7 +51,7 @@
 
 ## Overview
 
-LetterLens is a web app for international students in Germany, Austria, France, Spain and Italy. Give it a photo of an official letter (one per page,
+LetterLens is a web app for international students in Germany, Austria, France, Spain, Italy and the Netherlands. Give it a photo of an official letter (one per page,
 up to five pages), a PDF or the pasted text, and it tells you **what the letter wants from you and by when**.
 
 - 🔒 **On your device first.** Gemini Nano in Chrome reads the letter locally. Nothing leaves the computer.
@@ -85,7 +85,7 @@ your name, address and bank details into a chatbot is a privacy risk.
 
 - **Any input:** a photo (JPEG, PNG or iPhone HEIC, up to 15 MB each; paste a screenshot with Ctrl+V), several photos
   for a multi-page letter (up to five), a PDF, pasted text, or one of the fictional sample letters (five per country).
-- **Text recognition in the browser** with Tesseract.js (German, French, Spanish, Italian). A PDF is opened on the device with pdf.js; if it
+- **Text recognition in the browser** with Tesseract.js (German, French, Spanish, Italian, Dutch). A PDF is opened on the device with pdf.js; if it
   has its own text on every page, that text is used and OCR is skipped.
 - **The result:** deadlines, amounts and next steps, a short English summary, the letter type and an urgency level.
 
@@ -101,6 +101,7 @@ amounts, redaction, letter types and red flags (`src/lib/countries/`), and the c
 | France | French | `fra`, downloaded the first time | `15/01/2027`, "1er février", `1 234,56 €`, NIR, numéro fiscal, CAF/CPAM/préfecture. Private mode needs Chrome to accept French for Gemini Nano; otherwise French letters use the redacted cloud route. |
 | Spain | Spanish | `spa`, downloaded the first time | `15 de enero de 2027`, `15-01-2027`, "1º de febrero", NIE/DNI, Seguridad Social number, Extranjería/TIE, Agencia Tributaria. "Días hábiles" skip weekends and national holidays. |
 | Italy | Italian | `ita`, downloaded the first time | `15 gennaio 2027`, `15/01/2027`, "1° febbraio", codice fiscale, Questura/permesso di soggiorno, Agenzia delle Entrate. Italian isn't on Chrome's Prompt API language list yet, so Italian letters likely use the redacted cloud route. |
+| Netherlands | Dutch | `nld`, downloaded the first time | `15-01-2027`, `15 januari 2027`, BSN, "binnen zes weken na dagtekening", IND/Belastingdienst/DUO, `1012 AB` postcodes. Dutch isn't on Chrome's Prompt API language list yet, so Dutch letters likely use the redacted cloud route. |
 
 Each country has five fictional sample letters. The summary, steps and explanation are always in English (or the
 language you choose for Explain more); the reply draft is written in the letter's language.
@@ -285,7 +286,7 @@ imported anywhere other than its hook, or if a redaction map is passed to state,
 | Styling | Tailwind CSS v4, shadcn/ui, lucide-react | Accessible components, consistent design |
 | Routing | react-router-dom 7 | Home, Deadlines, Settings, How it works |
 | AI | Firebase AI Logic (`firebase/ai`), Gemini Nano via Chrome's Prompt API, `gemini-3.5-flash-lite` | Hybrid inference: on-device first, cloud only after redaction and consent |
-| OCR | tesseract.js 7 (German, French, Spanish, Italian), self-hosted | Text recognition in the browser, also offline |
+| OCR | tesseract.js 7 (German, French, Spanish, Italian, Dutch), self-hosted | Text recognition in the browser, also offline |
 | Security | Firebase App Check (reCAPTCHA Enterprise), Anonymous Auth, Firestore rules | Protects the AI endpoint; no account needed |
 | Accounts | Firebase Auth, Google provider (optional) | Saved deadlines on other devices |
 | Documents | pdf.js (`pdfjs-dist`), loaded only when a PDF is picked | PDF pages as images, plus their own text layer |
@@ -337,7 +338,7 @@ npm run dev                     # http://localhost:5173 — open it in Chrome
 
 `npm run dev` and `npm run build` first copy the Tesseract worker and core files from `node_modules` to
 `public/tesseract/` ([`scripts/copy-tesseract.mjs`](scripts/copy-tesseract.mjs)). The language data (German,
-French, Spanish, Italian) is committed; only German is precached for offline use.
+French, Spanish, Italian, Dutch) is committed; only German is precached for offline use.
 
 **App Check debug token (localhost only).** In development, App Check prints a debug token in the DevTools console.
 Register it in Firebase console → App Check → Apps → your web app → **Manage debug tokens**. Each Chrome profile has its
@@ -420,7 +421,7 @@ Every cloud feature needs a valid App Check token, so one cause breaks all of th
 | `npm run preview` | Serves `dist/` on http://localhost:4173 with the same security headers as Firebase Hosting |
 | `npm test` | Runs all unit and hook tests with Vitest |
 | `npm run test:rules` | Runs the Firestore rules tests in the local emulator (needs Java 21+ and the Firebase CLI) |
-| `npm run accuracy` | Reads the 25 sample letters offline (OCR + country rules, no Gemini) and prints a table; fails on any leak |
+| `npm run accuracy` | Reads the 30 sample letters offline (OCR + country rules, no Gemini) and prints a table; fails on any leak |
 | `npm run lint` | Lints with oxlint |
 
 `npm run preview` runs a production build: it uses the service worker and real reCAPTCHA (no debug token). For cloud
@@ -435,7 +436,7 @@ features to work there, `localhost` must be on your reCAPTCHA key's domain list.
 letterlens/
 ├── public/
 │   ├── samples/              # five fictional SAMPLE letters + samples.json (expected answers)
-│   └── tesseract/lang/       # OCR language data, deu/fra/spa/ita (worker + core are copied here at build time)
+│   └── tesseract/lang/       # OCR language data, deu/fra/spa/ita/nld (worker + core are copied here at build time)
 ├── scripts/copy-tesseract.mjs  # copies the Tesseract worker/core from node_modules
 ├── src/
 │   ├── main.tsx, App.tsx     # entry point and routes (/, /deadlines, /settings, /how-it-works)
@@ -478,9 +479,9 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 499 tests in 41 files (Vitest)
+npm test             # 516 tests in 42 files (Vitest)
 npm run test:rules   # 10 Firestore rules tests in the emulator (needs Java 21+)
-npm run accuracy     # offline OCR + rules check on all 25 sample letters (about 40 s)
+npm run accuracy     # offline OCR + rules check on all 30 sample letters (about 45 s)
 npm run lint
 ```
 
@@ -504,10 +505,10 @@ The tests cover:
   match; the hosting headers allow every Firebase service the app uses.
 - **Firestore rules** (emulator): owner-only access, the field allow-list, types and limits.
 
-**Offline accuracy.** `npm run accuracy` reads all 25 fictional sample letters with Tesseract and checks, with each
+**Offline accuracy.** `npm run accuracy` reads all 30 fictional sample letters with Tesseract and checks, with each
 country's rules and without Gemini, that the expected deadline and amount can be found in the text (so the app can
 confirm them), that the letter-type keywords match, and that none of the recipient's details (`mustRedact` in
-`samples.json`) survive redaction. It fails on any leak or lost deadline. Last run: 25 of 25 pass on every check.
+`samples.json`) survive redaction. It fails on any leak or lost deadline. Last run: 30 of 30 pass on every check.
 
 **Accuracy per route.** The unit tests can't call Gemini, so accuracy is measured by hand on the fictional
 sample letters (`public/samples/samples.json` holds the expected type, deadline and amount). Run `npm run dev`, open
@@ -563,8 +564,8 @@ offline with Gemini Nano, and cloud features say "Needs internet".
 - **Merged deadlines:** a saved deadline's ID is built from the due date, letter type, sender and amount, so saving the
   same letter again updates the entry. Two different tasks from one sender with the same date and amount share one entry.
 - **Explain more on the device is English only, without the reply draft:** Gemini Nano's output languages don't
-  cover Urdu or Arabic, and the reply draft needs German, French, Spanish or Italian output, so those use the cloud.
-- **French, Spanish and Italian letters are new:** these rules are tested on fictional letters only. Expect more _Please verify_
+  cover Urdu or Arabic, and the reply draft needs German, French, Spanish, Italian or Dutch output, so those use the cloud.
+- **French, Spanish, Italian and Dutch letters are new:** these rules are tested on fictional letters only. Expect more _Please verify_
   fields than for German letters until they are tuned on real ones.
 
 ## Roadmap

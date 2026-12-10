@@ -1,7 +1,7 @@
 // Copies the Tesseract worker + LSTM core files from node_modules into public/tesseract/ (D3.6, offline mode).
 // Runs before `npm run dev` and `npm run build` (predev / prebuild), so the self-hosted files always match the
 // installed tesseract.js / tesseract.js-core versions. The copies are git-ignored; only the language data
-// (public/tesseract/lang/deu, fra, spa and ita .traineddata.gz, from @tesseract.js-data/<lang>/4.0.0_best_int) are committed.
+// (public/tesseract/lang/deu, fra, spa, ita and nld .traineddata.gz, from @tesseract.js-data/<lang>/4.0.0_best_int) are committed.
 //
 // Why three core files: the worker picks one at runtime by WASM SIMD support (relaxed SIMD → SIMD → plain).
 // Only the -lstm variants are needed because ocr.ts uses OEM 1 (LSTM only).

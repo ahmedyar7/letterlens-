@@ -80,6 +80,7 @@ describe("firestore.rules — users/{uid}/deadlines/{id}", () => {
     await assertSucceeds(setDoc(aliceDoc("d-fr"), { ...VALID(), country: "fr" }));
     await assertSucceeds(setDoc(aliceDoc("d-es"), { ...VALID(), country: "es" }));
     await assertSucceeds(setDoc(aliceDoc("d-it"), { ...VALID(), country: "it" }));
+    await assertSucceeds(setDoc(aliceDoc("d-nl"), { ...VALID(), country: "nl" }));
     await assertFails(setDoc(aliceDoc(), { ...VALID(), country: "xx" }));
     await assertFails(setDoc(aliceDoc(), { ...VALID(), country: 1 }));
   });

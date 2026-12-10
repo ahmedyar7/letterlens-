@@ -48,6 +48,14 @@ const FIXTURES: Record<Country, { salutation: string; name: string; id: string; 
     postcode: "Sig.ra Erika Beispielname\nVia dei Mille 12/A\n00185 Roma",
     phone: "Tel. 06 1234 5678",
   },
+  nl: {
+    salutation: "Geachte mevrouw Beispielname,",
+    name: "Beispielname",
+    id: "Ons kenmerk: 2026/004512",
+    idValue: "004512",
+    postcode: "Mevrouw E. Beispielname\nVoorbeeldstraat 12-3\n1012 AB Amsterdam",
+    phone: "Telefoon: 020 123 4567",
+  },
 };
 
 describe.each(COUNTRIES)("country pack %s (plan.md step 5)", (country) => {
@@ -86,7 +94,7 @@ describe.each(COUNTRIES)("country pack %s (plan.md step 5)", (country) => {
 
   it("names its language and country for the prompts, and has a home IBAN code", () => {
     expect(pack.languageName).toMatch(/^\p{Lu}\p{Ll}+$/u);
-    expect(pack.countryName).toMatch(/^\p{Lu}\p{Ll}+$/u);
+    expect(pack.countryName).toMatch(/^(?:the )?\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+)*$/u); // "the Netherlands" reads right in the prompt
     expect(pack.homeIban).toBe(country.toUpperCase());
   });
 });

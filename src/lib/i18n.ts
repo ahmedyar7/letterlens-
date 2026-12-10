@@ -511,6 +511,8 @@ const en = {
   "rc.countryMismatch": "No date in the format used in {country} was found, but this letter has dates written the way they are in {other}. If it comes from {other}, change \"Letter from\" and read it again.",
   "country.it": "Italy",
   "letterLang.it": "Italian",
+  "country.nl": "Netherlands",
+  "letterLang.nl": "Dutch",
 };
 
 export type MsgKey = keyof typeof en;
@@ -1020,6 +1022,8 @@ const de: Messages = {
   "rc.countryMismatch": "Kein Datum im Format aus {country} gefunden, aber Daten wie in {other}. Kommt der Brief aus {other}, ändere „Brief aus“ und lies ihn noch einmal.",
   "country.it": "Italien",
   "letterLang.it": "Italienisch",
+  "country.nl": "Niederlande",
+  "letterLang.nl": "Niederländisch",
 };
 
 const tr: Messages = {
@@ -1526,6 +1530,8 @@ const tr: Messages = {
   "rc.countryMismatch": "{country} biçiminde tarih bulunamadı, ancak tarihler {other} biçiminde yazılmış. Mektup {other} kaynaklıysa \"Mektubun geldiği ülke\" ayarını değiştirip yeniden okutun.",
   "country.it": "İtalya",
   "letterLang.it": "İtalyanca",
+  "country.nl": "Hollanda",
+  "letterLang.nl": "Felemenkçe",
 };
 
 export const UI_LANGS = [
