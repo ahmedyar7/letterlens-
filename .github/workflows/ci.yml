@@ -1,0 +1,51 @@
+# Checks on every push and pull request: the same gates as CLAUDE.md "When you finish a task", plus the offline
+# accuracy run on the fictional samples (fails on any redaction leak or lost deadline). No secrets: the build needs
+# no Firebase keys (firebase.ts checks them in the browser), and nothing is deployed from here.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx oxlint
+      - run: npm run build
+      - run: npx vitest run
+      - name: Offline accuracy (OCR + country rules on public/samples)
+        run: npm run accuracy
+
+  rules:
+    # Firestore rules in the emulator (needs Java 21+, like locally).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      # the Firebase CLI isn't a project dependency (installed globally locally); same major as the owner's
+      - run: npm install -g firebase-tools@15
+      - run: npm run test:rules

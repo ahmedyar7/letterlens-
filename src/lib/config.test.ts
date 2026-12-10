@@ -44,7 +44,7 @@ describe("getConfig before Remote Config loads", () => {
       extractCloudModel: "gemini-3.5-flash-lite",
       letterTypeHints: DEFAULT_LETTER_TYPE_HINTS,
       explainLanguages: ["ur", "ar", "tr", "en"],
-      enabledCountries: ["de", "at", "fr", "es"],
+      enabledCountries: ["de", "at", "fr", "es", "it"],
     });
   });
 
@@ -135,7 +135,7 @@ describe("validateConfig — JSON keys", () => {
   it("plan.md step 6: enabled_countries is filtered to COUNTRIES and always keeps Germany", () => {
     expect(validateConfig({ enabled_countries: '["fr", "xx", "fr"]' }).enabledCountries).toEqual(["de", "fr"]);
     expect(validateConfig({ enabled_countries: "[]" }).enabledCountries).toEqual(["de"]);
-    expect(validateConfig({ enabled_countries: "{bad" }).enabledCountries).toEqual(["de", "at", "fr", "es"]);
+    expect(validateConfig({ enabled_countries: "{bad" }).enabledCountries).toEqual(["de", "at", "fr", "es", "it"]);
   });
 });
 

@@ -40,6 +40,14 @@ const FIXTURES: Record<Country, { salutation: string; name: string; id: string; 
     postcode: "Sra. Erika Beispielname\nCalle de los Olivos 14, 3º B\n28013 Madrid",
     phone: "Teléfono: 912 345 678",
   },
+  it: {
+    salutation: "Gentile Sig.ra Beispielname,",
+    name: "Beispielname",
+    id: "N. pratica: 2026/004512",
+    idValue: "004512",
+    postcode: "Sig.ra Erika Beispielname\nVia dei Mille 12/A\n00185 Roma",
+    phone: "Tel. 06 1234 5678",
+  },
 };
 
 describe.each(COUNTRIES)("country pack %s (plan.md step 5)", (country) => {

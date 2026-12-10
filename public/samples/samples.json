@@ -306,5 +306,82 @@
       "Calle del Ejemplo",
       "28013"
     ]
+  },
+  {
+    "file": "21-it-questura.png",
+    "label": "Questura – residence permit appointment",
+    "description": "Fingerprint appointment with documents to bring, file number in the subject",
+    "country": "it",
+    "expectedLetterType": "residence_permit",
+    "expectedDeadline": "2027-01-13",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Via dei Mille",
+      "00185",
+      "26RM004512"
+    ]
+  },
+  {
+    "file": "22-it-entrate.png",
+    "label": "Tax office – IRPEF to pay",
+    "description": "Codice fiscale in the subject, amount 1.248,00 € and a numeric deadline",
+    "country": "it",
+    "expectedLetterType": "tax",
+    "expectedDeadline": "2027-01-20",
+    "expectedAmount": 1248,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Via dei Mille",
+      "00185",
+      "KHNYSH99A41Z222X"
+    ]
+  },
+  {
+    "file": "23-it-asl.png",
+    "label": "Health service – registration",
+    "description": "\"Entro 30 giorni dalla data della presente\", office phone",
+    "country": "it",
+    "expectedLetterType": "health_insurance",
+    "expectedDeadline": "2027-01-03",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Via dei Mille",
+      "00185"
+    ]
+  },
+  {
+    "file": "24-it-universita.png",
+    "label": "University – second fee instalment",
+    "description": "Fee instalment with a written date",
+    "country": "it",
+    "expectedLetterType": "university",
+    "expectedDeadline": "2027-01-31",
+    "expectedAmount": 742.3,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Via dei Mille",
+      "00185"
+    ]
+  },
+  {
+    "file": "25-it-affitto.png",
+    "label": "Rent update",
+    "description": "New monthly rent from \"1° febbraio 2027\"",
+    "country": "it",
+    "expectedLetterType": "rent",
+    "expectedDeadline": "2027-02-01",
+    "expectedAmount": 695,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Via dei Mille",
+      "00185"
+    ]
   }
 ]

@@ -36,7 +36,7 @@ service cloud.firestore {
           // LL-003. Optional so documents saved before it existed can still be updated (marked done etc.).
           && d.get('verified', false) is bool
           // plan.md step 2. Optional for the same reason; keep in sync with COUNTRIES in src/types.ts.
-          && d.get('country', 'de') in ['de', 'at', 'fr', 'es']
+          && d.get('country', 'de') in ['de', 'at', 'fr', 'es', 'it']
           && d.createdAt is timestamp;
       }
 

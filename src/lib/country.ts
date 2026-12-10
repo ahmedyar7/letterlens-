@@ -21,7 +21,7 @@ function readStored(): Country {
 let current: Country = readStored();
 
 /** Countries shown with "(beta)" until Dev Lab results and a native-speaker review are in (plan.md step 6). */
-export const BETA_COUNTRIES: ReadonlySet<Country> = new Set(["at", "fr", "es"]);
+export const BETA_COUNTRIES: ReadonlySet<Country> = new Set(["at", "fr", "es", "it"]);
 
 /** The chosen country, or Germany if Remote Config has switched it off (plan.md step 6). Read at call time. */
 export const getCountry = (): Country => (getConfig().enabledCountries.includes(current) ? current : "de");

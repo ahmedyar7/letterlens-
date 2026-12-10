@@ -5,10 +5,11 @@ import { AT } from "./at";
 import { DE } from "./de";
 import { ES } from "./es";
 import { FR } from "./fr";
+import { IT } from "./it";
 import type { CountryPack } from "./types";
 
 // plan.md step 2: the rule set for each country in COUNTRIES. Pure: no storage, no React.
-const PACKS: Record<Country, CountryPack> = { de: DE, at: AT, fr: FR, es: ES };
+const PACKS: Record<Country, CountryPack> = { de: DE, at: AT, fr: FR, es: ES, it: IT };
 
 export const packFor = (country: Country): CountryPack => PACKS[country];
 
