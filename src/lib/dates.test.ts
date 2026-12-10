@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { relative } from "./i18n";
-import { addPeriod, easterSunday, publicHolidays, daysUntil, findGermanDates, findLetterDate, findRelativePeriods, formatDe, formatLong, parseIsoDate, toIsoDate } from "./dates";
+import { addPeriod, easterSunday, publicHolidays, daysUntil, findDates, findLetterDate, findRelativePeriods, formatDe, formatLong, parseIsoDate, toIsoDate } from "./dates";
 
 const now = new Date(2026, 10, 27); // 27 Nov 2026, local
 
@@ -17,7 +17,7 @@ describe("parseIsoDate / toIsoDate", () => {
   });
 });
 
-describe("findGermanDates", () => {
+describe("findDates", () => {
   it.each([
     ["bis zum 15.12.2026", ["2026-12-15"]],
     ["ab 5.1.2027", ["2027-01-05"]],
@@ -32,21 +32,21 @@ describe("findGermanDates", () => {
     ["bis 24. Dez. 2026", ["2026-12-24"]],
     ["am 2. JANUAR 2027", ["2027-01-02"]],
   ])("%s", (text, expected) => {
-    expect(findGermanDates(text)).toEqual(expected);
+    expect(findDates(text)).toEqual(expected);
   });
 
   it("returns dates in order of appearance, mixing formats", () => {
-    expect(findGermanDates("bis 31. Januar 2027 antworten, gültig ab 01.02.2027")).toEqual(["2027-01-31", "2027-02-01"]);
-    expect(findGermanDates("ab 01.02.2027, Antwort bis 31. Januar 2027")).toEqual(["2027-02-01", "2027-01-31"]);
+    expect(findDates("bis 31. Januar 2027 antworten, gültig ab 01.02.2027")).toEqual(["2027-01-31", "2027-02-01"]);
+    expect(findDates("ab 01.02.2027, Antwort bis 31. Januar 2027")).toEqual(["2027-02-01", "2027-01-31"]);
   });
 
   it("ignores invalid dates", () => {
-    expect(findGermanDates("am 31.02.2026 oder 30. Februar 2026")).toEqual([]);
+    expect(findDates("am 31.02.2026 oder 30. Februar 2026")).toEqual([]);
   });
 
   it("finds nothing inside IBANs or reference numbers", () => {
-    expect(findGermanDates("IBAN DE00 1234 5678 9012 3456 78, Nr. 512345678")).toEqual([]);
-    expect(findGermanDates("Ref 1.15.12.2026 und 15.12.20261")).toEqual([]);
+    expect(findDates("IBAN DE00 1234 5678 9012 3456 78, Nr. 512345678")).toEqual([]);
+    expect(findDates("Ref 1.15.12.2026 und 15.12.20261")).toEqual([]);
   });
 });
 

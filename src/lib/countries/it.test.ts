@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findGermanDates, findLetterDate, findRelativePeriods, addPeriod, publicHolidays } from "../dates";
+import { findDates, findLetterDate, findRelativePeriods, addPeriod, publicHolidays } from "../dates";
 import { looksLikeOrganisation } from "../orgs";
 import { redact } from "../redact";
 import { renderExtractPrompt, EXTRACT_PROMPT_TEMPLATE } from "../prompts";
@@ -44,12 +44,12 @@ describe("Italy pack", () => {
   });
 
   it("reads Italian dates in every format", () => {
-    expect(findGermanDates("entro il 15/01/2027", IT)).toEqual(["2027-01-15"]);
-    expect(findGermanDates("entro il 15.01.2027", IT)).toEqual(["2027-01-15"]);
-    expect(findGermanDates("entro il 15 gennaio 2027", IT)).toEqual(["2027-01-15"]);
-    expect(findGermanDates("dal 1° febbraio 2027", IT)).toEqual(["2027-02-01"]);
-    expect(findGermanDates("il 3 dic. 2026 e il 7 settembre 2027", IT)).toEqual(["2026-12-03", "2027-09-07"]);
-    expect(findGermanDates("il 31/02/2027", IT)).toEqual([]); // not a real date
+    expect(findDates("entro il 15/01/2027", IT)).toEqual(["2027-01-15"]);
+    expect(findDates("entro il 15.01.2027", IT)).toEqual(["2027-01-15"]);
+    expect(findDates("entro il 15 gennaio 2027", IT)).toEqual(["2027-01-15"]);
+    expect(findDates("dal 1° febbraio 2027", IT)).toEqual(["2027-02-01"]);
+    expect(findDates("il 3 dic. 2026 e il 7 settembre 2027", IT)).toEqual(["2026-12-03", "2027-09-07"]);
+    expect(findDates("il 31/02/2027", IT)).toEqual([]); // not a real date
     expect(findLetterDate(LETTER, IT)).toBe("2026-12-03");
     expect(findLetterDate("Milano, lì 3 dicembre 2026", IT)).toBe("2026-12-03");
   });

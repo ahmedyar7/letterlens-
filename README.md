@@ -4,7 +4,7 @@
 
 # LetterLens
 
-**Turn official German letters into clear next steps: the deadline, the amount and what to do. Private by default.**
+**Turn official letters into clear next steps: the deadline, the amount and what to do. Private by default.**
 
 [![Live demo](https://img.shields.io/badge/Live%20demo-letterlens--1d31c.web.app-0f766e?logo=firebase&logoColor=white)](https://letterlens-1d31c.web.app)
 [![Demo video](https://img.shields.io/badge/Demo%20video-YouTube-red?logo=youtube&logoColor=white)](https://youtu.be/03605B-Qe70)
@@ -51,7 +51,7 @@
 
 ## Overview
 
-LetterLens is a web app for international students in Germany. Give it a photo of an official letter (one per page,
+LetterLens is a web app for international students in Germany, Austria, France, Spain and Italy. Give it a photo of an official letter (one per page,
 up to five pages), a PDF or the pasted text, and it tells you **what the letter wants from you and by when**.
 
 - 🔒 **On your device first.** Gemini Nano in Chrome reads the letter locally. Nothing leaves the computer.
@@ -124,7 +124,7 @@ language you choose for Explain more); the reply draft is written in the letter'
 ### Acting on it
 
 - **Explain more:** a plain explanation in English (on the device when Gemini Nano is ready), Turkish, Urdu or Arabic,
-  plus a short, polite German reply draft. Each cloud request needs its own approval.
+  plus a short, polite reply draft in the letter's language. Each cloud request needs its own approval.
 - **Checklist:** a short to-do list built from the extracted facts, never from the letter text.
 - **Calendar:** an `.ics` file with a reminder 3 days before, or a pre-filled Google Calendar event.
 - **Saved deadlines:** a personal list (anonymous sign-in, deadline facts only, never the letter). Optional **Sign in
@@ -147,7 +147,7 @@ language you choose for Explain more); the reply draft is written in the letter'
 
 ```mermaid
 flowchart TD
-  A["Photo, pasted text or sample letter"] --> B["OCR in the browser<br/>Tesseract.js, German"]
+  A["Photo, pasted text or sample letter"] --> B["OCR in the browser<br/>Tesseract.js, the letter's language"]
   B --> C{"Gemini Nano<br/>available in Chrome?"}
   C -- "yes" --> D["Route A: extract on device<br/>ONLY_ON_DEVICE"]
   D -- "error or timeout" --> G
@@ -180,8 +180,8 @@ sensitive the task's input is:
 |---|---|---|
 | Read the letter, Gemini Nano ready | `ONLY_ON_DEVICE` | The letter text (up to 12,000 characters), on the device |
 | Read the letter, no Gemini Nano | `ONLY_IN_CLOUD` | The redacted letter, after approval |
-| Explain more in English, Gemini Nano ready | `ONLY_ON_DEVICE` | The redacted letter (the same text the cloud would get), on the device. No German reply |
-| Explain more (other languages, the German reply, or after an on-device failure) | `ONLY_IN_CLOUD` | The redacted letter, after preview and approval, for each language |
+| Explain more in English, Gemini Nano ready | `ONLY_ON_DEVICE` | The redacted letter (the same text the cloud would get), on the device. No reply draft |
+| Explain more (other languages, the reply draft, or after an on-device failure) | `ONLY_IN_CLOUD` | The redacted letter, after preview and approval, for each language |
 | Checklist | `PREFER_ON_DEVICE` | Redacted extracted facts. Never the letter text |
 
 **Why reading the letter never uses `PREFER_ON_DEVICE`:** on a device without Gemini Nano it would send the
@@ -200,7 +200,7 @@ the SDK's `inferenceSource`, so it reports where the answer was really made.
 | Read the letter, Route A | Nothing | Gemini Nano inside Chrome | Automatic when Gemini Nano is ready |
 | Read the letter, Route B | The letter text with personal details replaced by placeholders | Gemini API via Firebase AI Logic | Only after you approve the preview. Optional "Don't ask again until I reload or change my Settings" (see below) |
 | Explain more in English, Gemini Nano ready | Nothing | Gemini Nano inside Chrome, from the redacted letter | Automatic. If it fails, nothing is sent: you can choose the cloud, which then asks for approval |
-| Explain more (other languages, German reply) | The redacted letter and the chosen language | Gemini API via Firebase AI Logic | Every time: preview, then approve. Each language is a separate request |
+| Explain more (other languages, reply draft) | The redacted letter and the chosen language | Gemini API via Firebase AI Logic | Every time: preview, then approve. Each language is a separate request |
 | Checklist | Letter type, deadline dates and tasks, amounts and actions, redacted. No letter text, no sender, no quotes | Gemini Nano if ready, otherwise Gemini API | When you click **Make a checklist**. No preview: the SDK decides on-device or cloud |
 | Save deadline | Title, letter type, sender (or the letter type label, see below), due date, amount, status, which route was used, whether the date was verified, timestamps | Cloud Firestore, `users/{uid}/deadlines/{id}` | When you click **Save deadline**. An unverified date needs an extra confirmation |
 | Google Calendar link | Date, title, and a note with the letter type, sender, amount and task (the note under the button lists exactly which) | Google Calendar, in a new tab | When you click the button |
@@ -255,7 +255,7 @@ Every model answer is checked before it is shown ([`src/lib/validate.ts`](src/li
 - the date or amount itself must appear in the matched part of the letter, not only in the model's quote;
 - dates must be real calendar dates between one year in the past and two years in the future;
 - an action that names an IBAN that isn't in the letter is marked _Please verify_;
-- _Red flags_ point out wording that scam letters often use: an IBAN from outside Germany, payment by voucher,
+- _Red flags_ point out wording that scam letters often use: an IBAN from outside the letter's country, payment by voucher,
   crypto or cash transfer, and threats of arrest or deadlines counted in hours. It is a hint to check the sender, not
   proof that a letter is fake or genuine;
 - a relative deadline ("innerhalb von 14 Tagen nach Datum dieses Schreibens") is calculated by LetterLens itself from
@@ -269,7 +269,7 @@ details were removed first. A cloud request that failed is listed too, because i
 been sent. It keeps only those numbers, in memory, and forgets them when you reload.
 
 Failed fields are not hidden. They are shown with _Please verify_ and the reason. The letter type
-is checked against German keywords per type (the same list the prompt uses): if the letter names another type,
+is checked against the country's keywords per type (the same list the prompt uses): if the letter names another type,
 for example "Krankenkasse" on a letter marked as a tax letter, the type shows _Please verify_. A letter with no
 keywords at all is not flagged. The summary and urgency are shown as the model gave them.
 
@@ -285,14 +285,14 @@ imported anywhere other than its hook, or if a redaction map is passed to state,
 | Styling | Tailwind CSS v4, shadcn/ui, lucide-react | Accessible components, consistent design |
 | Routing | react-router-dom 7 | Home, Deadlines, Settings, How it works |
 | AI | Firebase AI Logic (`firebase/ai`), Gemini Nano via Chrome's Prompt API, `gemini-3.5-flash-lite` | Hybrid inference: on-device first, cloud only after redaction and consent |
-| OCR | tesseract.js 7 (German), self-hosted | Text recognition in the browser, also offline |
+| OCR | tesseract.js 7 (German, French, Spanish, Italian), self-hosted | Text recognition in the browser, also offline |
 | Security | Firebase App Check (reCAPTCHA Enterprise), Anonymous Auth, Firestore rules | Protects the AI endpoint; no account needed |
 | Accounts | Firebase Auth, Google provider (optional) | Saved deadlines on other devices |
 | Documents | pdf.js (`pdfjs-dist`), loaded only when a PDF is picked | PDF pages as images, plus their own text layer |
 | i18n | Own typed dictionary (`src/lib/i18n.ts`), date-fns locales | English, German and Turkish interface, no extra library |
 | Data | Cloud Firestore | Saved deadline facts only |
 | Config | Firebase Remote Config | Model names, prompt text, letter type keywords and Explain languages, validated in code. It can't change the inference mode |
-| Matching | fastest-levenshtein, date-fns | Fuzzy quote matching, German date parsing |
+| Matching | fastest-levenshtein, date-fns | Fuzzy quote matching, date parsing per country |
 | Offline | vite-plugin-pwa (Workbox) | Precaches the app, samples and OCR engine |
 | Hosting | Firebase Hosting | Static hosting with security headers (CSP) |
 | Tests | Vitest, Testing Library, jsdom, `@firebase/rules-unit-testing` | Unit, hook and Firestore rules tests |
@@ -336,8 +336,8 @@ npm run dev                     # http://localhost:5173 — open it in Chrome
 ```
 
 `npm run dev` and `npm run build` first copy the Tesseract worker and core files from `node_modules` to
-`public/tesseract/` ([`scripts/copy-tesseract.mjs`](scripts/copy-tesseract.mjs)). The German language data is
-committed.
+`public/tesseract/` ([`scripts/copy-tesseract.mjs`](scripts/copy-tesseract.mjs)). The language data (German,
+French, Spanish, Italian) is committed; only German is precached for offline use.
 
 **App Check debug token (localhost only).** In development, App Check prints a debug token in the DevTools console.
 Register it in Firebase console → App Check → Apps → your web app → **Manage debug tokens**. Each Chrome profile has its
@@ -435,7 +435,7 @@ features to work there, `localhost` must be on your reCAPTCHA key's domain list.
 letterlens/
 ├── public/
 │   ├── samples/              # five fictional SAMPLE letters + samples.json (expected answers)
-│   └── tesseract/lang/       # German OCR language data (worker + core are copied here at build time)
+│   └── tesseract/lang/       # OCR language data, deu/fra/spa/ita (worker + core are copied here at build time)
 ├── scripts/copy-tesseract.mjs  # copies the Tesseract worker/core from node_modules
 ├── src/
 │   ├── main.tsx, App.tsx     # entry point and routes (/, /deadlines, /settings, /how-it-works)
@@ -601,10 +601,10 @@ questions too. Before you open a pull request, run `npm run build`, `npm test` a
 ## Acknowledgments
 
 - [Firebase AI Logic](https://firebase.google.com/docs/ai-logic) and Gemini Nano in Chrome
-- [Tesseract.js](https://github.com/naptha/tesseract.js) and the Tesseract German language data
+- [Tesseract.js](https://github.com/naptha/tesseract.js) and the Tesseract language data
 - [shadcn/ui](https://ui.shadcn.com) and [lucide](https://lucide.dev)
 
 ## License
 
-[Apache-2.0](LICENSE). Tesseract.js, its core and the German language data are Apache-2.0 and are self-hosted under
+[Apache-2.0](LICENSE). Tesseract.js, its core and the language data are Apache-2.0 and are self-hosted under
 `public/tesseract/`.

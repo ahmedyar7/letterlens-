@@ -46,7 +46,7 @@ export function germanPack(p: GermanParts): CountryPack {
     String.raw`(?<![\p{L}\p{N}])(\d{1,2})\.?\s*(${monthNames})(?![\p{L}])\s*(\d{4})(?!\d)`,
     "giu",
   );
-  // ONE date in a format findGermanDates() recognises, e.g. for "geb. <date>". Use with the "iu" flags.
+  // ONE date in a format findDates() recognises, e.g. for "geb. <date>". Use with the "iu" flags.
   const datePattern =
     String.raw`(?:\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})(?!\d)(?!\.\d)` +
     String.raw`|\d{1,2}\.?\s*(?:${monthNames})(?![\p{L}])\s*\d{4}(?!\d))`;

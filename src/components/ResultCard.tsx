@@ -253,7 +253,7 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
               <p className="font-medium">{t("rc.flagsTitle")}</p>
               <ul className="list-disc pl-5">
                 {x.redFlags.map((f) => (
-                  <li key={`${f.kind}-${f.word}`}>{t(`rc.flag.${f.kind}`, { w: f.word })}</li>
+                  <li key={`${f.kind}-${f.word}`}>{t(`rc.flag.${f.kind}`, { w: f.word, country: t(`country.${x.country}`) })}</li>
                 ))}
               </ul>
               <p>

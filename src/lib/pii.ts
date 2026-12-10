@@ -1,7 +1,7 @@
 import type { Extraction } from "@/types";
 import { DE } from "./countries/de";
 import type { CountryPack } from "./countries/types";
-import { findGermanDates } from "./dates";
+import { findDates } from "./dates";
 import { PLACEHOLDER_LABELS, redact, type PiiKind, type RedactResult, type UserProfile } from "./redact";
 import { escapeRe } from "./text";
 import { findQuote } from "./textmatch";
@@ -74,7 +74,7 @@ function amountRegexes(amounts: number[] = []): RegExp[] {
 }
 
 function hasDateOrAmount(s: string, amountRes: RegExp[], pack: CountryPack): boolean {
-  return findGermanDates(s, pack).length > 0 || ISO_DATE_RE.test(s) || MONEY_RE.test(s) || amountRes.some((re) => re.test(s));
+  return findDates(s, pack).length > 0 || ISO_DATE_RE.test(s) || MONEY_RE.test(s) || amountRes.some((re) => re.test(s));
 }
 
 /** A fuzzy match can start or end mid-word; widen it so redact()'s whole-word match still hits. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findGermanDates, findLetterDate } from "../dates";
+import { findDates, findLetterDate } from "../dates";
 import { looksLikeOrganisation } from "../orgs";
 import { redact } from "../redact";
 import { checkLetterType, redFlags } from "../validate";
@@ -36,9 +36,9 @@ describe("Austria pack (plan.md step 3)", () => {
   });
 
   it("reads Jänner dates and the letter date", () => {
-    expect(findGermanDates(LETTER, AT)).toContain("2027-01-31");
+    expect(findDates(LETTER, AT)).toContain("2027-01-31");
     expect(findLetterDate(LETTER, AT)).toBe("2027-01-03");
-    expect(findGermanDates("bis 31. Jänner 2027", DE)).toEqual([]); // Germany unchanged
+    expect(findDates("bis 31. Jänner 2027", DE)).toEqual([]); // Germany unchanged
   });
 
   it("redacts Austrian personal details", () => {

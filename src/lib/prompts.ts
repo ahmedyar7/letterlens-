@@ -58,7 +58,7 @@ Plain text only: no Markdown, no asterisks, no # headings. Use short paragraphs 
  * System prompt for the checklist (D3.4). Its input is ONLY extracted facts (buildChecklistInput), never the letter.
  * Not in Remote Config (only the "core" keys are configurable).
  */
-export const CHECKLIST_PROMPT = `You turn facts extracted from an official German letter into a short to-do checklist for an international student.
+export const CHECKLIST_PROMPT = `You turn facts extracted from an official letter into a short to-do checklist for an international student.
 Write 3 to 8 concrete steps, in the order they should be done, each a short imperative sentence in plain English.
 Use only the facts given: never add new dates, amounts or requirements. Keep placeholders like [IBAN_1] exactly as written.
 Return ONLY JSON: {"items": ["...", "..."]}.`;

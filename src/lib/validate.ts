@@ -1,5 +1,5 @@
 import { COUNTRIES, type Amount, type Country, type Deadline, type Extraction } from "@/types";
-import { addPeriod, daysUntil, findGermanDates, findLetterDate, findRelativePeriods, parseIsoDate, type RelativePeriod } from "./dates";
+import { addPeriod, daysUntil, findDates, findLetterDate, findRelativePeriods, parseIsoDate, type RelativePeriod } from "./dates";
 import { getConfig } from "./config";
 import { packFor } from "./countries";
 import { DE } from "./countries/de";
@@ -135,7 +135,7 @@ function calculateFromLetter(
   letterDate: string | null,
   pack: CountryPack,
 ): { dateIso: string; calculated: Calculated } | null {
-  if (!letterDate || findGermanDates(slice, pack).length > 0) return null;
+  if (!letterDate || findDates(slice, pack).length > 0) return null;
   const p = findRelativePeriods(slice, pack).find((r) => r.from === "letter");
   const dateIso = p && addPeriod(letterDate, p, pack);
   return p && dateIso ? { dateIso, calculated: { amount: p.amount, unit: p.unit, from: "letter", fromIso: letterDate } } : null;
@@ -158,7 +158,7 @@ function validateDeadline(model: Deadline, ocrText: string, letterDate: string |
   }
   reasons.push(...quoteReasons);
   if (parsed && span && !calc) {
-    const written = findGermanDates(letterSlice(ocrText, span), pack);
+    const written = findDates(letterSlice(ocrText, span), pack);
     if (written.length === 0) reasons.push("date_not_in_quote");
     else if (!written.includes(d.dateIso)) reasons.push("date_mismatch");
   }
@@ -302,8 +302,8 @@ export function redFlags(ocrText: string, pack: CountryPack = DE): RedFlag[] {
  * another country's does (e.g. "15 janvier 2027" read as German). A hint to switch, never applied by itself.
  */
 export function suggestCountry(ocrText: string, pack: CountryPack): Country | null {
-  if (findGermanDates(ocrText, pack).length > 0) return null;
-  return COUNTRIES.find((c) => c !== pack.code && findGermanDates(ocrText, packFor(c)).length > 0) ?? null;
+  if (findDates(ocrText, pack).length > 0) return null;
+  return COUNTRIES.find((c) => c !== pack.code && findDates(ocrText, packFor(c)).length > 0) ?? null;
 }
 
 export function validate(

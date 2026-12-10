@@ -40,3 +40,15 @@ describe("i18n (P-21)", () => {
     expect(toUserError("weird").message).toBe("Something went wrong.");
   });
 });
+
+describe("five countries, not only Germany", () => {
+  it("no interface text assumes the letter is German", () => {
+    const en = Object.entries(MESSAGES.en).filter(([, v]) => /German (?:letter|reply)|outside Germany|German offices/i.test(v));
+    expect(en).toEqual([]);
+  });
+  it("the foreign-IBAN warning names the letter's own country", () => {
+    expect(translate("en", "rc.flag.foreign_iban", { w: "DE", country: "France" })).toBe(
+      "It names a bank account outside France (IBAN starting with DE).",
+    );
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findGermanDates, findLetterDate, findRelativePeriods } from "../dates";
+import { findDates, findLetterDate, findRelativePeriods } from "../dates";
 import { looksLikeOrganisation } from "../orgs";
 import { DEFAULT_LETTER_TYPE_HINTS } from "../prompts";
 import { redact } from "../redact";
@@ -28,13 +28,13 @@ const EMPTY: CountryPack = {
 describe("country packs", () => {
   it("Germany is the default everywhere", () => {
     expect(DEFAULT_LETTER_TYPE_HINTS).toBe(DE.letterTypeHints);
-    expect(findGermanDates("bis 15.01.2027")).toEqual(findGermanDates("bis 15.01.2027", DE));
+    expect(findDates("bis 15.01.2027")).toEqual(findDates("bis 15.01.2027", DE));
   });
 
   it("the modules use the pack they are given", () => {
     const text = "Musterstadt, 01.12.2026\nSehr geehrte Frau Beispiel,\nzahlen Sie innerhalb von 14 Tagen nach Erhalt per Paysafecard auf DE89 3704 0044 0532 0130 00. Tel. 030 12345";
-    expect(findGermanDates(text)).toEqual(["2026-12-01"]);
-    expect(findGermanDates(text, EMPTY)).toEqual([]);
+    expect(findDates(text)).toEqual(["2026-12-01"]);
+    expect(findDates(text, EMPTY)).toEqual([]);
     expect(findLetterDate(text, EMPTY)).toBeNull();
     expect(findRelativePeriods(text, EMPTY)).toEqual([]);
     expect(looksLikeOrganisation("Finanzamt Musterstadt", EMPTY)).toBe(false);

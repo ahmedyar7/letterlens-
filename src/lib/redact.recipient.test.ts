@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findGermanDates } from "./dates";
+import { findDates } from "./dates";
 import { redact } from "./redact";
 import letter01 from "../../docs/test-letters/01-stadtwerke-zahlungserinnerung.txt?raw";
 import letter02 from "../../docs/test-letters/02-auslaenderbehoerde-termin.txt?raw";
@@ -144,7 +144,7 @@ const LETTERS: [string, string][] = [
 describe("dates, amounts and currency survive redaction (LL-001)", () => {
   it.each(LETTERS)("letter %s", (_name, text) => {
     const { redacted } = redact(text);
-    expect(findGermanDates(redacted)).toEqual(findGermanDates(text));
+    expect(findDates(redacted)).toEqual(findDates(text));
     expect(redacted.match(AMOUNT_RE) ?? []).toEqual(text.match(AMOUNT_RE) ?? []);
     expect(redacted.match(/\b(?:Euro|EUR)\b|€/g) ?? []).toEqual(text.match(/\b(?:Euro|EUR)\b|€/g) ?? []);
   });

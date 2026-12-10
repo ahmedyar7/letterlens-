@@ -11,7 +11,7 @@
 
 import { DE } from "./countries/de";
 import type { CountryPack } from "./countries/types";
-import { findGermanDates } from "./dates";
+import { findDates } from "./dates";
 import { looksLikeOrganisation } from "./orgs";
 import { escapeRe } from "./text";
 
@@ -255,7 +255,7 @@ export function redact(text: string, opts: RedactOptions = {}): RedactResult {
 
   // Date of birth and maiden name, before the generic number rules. Only a valid date counts as a DOB.
   r.text = r.text.replace(r.pack.dobRe, (m, trigger: string, gap: string, date: string) =>
-    findGermanDates(date, r.pack).length === 1 ? trigger + gap + r.placeholder("dob", date) : m,
+    findDates(date, r.pack).length === 1 ? trigger + gap + r.placeholder("dob", date) : m,
   );
   r.text = r.text.replace(r.pack.maidenNameRe, (_m, geb: string, gap: string, name: string) => geb + gap + r.name(name));
 

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createWorker, type Worker } from "tesseract.js";
 import { afterAll, expect, it } from "vitest";
 import { packFor } from "@/lib/countries";
-import { addPeriod, findGermanDates, findLetterDate, findRelativePeriods } from "@/lib/dates";
+import { addPeriod, findDates, findLetterDate, findRelativePeriods } from "@/lib/dates";
 import { SAMPLE_RECIPIENT } from "@/lib/profile";
 import { redact } from "@/lib/redact";
 import { amountSpellings, checkLetterType, suggestCountry } from "@/lib/validate";
@@ -35,7 +35,7 @@ it.each(samples.map((s) => [s.file, s] as const))("%s", async (_file, s) => {
 
   const letterDate = findLetterDate(text, pack);
   const calculated = letterDate ? findRelativePeriods(text, pack).filter((p) => p.from === "letter").map((p) => addPeriod(letterDate, p, pack)) : [];
-  const deadlineOk = s.expectedDeadline === null || [...findGermanDates(text, pack), ...calculated].includes(s.expectedDeadline);
+  const deadlineOk = s.expectedDeadline === null || [...findDates(text, pack), ...calculated].includes(s.expectedDeadline);
   const amountOk = s.expectedAmount === null || amountSpellings(s.expectedAmount).some((a) => flat(text).includes(a));
   const typeOk = checkLetterType(s.expectedLetterType, text, pack.letterTypeHints) === null;
   const countryOk = suggestCountry(text, pack) === null;

@@ -24,10 +24,6 @@ function isoFrom(y: number, m: number, d: number): string | null {
 
 // Numeric: 15.12.2026 / 5.1.2027 / 15.12.26. Not inside longer digit runs (IBANs, reference numbers).
 // Country-specific patterns (formats, month names, deadline words) live in the country pack (plan.md step 1).
-// The German exports below keep their names for the code that predates packs.
-export const MONTH_NAMES = DE.monthNames;
-/** Regex source (no capture groups) for ONE German date. Use with the "iu" flags. Confirm matches with findGermanDates(). */
-export const GERMAN_DATE_PATTERN = DE.datePattern;
 
 function monthNumber(name: string, pack: CountryPack): number {
   const n = name.toLowerCase();
@@ -35,7 +31,7 @@ function monthNumber(name: string, pack: CountryPack): number {
 }
 
 /** Every valid date in the country's formats (German by default), as ISO strings, in order of appearance. */
-export function findGermanDates(text: string, pack: CountryPack = DE): string[] {
+export function findDates(text: string, pack: CountryPack = DE): string[] {
   const found: { index: number; iso: string }[] = [];
   for (const m of text.matchAll(pack.numericDateRe)) {
     const year = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
@@ -170,7 +166,7 @@ export function addPeriod(iso: string, p: Pick<RelativePeriod, "amount" | "unit"
 /** The date printed on the letter (the first date-only line), or null. */
 export function findLetterDate(text: string, pack: CountryPack = DE): string | null {
   for (const line of text.split(/\r?\n/)) {
-    if (pack.letterDateLineRe.test(line)) return findGermanDates(line, pack)[0] ?? null;
+    if (pack.letterDateLineRe.test(line)) return findDates(line, pack)[0] ?? null;
   }
   return null;
 }
