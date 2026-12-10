@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import DateTile, { type DateTone } from "@/components/DateTile";
 import RouteBadge from "@/components/RouteBadge";
 import type { AnalysisResult } from "@/lib/analysis";
+import { getConfig } from "@/lib/config";
 import { packFor } from "@/lib/countries";
 import type { CountryPack } from "@/lib/countries/types";
 import { formatDe, formatLong, toIsoDate } from "@/lib/dates";
@@ -228,9 +229,20 @@ export default function ResultCard({ result, activeField, onSelectField, deadlin
             <UrgencyIcon className="size-3.5" aria-hidden />
             {t(`urgency.${x.urgency}`)}
           </span>
+          {getConfig().enabledCountries.length > 1 && (
+            <span className={chipClass("neutral")}>{t("rc.country", { country: t(`country.${x.country}`) })}</span>
+          )}
           <RouteBadge source={result.source} mismatch={result.sourceMismatch} />
           <span className="text-xs text-muted-foreground">{t("rc.readIn", { s: (totalMs / 1000).toFixed(1) })}</span>
         </div>
+        {x.countrySuggestion && (
+          <Alert>
+            <AlertTriangle aria-hidden />
+            <AlertDescription>
+              {t("rc.countryMismatch", { country: t(`country.${x.country}`), other: t(`country.${x.countrySuggestion}`) })}
+            </AlertDescription>
+          </Alert>
+        )}
       </CardHeader>
 
       <CardContent className="space-y-6">

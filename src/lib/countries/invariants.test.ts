@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { COUNTRIES, LETTER_TYPES, type Country } from "@/types";
 import { findRelativePeriods, publicHolidays } from "../dates";
 import { redact } from "../redact";
+import { suggestCountry } from "../validate";
 import { packFor } from ".";
 
 // plan.md step 5: gates every country must pass. A pack can't ship without working redaction: the Record type makes
@@ -100,4 +101,18 @@ it("country-specific holidays: Fronleichnam in Austria, 14 juillet in France, In
   expect(publicHolidays(2027, packFor("es")).has("2027-12-08")).toBe(true);
   expect(findRelativePeriods("dans un délai de 5 jours ouvrables à compter de la réception", packFor("fr"))[0]?.unit).toBe("workday_sat");
   expect(findRelativePeriods("dans un délai de 5 jours ouvrés à compter de la réception", packFor("fr"))[0]?.unit).toBe("workday");
+});
+
+describe("plan.md §7: wrong country chosen", () => {
+  const de = packFor("de");
+  it("suggests the country whose date format the letter uses", () => {
+    expect(suggestCountry("Date limite de paiement : 15 février 2027.", de)).toBe("fr");
+    expect(suggestCountry("Fecha límite de pago: 15 de febrero de 2027.", de)).toBe("es");
+  });
+  it("stays quiet when the chosen country's dates are found, or when no country's are", () => {
+    expect(suggestCountry("Zahlen Sie bis 15. Februar 2027.", de)).toBeNull();
+    expect(suggestCountry("Zahlen Sie bis 15. Jänner 2027.", packFor("at"))).toBeNull();
+    expect(suggestCountry("Zahlen Sie bis 15.02.2027.", packFor("at"))).toBeNull(); // DE and AT share formats
+    expect(suggestCountry("Bitte melden Sie sich bald.", de)).toBeNull();
+  });
 });

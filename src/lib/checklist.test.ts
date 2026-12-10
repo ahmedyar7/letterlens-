@@ -27,6 +27,7 @@ function extraction(overrides: Partial<ValidatedExtraction> = {}): ValidatedExtr
     receivedPeriods: [],
     country: "de",
     typeMismatch: null,
+    countrySuggestion: null,
     redFlags: [],
     allOk: true,
     actionChecks: [],

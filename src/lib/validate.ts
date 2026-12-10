@@ -1,6 +1,7 @@
-import type { Amount, Country, Deadline, Extraction } from "@/types";
+import { COUNTRIES, type Amount, type Country, type Deadline, type Extraction } from "@/types";
 import { addPeriod, daysUntil, findGermanDates, findLetterDate, findRelativePeriods, parseIsoDate, type RelativePeriod } from "./dates";
 import { getConfig } from "./config";
+import { packFor } from "./countries";
 import { DE } from "./countries/de";
 import type { CountryPack } from "./countries/types";
 import { HINT_TYPES, type HintType, type LetterTypeHints } from "./prompts";
@@ -81,6 +82,8 @@ export interface ValidatedExtraction extends Omit<Extraction, "deadlines" | "amo
   /** The country whose rules checked this letter (plan.md step 2). Later redaction (Explain, checklist, saving) uses it too. */
   country: Country;
   typeMismatch: TypeMismatch | null;
+  /** plan.md §7: the letter has no date in the chosen country's formats, but in this country's (else null) */
+  countrySuggestion: Country | null;
   redFlags: RedFlag[];
   deadlines: ValidatedDeadline[];
   amounts: ValidatedAmount[];
@@ -294,6 +297,15 @@ export function redFlags(ocrText: string, pack: CountryPack = DE): RedFlag[] {
   return flags;
 }
 
+/**
+ * plan.md §7 "user picks the wrong country": none of the chosen country's date formats matches the letter, but
+ * another country's does (e.g. "15 janvier 2027" read as German). A hint to switch, never applied by itself.
+ */
+export function suggestCountry(ocrText: string, pack: CountryPack): Country | null {
+  if (findGermanDates(ocrText, pack).length > 0) return null;
+  return COUNTRIES.find((c) => c !== pack.code && findGermanDates(ocrText, packFor(c)).length > 0) ?? null;
+}
+
 export function validate(
   extraction: Extraction,
   ocrText: string,
@@ -315,6 +327,7 @@ export function validate(
     receivedPeriods: received,
     country: pack.code,
     typeMismatch: checkLetterType(extraction.letterType, ocrText, hints),
+    countrySuggestion: suggestCountry(ocrText, pack),
     redFlags: redFlags(ocrText, pack),
     allOk: deadlines.every((d) => d.check.ok) && amounts.every((a) => a.check.ok),
     actionChecks: extraction.actions.map((a) => actionOk(a, compact(ocrText))),
