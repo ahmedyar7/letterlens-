@@ -186,7 +186,7 @@ export function useExplain(result: AnalysisResult) {
       }
       // `pending` (and its map) goes out of scope here; nothing else references it.
     })();
-  }, []);
+  }, [result.extraction.country]);
 
   /** Closes the preview, or stops an on-device explanation (P-07). A running cloud request can't be cancelled. */
   const cancel = useCallback(() => {
