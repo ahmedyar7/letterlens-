@@ -132,3 +132,15 @@ describe("plan.md §7: wrong country chosen", () => {
     expect(suggestCountry("Bitte melden Sie sich bald.", de)).toBeNull();
   });
 });
+
+describe("OCR joins the recipient line with the letter date (plan.md item 6)", () => {
+  it.each([
+    ["at", "Ayesha Khan Wien, am 2. Dezember 2026\nBeispielgasse 12/3/7\n\n1020 Wien", "2. Dezember 2026"],
+    ["fr", "Madame Ayesha Khan Lyon, le 1er décembre 2026\n12 bis avenue des Tilleuls\n\n69007 Lyon", "1er décembre 2026"],
+    ["nl", "Mevrouw A. Khan Den Haag, 1 december 2026\nVoorbeeldstraat 12-3\n\n1012 AB Amsterdam", "1 december 2026"],
+  ] as const)("%s: redacts the name, keeps the date", (code, text, date) => {
+    const out = redact(text, { pack: packFor(code) }).redacted;
+    expect(out).toContain(date);
+    expect(out).not.toContain("Khan");
+  });
+});

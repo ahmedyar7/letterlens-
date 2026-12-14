@@ -198,6 +198,14 @@ function redactBodyStreets(r: Redactor) {
 }
 
 /** Recipient (or private sender) address blocks. An organisation's block is left alone: it isn't personal data. */
+/** OCR joins the recipient line with the right-aligned letter date ("Ayesha Khan Wien, am 2. Dezember 2026"). Returns
+ * [the part to redact, the date tail that stays]: the shortest tail that is a letter-date line on its own. */
+function splitLetterDate(line: string, pack: CountryPack): [string, string] {
+  const starts = [...line.matchAll(/[ \t]+(?=\S)/g)].map((m) => m.index).reverse();
+  const at = starts.find((k) => pack.letterDateLineRe.test(line.slice(k)));
+  return at === undefined ? [line, ""] : [line.slice(0, at), line.slice(at)];
+}
+
 function redactAddressBlocks(r: Redactor) {
   const lines = r.text.split(/(?<=\n)/);
   const bare = (l: string) => l.replace(/\r?\n$/, "");
@@ -212,7 +220,7 @@ function redactAddressBlocks(r: Redactor) {
     // An organisation's block, or a contact footer ("Tel. … / Mail …"), is not the recipient.
     if (above.some((j) => looksLikeOrganisation(bare(lines[j]), r.pack) || r.pack.contactLineRe.test(bare(lines[j])))) continue;
     for (const j of [i, ...above]) {
-      const text = bare(lines[j]);
+      const [text] = splitLetterDate(bare(lines[j]), r.pack);
       const kind: PiiKind = j === i || hasDigit(text) || r.pack.streetRe.test(text) ? "address" : "name";
       if (kind === "name") r.names.push(r.pack.linePrefixRe.exec(text)?.[2] ?? text);
       lines[j] = r.line(text, kind) + lines[j].slice(text.length);
