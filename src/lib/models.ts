@@ -16,7 +16,7 @@ export const deviceCreateFor = (lang: CountryPack["nanoInputLang"]) => ({
   expectedInputs: [{ type: "text" as const, languages: ["en", lang] }],
   expectedOutputs: [{ type: "text" as const, languages: ["en"] }],
 });
-export const deviceCreate = deviceCreateFor(DE.nanoInputLang);
+const deviceCreate = deviceCreateFor(DE.nanoInputLang);
 
 // Stable on-device instance, used ONLY by enablePrivateMode() → initializeDeviceModel() to download Gemini Nano.
 // Same createOptions as extraction, no prompt; never used to generate content.
@@ -37,7 +37,7 @@ function memo(key: string, create: () => GenerativeModel): GenerativeModel {
 }
 
 /** ROUTE A — private extraction. ONLY_ON_DEVICE, never falls back. Call only after assertOnDeviceReady() (extract.ts). */
-export function getExtractOnDevice(cfg: AppConfig = getConfig(), pack: CountryPack = DE): GenerativeModel {
+export function getExtractOnDevice(cfg: AppConfig = getConfig(), pack: CountryPack): GenerativeModel {
   const system = renderExtractPrompt(cfg.extractPrompt, cfg.letterTypeHints, pack);
   return memo(`extract-device\u0000${pack.nanoInputLang}\u0000${system}`, () =>
     getGenerativeModel(ai, {
@@ -55,7 +55,7 @@ export function getExtractOnDevice(cfg: AppConfig = getConfig(), pack: CountryPa
 }
 
 /** ROUTE B — cloud extraction. ONLY_IN_CLOUD. Only call with REDACTED text, after user consent. */
-export function getExtractInCloud(cfg: AppConfig = getConfig(), pack: CountryPack = DE): GenerativeModel {
+export function getExtractInCloud(cfg: AppConfig = getConfig(), pack: CountryPack): GenerativeModel {
   const system = renderExtractPrompt(cfg.extractPrompt, cfg.letterTypeHints, pack);
   return memo(`extract-cloud\u0000${cfg.extractCloudModel}\u0000${system}`, () =>
     getGenerativeModel(ai, {
@@ -78,7 +78,7 @@ export const explainSchema = Schema.object({
 
 // ROUTE C — Explain more. ONLY_IN_CLOUD, never PREFER_*: Urdu/Arabic output isn't supported on-device, and the
 // input is a whole letter. Only ever call it with redactForCloud() output, after the user approved the preview.
-export function makeExplainModel(cfg: AppConfig = getConfig(), pack: CountryPack = DE): GenerativeModel {
+export function makeExplainModel(cfg: AppConfig = getConfig(), pack: CountryPack): GenerativeModel {
   const system = renderLetterPlaceholders(cfg.explainPrompt, pack);
   return memo(`explain\u0000${cfg.explainModel}\u0000${system}`, () =>
     getGenerativeModel(ai, {
@@ -96,7 +96,7 @@ export function makeExplainModel(cfg: AppConfig = getConfig(), pack: CountryPack
 // input as the cloud), so CLAUDE.md rule 1 is unchanged. Only the explanation: the reply draft is in the letter's
 // language, which deviceCreateFor doesn't declare as output, so it stays a cloud step. Call only after
 // assertOnDeviceReady() (explain.ts).
-export function getExplainOnDevice(cfg: AppConfig = getConfig(), pack: CountryPack = DE): GenerativeModel {
+export function getExplainOnDevice(cfg: AppConfig = getConfig(), pack: CountryPack): GenerativeModel {
   const system = renderLetterPlaceholders(cfg.explainPrompt, pack);
   return memo(`explain-device\u0000${pack.nanoInputLang}\u0000${system}`, () =>
     getGenerativeModel(ai, {

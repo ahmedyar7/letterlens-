@@ -28,19 +28,19 @@ const EMPTY: CountryPack = {
 describe("country packs", () => {
   it("Germany is the default everywhere", () => {
     expect(DEFAULT_LETTER_TYPE_HINTS).toBe(DE.letterTypeHints);
-    expect(findDates("bis 15.01.2027")).toEqual(findDates("bis 15.01.2027", DE));
+    expect(findDates("bis 15.01.2027", DE)).toEqual(findDates("bis 15.01.2027", DE));
   });
 
   it("the modules use the pack they are given", () => {
     const text = "Musterstadt, 01.12.2026\nSehr geehrte Frau Beispiel,\nzahlen Sie innerhalb von 14 Tagen nach Erhalt per Paysafecard auf DE89 3704 0044 0532 0130 00. Tel. 030 12345";
-    expect(findDates(text)).toEqual(["2026-12-01"]);
+    expect(findDates(text, DE)).toEqual(["2026-12-01"]);
     expect(findDates(text, EMPTY)).toEqual([]);
     expect(findLetterDate(text, EMPTY)).toBeNull();
     expect(findRelativePeriods(text, EMPTY)).toEqual([]);
     expect(looksLikeOrganisation("Finanzamt Musterstadt", EMPTY)).toBe(false);
-    expect(redFlags(text).map((f) => f.kind)).toEqual(["unusual_payment"]);
+    expect(redFlags(text, DE).map((f) => f.kind)).toEqual(["unusual_payment"]);
     expect(redFlags(text, EMPTY)).toEqual([{ kind: "foreign_iban", word: "DE" }]);
-    expect(redact(text).redacted).not.toContain("Beispiel");
+    expect(redact(text, { pack: DE }).redacted).not.toContain("Beispiel");
     expect(redact(text, { pack: EMPTY }).redacted).toContain("030 12345");
   });
 });

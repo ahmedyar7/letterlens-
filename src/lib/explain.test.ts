@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock the model factory so no Firebase code loads and nothing is sent anywhere.
@@ -21,7 +22,7 @@ const SECRETS = ["Ayesha", "Khan", "Leopoldstraße", "80802", "DE00 1234", "512 
 const redaction = redactForCloud(LETTER, {
   profile: TEST_PROFILE,
   piiSpans: [{ text: "Ayesha Khan", kind: "name" }],
-  amounts: [55.08],
+  amounts: [55.08], pack: DE
 });
 
 const modelAnswer = (text: string) => ({ response: { text: () => text, inferenceSource: "in_cloud" } });
@@ -73,14 +74,14 @@ describe("explainInCloud", () => {
 
   it("sends exactly the prompt built from the redacted text and parses the answer", async () => {
     generateContent.mockResolvedValue(modelAnswer(JSON.stringify({ explanation: " Erklärung ", replyDe: "Antwort" })));
-    const r = await explainInCloud(redaction.redacted, "tr");
+    const r = await explainInCloud(redaction.redacted, "tr", DE);
     expect(generateContent).toHaveBeenCalledWith(buildExplainPrompt(redaction.redacted, "tr"));
     expect(r).toMatchObject({ explanation: "Erklärung", replyDe: "Antwort", source: "in_cloud" });
   });
 
   it("throws a generic error without model output for invalid JSON", async () => {
     generateContent.mockResolvedValue(modelAnswer("not json: Ayesha Khan, IBAN DE00 1234"));
-    const err = await explainInCloud(redaction.redacted, "en").catch((e: unknown) => e);
+    const err = await explainInCloud(redaction.redacted, "en", DE).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).toBe(EXPLAIN_BAD_JSON);
     expect((err as Error).message).not.toContain("Ayesha");
@@ -88,8 +89,8 @@ describe("explainInCloud", () => {
 
   it("rejects an answer with an empty or missing field", async () => {
     generateContent.mockResolvedValue(modelAnswer(JSON.stringify({ explanation: "x", replyDe: "  " })));
-    await expect(explainInCloud(redaction.redacted, "en")).rejects.toThrow(EXPLAIN_BAD_JSON);
+    await expect(explainInCloud(redaction.redacted, "en", DE)).rejects.toThrow(EXPLAIN_BAD_JSON);
     generateContent.mockResolvedValue(modelAnswer(JSON.stringify({ explanation: "x" })));
-    await expect(explainInCloud(redaction.redacted, "en")).rejects.toThrow(EXPLAIN_BAD_JSON);
+    await expect(explainInCloud(redaction.redacted, "en", DE)).rejects.toThrow(EXPLAIN_BAD_JSON);
   });
 });

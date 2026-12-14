@@ -1,5 +1,4 @@
 import type { Extraction } from "@/types";
-import { DE } from "./countries/de";
 import type { CountryPack } from "./countries/types";
 import { findDates } from "./dates";
 import { PLACEHOLDER_LABELS, redact, type PiiKind, type RedactResult, type UserProfile } from "./redact";
@@ -97,9 +96,9 @@ function widenToWords(text: string, start: number, end: number): [number, number
 export function layer2Spans(
   piiSpans: Extraction["piiSpans"],
   text: string,
-  opts: { amounts?: number[]; pack?: CountryPack } = {},
+  opts: { amounts?: number[]; pack: CountryPack },
 ): Layer2 {
-  const pack = opts.pack ?? DE;
+  const pack = opts.pack;
   const dropped = { notInText: 0, dateOrAmount: 0, badLength: 0, reserved: 0 };
   const amountRes = amountRegexes(opts.amounts);
   const byKey = new Map<string, Layer2Span>();
@@ -157,7 +156,7 @@ export interface CloudRedaction extends RedactResult {
  */
 export function redactForCloud(
   text: string,
-  opts: { profile: UserProfile; piiSpans?: Extraction["piiSpans"]; amounts?: number[]; pack?: CountryPack },
+  opts: { profile: UserProfile; piiSpans?: Extraction["piiSpans"]; amounts?: number[]; pack: CountryPack },
 ): CloudRedaction {
   const layer2 = layer2Spans(opts.piiSpans ?? [], text, { amounts: opts.amounts, pack: opts.pack });
   return { ...redact(text, { profile: opts.profile, extraSpans: layer2.spans, pack: opts.pack }), layer2 };

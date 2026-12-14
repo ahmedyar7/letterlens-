@@ -3,7 +3,6 @@ import { LETTER_TYPES, URGENCIES, type Amount, type Deadline, type Extraction, t
 import { getExtractInCloud, getExtractOnDevice } from "./models";
 import { getConfig } from "./config";
 import { hintsFor } from "./countries";
-import { DE } from "./countries/de";
 import type { CountryPack } from "./countries/types";
 import { EXTRACT_BAD_JSON } from "./analysis";
 import { assertOnDeviceReady } from "./nano";
@@ -105,11 +104,11 @@ async function run(model: GenerativeModel, letterText: string, mustBeOnDevice: b
 const cfgFor = (pack: CountryPack) => ({ ...getConfig(), letterTypeHints: hintsFor(pack) });
 
 /** ROUTE A — the letter text never leaves the device. Throws ON_DEVICE_UNAVAILABLE before any request if Nano isn't ready. */
-export async function extractOnDeviceRoute(ocrText: string, pack: CountryPack = DE): Promise<ExtractionResult> {
+export async function extractOnDeviceRoute(ocrText: string, pack: CountryPack): Promise<ExtractionResult> {
   await assertOnDeviceReady(pack.nanoInputLang); // without this, a missing Prompt API would send the text to the cloud
   return run(getExtractOnDevice(cfgFor(pack), pack), ocrText, true, DEVICE_TIMEOUT_MS); // model built from config at call time; mode fixed in models.ts
 }
 
 /** ROUTE B — only ever pass REDACTED text here, after the user approved the consent dialog. */
-export const extractInCloudRoute = (redactedText: string, pack: CountryPack = DE) =>
+export const extractInCloudRoute = (redactedText: string, pack: CountryPack) =>
   run(getExtractInCloud(cfgFor(pack), pack), redactedText, false, CLOUD_TIMEOUT_MS);

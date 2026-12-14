@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { describe, expect, it } from "vitest";
 import {
   buildChecklistInput,
@@ -199,7 +200,7 @@ describe("buildChecklistRequest — Route B round trip (LL-006)", () => {
     const { redact, spansFromMap } = await import("./redact");
     const { restoreExtraction } = await import("./analysis");
     const letter = "Sehr geehrte Frau Khan,\nbitte zahlen Sie bis zum 15.12.2026.\nFrau Khan, geb. Malik";
-    const first = redact(letter); // no profile: the default on Route B
+    const first = redact(letter, { pack: DE }); // no profile: the default on Route B
     expect(first.redacted).not.toContain("Khan");
 
     // What the cloud model answered, in placeholders, then restored on the device.

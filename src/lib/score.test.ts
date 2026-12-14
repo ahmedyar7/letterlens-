@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { describe, expect, it } from "vitest";
 import type { Extraction, SampleOracle } from "@/types";
 import { scoreRow, toMarkdown } from "./score";
@@ -30,7 +31,7 @@ function extraction(over: Partial<Extraction> = {}): Extraction {
 
 describe("scoreRow", () => {
   it("counts a found and verified answer", () => {
-    expect(scoreRow(sample, validate(extraction(), OCR, now))).toEqual({
+    expect(scoreRow(sample, validate(extraction(), OCR, now, undefined, DE))).toEqual({
       typeOk: true,
       deadlineOk: true,
       deadlineVerified: true,
@@ -40,14 +41,14 @@ describe("scoreRow", () => {
   });
 
   it("separates 'found' from 'verified': the right date with a quote not in the letter", () => {
-    const v = validate(extraction({ deadlines: [{ dateIso: "2026-12-15", what: "Pay", sourceQuote: "steht nicht im Brief" }] }), OCR, now);
+    const v = validate(extraction({ deadlines: [{ dateIso: "2026-12-15", what: "Pay", sourceQuote: "steht nicht im Brief" }] }), OCR, now, undefined, DE);
     const s = scoreRow(sample, v);
     expect(s.deadlineOk).toBe(true);
     expect(s.deadlineVerified).toBe(false);
   });
 
   it("a wrong type or missing amount fails; no expected amount passes", () => {
-    const v = validate(extraction({ letterType: "tax", amounts: [] }), OCR, now);
+    const v = validate(extraction({ letterType: "tax", amounts: [] }), OCR, now, undefined, DE);
     expect(scoreRow(sample, v)).toMatchObject({ typeOk: false, amountOk: false, amountVerified: false });
     expect(scoreRow({ ...sample, expectedAmount: null }, v)).toMatchObject({ amountOk: true, amountVerified: true });
   });
@@ -55,7 +56,7 @@ describe("scoreRow", () => {
 
 describe("toMarkdown", () => {
   it("prints one row per run, errors, totals and the median time", () => {
-    const score = scoreRow(sample, validate(extraction(), OCR, now));
+    const score = scoreRow(sample, validate(extraction(), OCR, now, undefined, DE));
     const md = toMarkdown("B", [
       { label: "One", score, source: "in_cloud", ms: 900 },
       { label: "Two", score: null },

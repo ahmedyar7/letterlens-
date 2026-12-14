@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { DE } from "@/lib/countries/de";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -45,7 +46,7 @@ const RESULT: AnalysisResult = {
       urgency: "medium",
       piiSpans: [],
     },
-    LETTER,
+    LETTER, undefined, undefined, DE,
   ),
   piiSpans: [],
   redactionCounts: null,

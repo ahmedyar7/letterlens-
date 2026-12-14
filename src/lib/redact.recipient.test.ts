@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { describe, expect, it } from "vitest";
 import { findDates } from "./dates";
 import { redact } from "./redact";
@@ -47,7 +48,7 @@ const AUDIT_SECRETS = [
 ];
 
 describe("redact without a profile — audit reproduction (LL-001)", () => {
-  const { redacted } = redact(AUDIT_REPRO);
+  const { redacted } = redact(AUDIT_REPRO, { pack: DE });
 
   it.each(AUDIT_SECRETS)("removes %s", (secret) => {
     expect(redacted).not.toContain(secret);
@@ -77,28 +78,28 @@ const RECIPIENT_BLOCKS: { text: string; secrets: string[] }[] = [
 
 describe("redact without a profile — recipient blocks (LL-001)", () => {
   it.each(RECIPIENT_BLOCKS)("removes every detail of $text", ({ text, secrets }) => {
-    const { redacted } = redact(`Absender GmbH · Postfach 1 · 99999 Irgendwo\n\n${text}\n\nDatum: 20.11.2026\n\nSehr geehrte Damen und Herren,`);
+    const { redacted } = redact(`Absender GmbH · Postfach 1 · 99999 Irgendwo\n\n${text}\n\nDatum: 20.11.2026\n\nSehr geehrte Damen und Herren,`, { pack: DE });
     for (const s of secrets) expect(redacted, s).not.toContain(s);
     expect(redacted).toContain("Datum: 20.11.2026");
     expect(redacted).toContain("Sehr geehrte Damen und Herren,");
   });
 
   it("labels a name line as a name, not an address ('Hoffmann' is not a street)", () => {
-    const { redacted } = redact("An\nLena Hoffmann\nWohnheim Am Park, Zimmer B-12\n12345 Musterstadt\n\nHallo Lena Hoffmann,");
+    const { redacted } = redact("An\nLena Hoffmann\nWohnheim Am Park, Zimmer B-12\n12345 Musterstadt\n\nHallo Lena Hoffmann,", { pack: DE });
     expect(redacted).toBe("An\n[NAME_1]\n[ADDRESS_2]\n[ADDRESS_1]\n\nHallo [NAME_1],");
   });
 
   it("removes a name after a greeting", () => {
-    expect(redact("Hallo Lena Hoffmann,\nbitte zahlen Sie.").redacted).toBe("Hallo [NAME_1],\nbitte zahlen Sie.");
+    expect(redact("Hallo Lena Hoffmann,\nbitte zahlen Sie.", { pack: DE }).redacted).toBe("Hallo [NAME_1],\nbitte zahlen Sie.");
   });
 
   it("does not treat 'Liebe Grüße' as a name", () => {
-    expect(redact("Liebe Grüße\nIhre Verwaltung").redacted).toBe("Liebe Grüße\nIhre Verwaltung");
+    expect(redact("Liebe Grüße\nIhre Verwaltung", { pack: DE }).redacted).toBe("Liebe Grüße\nIhre Verwaltung");
   });
 
   it("leaves an organisation's address block alone", () => {
     const text = "Bitte kommen Sie zur\nAusländerbehörde Musterstadt\nRathausplatz 1\n12345 Musterstadt";
-    expect(redact(text).redacted).toBe(text);
+    expect(redact(text, { pack: DE }).redacted).toBe(text);
   });
 });
 
@@ -113,19 +114,19 @@ describe("labelled identifiers of any length (LL-001)", () => {
     ["Steuer-ID 12 345 678 901", "Steuer-ID [ID_1]"],
     ["St.-Nr. 21/815/08150.", "St.-Nr. [ID_1]."],
   ])("%s", (input, expected) => {
-    expect(redact(input).redacted).toBe(expected);
+    expect(redact(input, { pack: DE }).redacted).toBe(expected);
   });
 
   it("never swallows a date or an amount after the number", () => {
-    expect(redact("Rechnungsnummer 2026-11 vom 20.11.2026 über 55,08 Euro").redacted).toBe(
+    expect(redact("Rechnungsnummer 2026-11 vom 20.11.2026 über 55,08 Euro", { pack: DE }).redacted).toBe(
       "Rechnungsnummer [ID_1] vom 20.11.2026 über 55,08 Euro",
     );
-    expect(redact("Nr. 15.12.2026").redacted).toBe("Nr. 15.12.2026");
-    expect(redact("Nr. 55,08 Euro").redacted).toBe("Nr. 55,08 Euro");
+    expect(redact("Nr. 15.12.2026", { pack: DE }).redacted).toBe("Nr. 15.12.2026");
+    expect(redact("Nr. 55,08 Euro", { pack: DE }).redacted).toBe("Nr. 55,08 Euro");
   });
 
   it("finds an unlabelled Steuernummer", () => {
-    expect(redact("unter 21/815/08150 geführt").redacted).toBe("unter [ID_1] geführt");
+    expect(redact("unter 21/815/08150 geführt", { pack: DE }).redacted).toBe("unter [ID_1] geführt");
   });
 });
 
@@ -143,21 +144,21 @@ const LETTERS: [string, string][] = [
 
 describe("dates, amounts and currency survive redaction (LL-001)", () => {
   it.each(LETTERS)("letter %s", (_name, text) => {
-    const { redacted } = redact(text);
-    expect(findDates(redacted)).toEqual(findDates(text));
+    const { redacted } = redact(text, { pack: DE });
+    expect(findDates(redacted, DE)).toEqual(findDates(text, DE));
     expect(redacted.match(AMOUNT_RE) ?? []).toEqual(text.match(AMOUNT_RE) ?? []);
     expect(redacted.match(/\b(?:Euro|EUR)\b|€/g) ?? []).toEqual(text.match(/\b(?:Euro|EUR)\b|€/g) ?? []);
   });
 
   it("removes the fictional recipient of every test letter", () => {
     for (const [, text] of LETTERS.slice(1)) {
-      const { redacted } = redact(text);
+      const { redacted } = redact(text, { pack: DE });
       expect(redacted).not.toMatch(/Lena|Hoffmann|Musterstraße 12/);
     }
   });
 
   it("removes the private landlord's name and address in letter 04", () => {
-    const { redacted } = redact(letter04);
+    const { redacted } = redact(letter04, { pack: DE });
     expect(redacted).not.toMatch(/Klaus|Beispiel|Lindenallee/);
   });
 });

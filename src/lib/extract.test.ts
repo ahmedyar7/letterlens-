@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // LL-005: the model's JSON is checked for shape, and a hanging request times out. The models and the on-device check
@@ -29,7 +30,7 @@ describe("extract — malformed model output (LL-005)", () => {
   ]) {
     it(`rejects ${name} with EXTRACT_BAD_JSON`, async () => {
       generateContent.mockResolvedValue(answer(raw));
-      await expect(extractInCloudRoute("x")).rejects.toThrow("EXTRACT_BAD_JSON");
+      await expect(extractInCloudRoute("x", DE)).rejects.toThrow("EXTRACT_BAD_JSON");
     });
   }
 
@@ -44,7 +45,7 @@ describe("extract — malformed model output (LL-005)", () => {
         }),
       ),
     );
-    const { data } = await extractInCloudRoute("x");
+    const { data } = await extractInCloudRoute("x", DE);
     expect(data.deadlines).toEqual([{ dateIso: "2026-12-15", what: "Pay", sourceQuote: "" }]);
     expect(data.amounts).toEqual([{ value: 312.4, currency: "EUR", sourceQuote: "312,40 Euro" }]);
     expect(data.actions).toEqual([]);
@@ -57,7 +58,7 @@ describe("extract — malformed model output (LL-005)", () => {
     generateContent.mockResolvedValue(
       answer(JSON.stringify({ letterType: "scam", urgency: "extreme", piiSpans: [{ text: "Lena", kind: "pet" }, { kind: "name" }] })),
     );
-    const { data } = await extractInCloudRoute("x");
+    const { data } = await extractInCloudRoute("x", DE);
     expect(data.letterType).toBe("other");
     expect(data.urgency).toBe("medium");
     expect(data.piiSpans).toEqual([{ text: "Lena", kind: "other" }]);
@@ -68,7 +69,7 @@ describe("extract — timeouts (LL-005)", () => {
   it("gives up on the cloud after CLOUD_TIMEOUT_MS with the 'took too long' message", async () => {
     vi.useFakeTimers();
     generateContent.mockReturnValue(new Promise(() => {}));
-    const p = extractInCloudRoute("x");
+    const p = extractInCloudRoute("x", DE);
     const caught = p.catch((e: unknown) => e);
     await vi.advanceTimersByTimeAsync(CLOUD_TIMEOUT_MS);
     expect(toUserError(await caught).message).toMatch(/took too long/);
@@ -77,7 +78,7 @@ describe("extract — timeouts (LL-005)", () => {
   it("gives up on the device after DEVICE_TIMEOUT_MS", async () => {
     vi.useFakeTimers();
     generateContent.mockReturnValue(new Promise(() => {}));
-    const caught = extractOnDeviceRoute("x").catch((e: unknown) => e);
+    const caught = extractOnDeviceRoute("x", DE).catch((e: unknown) => e);
     await vi.advanceTimersByTimeAsync(DEVICE_TIMEOUT_MS - 1);
     await vi.advanceTimersByTimeAsync(1);
     expect(toUserError(await caught).message).toMatch(/took too long/);
