@@ -71,10 +71,10 @@ export function renderLetterTypeHints(hints: LetterTypeHints): string {
 }
 
 /** Fills `{{letter_language}}` and `{{letter_country}}` (extraction and Explain prompts). */
-export const renderLetterPlaceholders = (template: string, pack: CountryPack = DE): string =>
+export const renderLetterPlaceholders = (template: string, pack: CountryPack): string =>
   template.replaceAll(LANGUAGE_PLACEHOLDER, pack.languageName).replaceAll(COUNTRY_PLACEHOLDER, pack.countryName);
 
 /** Fills `{{letter_type_hints}}`, `{{letter_language}}` and `{{letter_country}}` into the extraction prompt. */
-export function renderExtractPrompt(template: string, hints: LetterTypeHints, pack: CountryPack = DE): string {
+export function renderExtractPrompt(template: string, hints: LetterTypeHints, pack: CountryPack): string {
   return renderLetterPlaceholders(template.replaceAll(HINTS_PLACEHOLDER, renderLetterTypeHints(hints)), pack);
 }

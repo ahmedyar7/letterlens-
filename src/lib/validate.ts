@@ -2,7 +2,6 @@ import { COUNTRIES, type Amount, type Country, type Deadline, type Extraction } 
 import { addPeriod, daysUntil, findDates, findLetterDate, findRelativePeriods, parseIsoDate, type RelativePeriod } from "./dates";
 import { getConfig } from "./config";
 import { packFor } from "./countries";
-import { DE } from "./countries/de";
 import type { CountryPack } from "./countries/types";
 import { HINT_TYPES, type HintType, type LetterTypeHints } from "./prompts";
 import { escapeRe, normalizeCurrency } from "./text";
@@ -173,7 +172,7 @@ export function deadlineFromReceived(
   period: ReceivedPeriod,
   receivedIso: string,
   now: Date,
-  pack: CountryPack = DE,
+  pack: CountryPack,
 ): ValidatedDeadline | null {
   const ago = -daysUntil(receivedIso, now);
   if (!(ago >= 0 && ago <= -MIN_DAYS)) return null;
@@ -286,7 +285,7 @@ export function checkLetterType(letterType: Extraction["letterType"], ocrText: s
 
 
 /** P-18: red-flag hints from the letter text (runs locally on the OCR text, nothing is sent anywhere). */
-export function redFlags(ocrText: string, pack: CountryPack = DE): RedFlag[] {
+export function redFlags(ocrText: string, pack: CountryPack): RedFlag[] {
   const flags: RedFlag[] = [];
   const countries = new Set([...ocrText.matchAll(ACTION_IBAN_RE)].map((m) => m[0].slice(0, 2).toUpperCase()));
   for (const c of countries) if (c !== pack.homeIban) flags.push({ kind: "foreign_iban", word: c });
@@ -311,7 +310,7 @@ export function validate(
   ocrText: string,
   now: Date = new Date(),
   hints: LetterTypeHints = getConfig().letterTypeHints,
-  pack: CountryPack = DE,
+  pack: CountryPack,
 ): ValidatedExtraction {
   const letterDate = findLetterDate(ocrText, pack);
   const deadlines = extraction.deadlines.map((d) => validateDeadline(d, ocrText, letterDate, now, pack)).sort(byDate);

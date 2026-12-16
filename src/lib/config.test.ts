@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { describe, expect, it } from "vitest";
 import {
   buildRemoteConfigTemplate,
@@ -50,7 +51,7 @@ describe("getConfig before Remote Config loads", () => {
 
   it("renders exactly the Day 1 extraction prompt", () => {
     const c = getConfig();
-    expect(renderExtractPrompt(c.extractPrompt, c.letterTypeHints)).toBe(DAY1_EXTRACT_SYSTEM);
+    expect(renderExtractPrompt(c.extractPrompt, c.letterTypeHints, DE)).toBe(DAY1_EXTRACT_SYSTEM);
   });
 
   it("has no field that could choose an inference mode", () => {
@@ -116,7 +117,7 @@ describe("validateConfig — JSON keys", () => {
     const c = validateConfig({ letter_type_hints: '{"tax": [" Finanzamt ", "Bescheid"], "parking": ["Knöllchen"]}' });
     expect(c.letterTypeHints).toEqual({ ...DEFAULT_LETTER_TYPE_HINTS, tax: ["Finanzamt", "Bescheid"] });
     expect(c.letterTypeHints).not.toHaveProperty("parking");
-    expect(renderExtractPrompt("{{letter_type_hints}}", c.letterTypeHints)).toContain("tax = Finanzamt, Bescheid;");
+    expect(renderExtractPrompt("{{letter_type_hints}}", c.letterTypeHints, DE)).toContain("tax = Finanzamt, Bescheid;");
   });
 
   // An older published list (before P-19) must not leave the new types without keywords.

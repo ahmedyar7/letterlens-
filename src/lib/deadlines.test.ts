@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { describe, expect, it } from "vitest";
 import type { Extraction } from "@/types";
 import { deadlineId, DEADLINE_FIELDS, noonUtcMillis, storedToEvent, toDeadlineData, type DeadlineData } from "./deadlineModel";
@@ -20,7 +21,7 @@ function validated(over: Partial<Extraction> = {}) {
       ...over,
     },
     OCR,
-    now,
+    now, undefined, DE,
   );
 }
 

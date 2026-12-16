@@ -67,7 +67,7 @@ independent project. It runs on **Chrome on desktop**.
 |---|---|
 | **Live app** | https://letterlens-1d31c.web.app |
 | **Demo video** | https://youtu.be/03605B-Qe70 |
-| **Interface languages** | English, German, Turkish |
+| **Interface languages** | English, German, Turkish, French, Spanish, Italian |
 | **Explanation languages** | English, Turkish, Urdu, Arabic |
 | **Letter types** | 12: broadcast fee, residence permit, health insurance, tax, rent, utilities, university, bank, debt collection, fine, Jobcenter, other |
 
@@ -133,7 +133,7 @@ language you choose for Explain more); the reply draft is written in the letter'
 
 ### Everywhere
 
-- **Interface in English, German or Turkish**, chosen in the header and kept in this browser.
+- **Interface in English, German, Turkish, French, Spanish or Italian**, chosen in the header and kept in this browser.
 - **Installable PWA** that reads letters offline with Gemini Nano after the first visit.
 
 ## Screenshots
@@ -290,7 +290,7 @@ imported anywhere other than its hook, or if a redaction map is passed to state,
 | Security | Firebase App Check (reCAPTCHA Enterprise), Anonymous Auth, Firestore rules | Protects the AI endpoint; no account needed |
 | Accounts | Firebase Auth, Google provider (optional) | Saved deadlines on other devices |
 | Documents | pdf.js (`pdfjs-dist`), loaded only when a PDF is picked | PDF pages as images, plus their own text layer |
-| i18n | Own typed dictionary (`src/lib/i18n.ts`), date-fns locales | English, German and Turkish interface, no extra library |
+| i18n | Own typed dictionary (`src/lib/i18n.ts`), date-fns locales | Interface in six languages, no extra library |
 | Data | Cloud Firestore | Saved deadline facts only |
 | Config | Firebase Remote Config | Model names, prompt text, letter type keywords and Explain languages, validated in code. It can't change the inference mode |
 | Matching | fastest-levenshtein, date-fns | Fuzzy quote matching, date parsing per country |
@@ -421,7 +421,7 @@ Every cloud feature needs a valid App Check token, so one cause breaks all of th
 | `npm run preview` | Serves `dist/` on http://localhost:4173 with the same security headers as Firebase Hosting |
 | `npm test` | Runs all unit and hook tests with Vitest |
 | `npm run test:rules` | Runs the Firestore rules tests in the local emulator (needs Java 21+ and the Firebase CLI) |
-| `npm run accuracy` | Reads the 30 sample letters offline (OCR + country rules, no Gemini) and prints a table; fails on any leak |
+| `npm run accuracy` | Reads the 30 sample letters offline (OCR + country rules, no Gemini) and prints a table; fails on any leak, or if redaction removes a date or the amount |
 | `npm run lint` | Lints with oxlint |
 
 `npm run preview` runs a production build: it uses the service worker and real reCAPTCHA (no debug token). For cloud
@@ -456,7 +456,7 @@ letterlens/
 │   │   ├── textmatch.ts      # fuzzy quote matching
 │   │   ├── ocr.ts, image.ts  # Tesseract worker, image downscaling, HEIC via the browser
 │   │   ├── pdf.ts            # PDF pages to images + text layer (pdf.js, lazy-loaded)
-│   │   ├── i18n.ts           # interface text in English, German and Turkish
+│   │   ├── i18n.ts           # interface text in six languages (en, de, tr, fr, es, it)
 │   │   ├── explain.ts, checklist.ts, checklistRun.ts
 │   │   ├── deadlines.ts, deadlineModel.ts, db.ts  # Firestore (deadline facts only)
 │   │   ├── calendar.ts, download.ts  # .ics and Google Calendar links
@@ -479,7 +479,7 @@ letterlens/
 ## Testing
 
 ```bash
-npm test             # 516 tests in 42 files (Vitest)
+npm test             # 519 tests in 42 files (Vitest)
 npm run test:rules   # 10 Firestore rules tests in the emulator (needs Java 21+)
 npm run accuracy     # offline OCR + rules check on all 30 sample letters (about 45 s)
 npm run lint
@@ -508,7 +508,7 @@ The tests cover:
 **Offline accuracy.** `npm run accuracy` reads all 30 fictional sample letters with Tesseract and checks, with each
 country's rules and without Gemini, that the expected deadline and amount can be found in the text (so the app can
 confirm them), that the letter-type keywords match, and that none of the recipient's details (`mustRedact` in
-`samples.json`) survive redaction. It fails on any leak or lost deadline. Last run: 30 of 30 pass on every check.
+`samples.json`) survive redaction, while every date and the amount do. It fails on any leak or lost deadline. Last run: 30 of 30 pass on every check.
 
 **Accuracy per route.** The unit tests can't call Gemini, so accuracy is measured by hand on the fictional
 sample letters (`public/samples/samples.json` holds the expected type, deadline and amount). Run `npm run dev`, open

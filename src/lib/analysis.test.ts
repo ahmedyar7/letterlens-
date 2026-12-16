@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { describe, expect, it } from "vitest";
 import type { Extraction } from "@/types";
 import {
@@ -55,7 +56,7 @@ describe("restoreExtraction", () => {
 
   it("makes cloud quotes validate against the original text (finding 2)", () => {
     const original = "Beitragsnummer 512 345 678\nBitte zahlen Sie bis zum 15.12.2026.";
-    const { redacted, map: m } = redact(original);
+    const { redacted, map: m } = redact(original, { pack: DE });
     expect(redacted).toContain("[ID_1]");
     const fromCloud: Extraction = {
       ...cloud,
@@ -63,7 +64,7 @@ describe("restoreExtraction", () => {
       amounts: [],
       summaryEn: "Pay for [ID_1].",
     };
-    const v = validate(restoreExtraction(fromCloud, m), original, new Date(2026, 10, 27));
+    const v = validate(restoreExtraction(fromCloud, m), original, new Date(2026, 10, 27), undefined, DE);
     expect(v.deadlines[0].check.ok).toBe(true);
     expect(v.summaryEn).toBe("Pay for 512 345 678.");
   });

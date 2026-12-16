@@ -169,3 +169,55 @@ Columns: **A** = Hosted · Nano (Route A) · **B** = Hosted · `?nano=off` · **
 | O9 | P2 | Open the page for the **first time** offline (fresh profile, never loaded) | Browser offline page (expected: nothing cached yet) | n/a | |
 
 **Exit criteria:** every P0 row passes on the hosted URL on **A** and **B** (and **F** where filled), plus O1–O3 and O5.
+
+---
+
+## Countries and interface languages (added 2026-12-15, plan.md item 3)
+
+Run on the **hosted URL**. A = Nano machine, B = `?nano=off`. Pick the country in **Letter from** before each row.
+Dates show in the interface language's format (e.g. 15.01.2027 or 15/01/2027).
+
+**Before you start (Nano machine, DevTools console, once):**
+`for (const l of ["de","fr","es","it","nl"]) console.log(l, await LanguageModel.availability({expectedInputs:[{type:"text",languages:[l]}]}))`
+Note each answer (`available` / `downloadable` / `unavailable`). A language that isn't `available` reads on route B only.
+Result: de ____ fr ____ es ____ it ____ nl ____
+
+### Samples per country (one row per country: read all 5 samples)
+
+| ID | P | Country | Samples → expected deadline · amount | A | B | Notes |
+|---|---|---|---|---|---|---|
+| C1 | P0 | Germany | 01 → 15.12.2026 · 55,08 € · 02 → 09.12.2026 · 03 → 04.12.2026 · 04 → 31.12.2026 · 05 → 31.01.2027 · 40 € | | | |
+| C2 | P0 | Austria (beta) | 06 → 15.01.2027 · 46,20 € · 07 → 12.01.2027 · 08 → 18.12.2026 · 09 → 29.01.2027 · 318 € · 10 → 31.01.2027 · 748,92 € | | | |
+| C3 | P0 | France (beta) | 11 → 14.01.2027 · 12 → 15.01.2027 · 13 → 15.02.2027 · 1 248 € · 14 → 03.01.2027 · 15 → 01.02.2027 · 612,50 € | | | |
+| C4 | P0 | Spain (beta) | 16 → 12.01.2027 · 17 → 20.01.2027 · 1.248 € · 18 → 19.12.2026 · 19 → 31.01.2027 · 742,30 € · 20 → 01.02.2027 · 685 € | | | |
+| C5 | P0 | Italy (beta) | 21 → 13.01.2027 · 22 → 20.01.2027 · 1.248 € · 23 → 03.01.2027 · 24 → 31.01.2027 · 742,30 € · 25 → 01.02.2027 · 695 € | | | |
+| C6 | P0 | Netherlands (beta) | 26 → 12.01.2027 · 27 → 20.01.2027 · 1.248 € · 28 → 18.12.2026 · 29 → 31.01.2027 · 742,30 € · 30 → 01.02.2027 · 845 € | | | |
+
+For every sample in C1–C6, also expect: chip **Rules: {country}**; the deadline is **Found in letter** or, for
+"within N days" letters, **Calculated from letter** (never a red "Please verify" on a sample); no red-flag alert;
+no wrong-country alert. Write the sample number in Notes when anything differs.
+
+### Per-country checks
+
+| ID | P | Steps | Expected | A | B | Notes |
+|---|---|---|---|---|---|---|
+| C7 | P0 | Route B (`?nano=off`), one sample per country → **See exactly what will be sent** | Right side: no "Ayesha", "Khan", recipient street, postcode or reference numbers; the **letter date** and the deadline are still there (fixed 2026-12-15) | n/a | | |
+| C8 | P0 | Same as C7, then DevTools Network → the `generateContent` request body | Same as C7: nothing from the recipient block | n/a | | |
+| C9 | P1 | Save `<hosted URL>/samples/11-fr-prefecture.png`; Letter from **Spain**; upload it on the **Photo** tab | Alert suggests **France**; switching and reading again removes it | | | |
+| C10 | P1 | Same with `samples/26-nl-ind.png` and Letter from **Germany** | Alert suggests **Netherlands** | | | |
+| C11 | P1 | Non-German sample → Explain more → English, then **Get a reply draft** | Explanation readable; reply draft in the **letter's** language (French for FR, …) | | | |
+| C12 | P1 | Non-German sample → **Save deadline** → Firestore console | Document has `country` = that country's code; no letter text | | | |
+| C13 | P1 | First non-German letter on a fresh profile, then offline | Online: OCR language file downloads once (Network: `fra`/`spa`/`ita`/`nld.traineddata.gz`). Offline before that: *"needs internet the first time"* message, no crash | | | |
+
+### Interface languages (Language picker in the header)
+
+| ID | P | Steps | Expected | Pass | Notes |
+|---|---|---|---|---|---|
+| L1 | P0 | For each of Deutsch, Türkçe, Français, Español, Italiano: Home → read sample 01 → result | No English left on Home, the upload panel or the result (the AI summary stays English: expected) | | |
+| L2 | P1 | Same languages: consent dialog (`?nano=off`), Deadlines, Settings, How it works | No English left; nothing cut off or overlapping | | |
+| L3 | P1 | Same languages at 375 px width (DevTools device toolbar) | No horizontal scroll; buttons readable | | |
+| L4 | P1 | Repeat C9 in each language | Wrong-country alert reads naturally (country names in parentheses in FR/ES/IT) | | |
+| L5 | P2 | Reload after choosing a language | Language kept | | |
+| L6 | P1 | Native speaker reads FR, ES, IT (and TR) screens | Note wording to change; then plan.md item 5 (remove "beta") per country | | |
+
+**Exit criteria:** C1–C8 and L1 pass on the hosted URL. Send back the Nano answers, every Notes entry, and any red CI log.

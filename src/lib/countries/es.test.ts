@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { describe, expect, it } from "vitest";
 import { findDates, findLetterDate, findRelativePeriods, addPeriod } from "../dates";
 import { looksLikeOrganisation } from "../orgs";
@@ -58,7 +59,7 @@ describe("Spain pack", () => {
   it("finds relative deadlines; recepción/notificación count from receipt", () => {
     const [p] = findRelativePeriods(LETTER, ES);
     expect(p).toMatchObject({ amount: 10, unit: "day", from: "letter" });
-    expect(addPeriod("2026-12-03", p)).toBe("2026-12-13");
+    expect(addPeriod("2026-12-03", p, DE)).toBe("2026-12-13");
     expect(
       findRelativePeriods("en el plazo de un mes a contar desde el día siguiente a la notificación", ES)[0],
     ).toMatchObject({ amount: 1, unit: "month", from: "received" });

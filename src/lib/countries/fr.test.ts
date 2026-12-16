@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { describe, expect, it } from "vitest";
 import { findDates, findLetterDate, findRelativePeriods, addPeriod } from "../dates";
 import { looksLikeOrganisation } from "../orgs";
@@ -59,7 +60,7 @@ describe("France pack (plan.md step 4)", () => {
   it("finds a relative deadline counted from the letter date", () => {
     const [p] = findRelativePeriods(LETTER, FR);
     expect(p).toMatchObject({ amount: 15, unit: "day", from: "letter" });
-    expect(addPeriod("2026-12-03", p)).toBe("2026-12-18");
+    expect(addPeriod("2026-12-03", p, DE)).toBe("2026-12-18");
     expect(findRelativePeriods("dans un délai de deux mois à compter de la réception", FR)[0]).toMatchObject({
       amount: 2,
       unit: "month",
@@ -132,7 +133,7 @@ describe("France pack (plan.md step 4)", () => {
     const fr = renderExtractPrompt(EXTRACT_PROMPT_TEMPLATE, FR.letterTypeHints, FR);
     expect(fr).toContain("official French letters for international students in France");
     expect(fr).not.toMatch(/German|Germany|\{\{/);
-    const de = renderExtractPrompt(EXTRACT_PROMPT_TEMPLATE, DEFAULT_LETTER_TYPE_HINTS); // default pack: Germany
+    const de = renderExtractPrompt(EXTRACT_PROMPT_TEMPLATE, DEFAULT_LETTER_TYPE_HINTS, DE); // default pack: Germany
     expect(de).toContain("official German letters for international students in Germany");
   });
 });

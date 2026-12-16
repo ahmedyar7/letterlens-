@@ -9,7 +9,6 @@
 // "Geburtsdatum" / "Geb.-Datum" / "Geburtstag" becomes [DOB_n] (Day 4 Part A, finding 7). Deadlines, letter dates
 // and periods always stay, because the explanation needs them.
 
-import { DE } from "./countries/de";
 import type { CountryPack } from "./countries/types";
 import { findDates } from "./dates";
 import { looksLikeOrganisation } from "./orgs";
@@ -28,8 +27,8 @@ export interface UserProfile {
 export interface RedactOptions {
   profile?: UserProfile;
   extraSpans?: { text: string; kind: PiiKind }[];
-  /** The letter's country rules (plan.md step 1). Default: Germany. */
-  pack?: CountryPack;
+  /** The letter's country rules (plan.md step 1). */
+  pack: CountryPack;
 }
 
 export interface RedactResult {
@@ -197,6 +196,14 @@ function redactBodyStreets(r: Redactor) {
   );
 }
 
+/** OCR joins the recipient line with the right-aligned letter date ("Ayesha Khan Wien, am 2. Dezember 2026"). Returns
+ * the part to redact, without the shortest tail that is a letter-date line on its own. */
+function withoutLetterDate(line: string, pack: CountryPack): string {
+  const starts = [...line.matchAll(/[ \t]+(?=\S)/g)].map((m) => m.index).reverse();
+  const at = starts.find((k) => pack.letterDateLineRe.test(line.slice(k)));
+  return at === undefined ? line : line.slice(0, at);
+}
+
 /** Recipient (or private sender) address blocks. An organisation's block is left alone: it isn't personal data. */
 function redactAddressBlocks(r: Redactor) {
   const lines = r.text.split(/(?<=\n)/);
@@ -212,7 +219,7 @@ function redactAddressBlocks(r: Redactor) {
     // An organisation's block, or a contact footer ("Tel. … / Mail …"), is not the recipient.
     if (above.some((j) => looksLikeOrganisation(bare(lines[j]), r.pack) || r.pack.contactLineRe.test(bare(lines[j])))) continue;
     for (const j of [i, ...above]) {
-      const text = bare(lines[j]);
+      const text = withoutLetterDate(bare(lines[j]), r.pack);
       const kind: PiiKind = j === i || hasDigit(text) || r.pack.streetRe.test(text) ? "address" : "name";
       if (kind === "name") r.names.push(r.pack.linePrefixRe.exec(text)?.[2] ?? text);
       lines[j] = r.line(text, kind) + lines[j].slice(text.length);
@@ -235,8 +242,8 @@ function propagateNames(r: Redactor) {
   }
 }
 
-export function redact(text: string, opts: RedactOptions = {}): RedactResult {
-  const { profile, extraSpans = [], pack = DE } = opts;
+export function redact(text: string, opts: RedactOptions): RedactResult {
+  const { profile, extraSpans = [], pack } = opts;
   const r = new Redactor(text, pack);
 
   // a. Profile: full name first (one placeholder), then address lines, then each name part on its own.

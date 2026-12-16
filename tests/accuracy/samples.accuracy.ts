@@ -39,8 +39,12 @@ it.each(samples.map((s) => [s.file, s] as const))("%s", async (_file, s) => {
   const amountOk = s.expectedAmount === null || amountSpellings(s.expectedAmount).some((a) => flat(text).includes(a));
   const typeOk = checkLetterType(s.expectedLetterType, text, pack.letterTypeHints) === null;
   const countryOk = suggestCountry(text, pack) === null;
-  const redacted = flat(redact(text, { profile: SAMPLE_RECIPIENT, pack }).redacted);
+  const redactedRaw = redact(text, { profile: SAMPLE_RECIPIENT, pack }).redacted;
+  const redacted = flat(redactedRaw);
   const leaks = (s.mustRedact ?? []).filter((v) => redacted.includes(v));
+  // the cloud route only sees the redacted text: it must keep every date and the amount (plan.md item 6)
+  const keptDates = findDates(redactedRaw, pack).length === findDates(text, pack).length;
+  const keptAmount = s.expectedAmount === null || !amountOk || amountSpellings(s.expectedAmount).some((a) => redacted.includes(a));
 
   rows.push(
     `| ${s.file} | ${pack.code} | ${Math.round(data.confidence)} | ${mark(deadlineOk)} | ${mark(amountOk)} | ${mark(typeOk)} | ${mark(countryOk)} | ${leaks.length ? `❌ ${leaks.join(", ")}` : "✅"} |`,
@@ -50,4 +54,6 @@ it.each(samples.map((s) => [s.file, s] as const))("%s", async (_file, s) => {
   expect(deadlineOk, "expected deadline not findable in the OCR text").toBe(true);
   expect(amountOk, "expected amount not in the OCR text").toBe(true);
   expect(countryOk, "the letter's own country rules found no date").toBe(true);
+  expect(keptDates, `redaction removed a date: ${JSON.stringify(findDates(text, pack))} -> ${JSON.stringify(findDates(redactedRaw, pack))}`).toBe(true);
+  expect(keptAmount, "redaction removed the amount").toBe(true);
 });

@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { describe, expect, it } from "vitest";
 import {
   buildEventText,
@@ -79,7 +80,7 @@ describe("buildEventText", () => {
       what: "Pay the broadcast fee",
       senderName: "ARD ZDF Deutschlandradio Beitragsservice",
       letterType: "broadcast_fee",
-      amount: { value: 55.08, currency: "EUR" },
+      amount: { value: 55.08, currency: "EUR" }, pack: DE
     });
     expect(title).toBe("Pay the broadcast fee — ARD ZDF Deutschlandradio Beitragsservice");
     expect(description).toContain("Broadcast fee (Rundfunkbeitrag)");
@@ -91,7 +92,7 @@ describe("buildEventText", () => {
     const { title, description } = buildEventText({
       what: "Pay to DE00 1234 5678 9012 3456 78, Beitragsnummer 512 345 678, for Ayesha Khan",
       letterType: "broadcast_fee",
-      profile: { fullName: "Ayesha Khan" },
+      profile: { fullName: "Ayesha Khan" }, pack: DE
     });
     for (const s of [title, description]) {
       expect(s).not.toContain("DE00");
@@ -103,7 +104,7 @@ describe("buildEventText", () => {
   });
 
   it("caps the title at 120 chars without half a placeholder", () => {
-    const { title } = buildEventText({ what: `${"x".repeat(110)} DE00 1234 5678 9012 3456 78`, letterType: "other" });
+    const { title } = buildEventText({ what: `${"x".repeat(110)} DE00 1234 5678 9012 3456 78`, letterType: "other", pack: DE });
     expect(title.length).toBeLessThanOrEqual(120);
     expect(title).not.toMatch(/\[[A-Z_\d]*…$/);
   });
@@ -116,21 +117,21 @@ it("icsFileName", () => {
 // LL-007: a private person's name (e.g. a landlord) is never stored or sent to Google; the disclosure says what is sent.
 describe("safeSenderName / googleDisclosure (LL-007)", () => {
   it("keeps an organisation's name", () => {
-    expect(safeSenderName("Stadtwerke Musterstadt GmbH", "utility")).toBe("Stadtwerke Musterstadt GmbH");
-    expect(safeSenderName("Finanzamt Musterstadt", "tax")).toBe("Finanzamt Musterstadt");
+    expect(safeSenderName("Stadtwerke Musterstadt GmbH", "utility", DE)).toBe("Stadtwerke Musterstadt GmbH");
+    expect(safeSenderName("Finanzamt Musterstadt", "tax", DE)).toBe("Finanzamt Musterstadt");
   });
 
   it("uses the letter-type label for a rent letter, even from a company", () => {
-    expect(safeSenderName("Musterhaus Immobilien GmbH", "rent")).toBe("Rent (Miete)");
+    expect(safeSenderName("Musterhaus Immobilien GmbH", "rent", DE)).toBe("Rent (Miete)");
   });
 
   it("uses the letter-type label for a sender that is not clearly an organisation", () => {
-    expect(safeSenderName("Klaus Beispiel", "other")).toBe("Other letter");
-    expect(safeSenderName("Jonas Schäfer", "utility")).toBe("Utilities (Stadtwerke)");
+    expect(safeSenderName("Klaus Beispiel", "other", DE)).toBe("Other letter");
+    expect(safeSenderName("Jonas Schäfer", "utility", DE)).toBe("Utilities (Stadtwerke)");
   });
 
   it("never puts a private landlord's name in the event text", () => {
-    const { title, description } = buildEventText({ what: "Reply to the rent increase", senderName: "Klaus Beispiel", letterType: "rent" });
+    const { title, description } = buildEventText({ what: "Reply to the rent increase", senderName: "Klaus Beispiel", letterType: "rent", pack: DE });
     expect(title + description).not.toContain("Klaus");
     expect(title).toBe("Reply to the rent increase");
     expect(description).not.toContain("From:");
@@ -141,12 +142,12 @@ describe("safeSenderName / googleDisclosure (LL-007)", () => {
       what: "Pay",
       senderName: "Stadtwerke Musterstadt GmbH",
       letterType: "utility",
-      amount: { value: 89.9, currency: "EUR" },
+      amount: { value: 89.9, currency: "EUR" }, pack: DE
     });
     expect(googleDisclosure({ dateIso: "2026-12-08", ...withAll })).toBe(
       "Google Calendar link: sends the date, the title and a note with the letter type, sender, amount and task to Google.",
     );
-    const bare = buildEventText({ what: "Reply", senderName: "Klaus Beispiel", letterType: "rent" });
+    const bare = buildEventText({ what: "Reply", senderName: "Klaus Beispiel", letterType: "rent", pack: DE });
     expect(googleDisclosure({ dateIso: "2026-12-08", ...bare })).toBe(
       "Google Calendar link: sends the date, the title and a note with the letter type and task to Google.",
     );

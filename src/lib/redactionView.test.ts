@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { describe, expect, it } from "vitest";
 import { redactForCloud } from "./pii";
 import { redact } from "./redact";
@@ -15,7 +16,7 @@ const removedText = (segments: RedactionSegment[]) =>
 describe("alignRedaction", () => {
   const { redacted } = redactForCloud(LETTER, {
     profile: TEST_PROFILE,
-    piiSpans: [{ text: "Ayesha Khan", kind: "name" }],
+    piiSpans: [{ text: "Ayesha Khan", kind: "name" }], pack: DE
   });
   const segments = alignRedaction(LETTER, redacted);
 
@@ -50,7 +51,7 @@ describe("alignRedaction", () => {
 
   it("round-trips adjacent placeholders", () => {
     const original = "Antrag: Ayesha Khan 123456789 bitte";
-    const r = redact(original, { profile: TEST_PROFILE });
+    const r = redact(original, { profile: TEST_PROFILE, pack: DE });
     expect(r.redacted).toBe("Antrag: [NAME_1] [ID_1] bitte");
     const s = alignRedaction(original, r.redacted);
     expect(s).not.toBeNull();
@@ -71,7 +72,7 @@ describe("alignRedaction", () => {
 describe("alignRedaction — date of birth (Day 4)", () => {
   it("round-trips a letter with a date of birth and marks only the birth date as removed", () => {
     const original = "Frau Ayesha Khan, geb. 12.03.2001\nBitte kommen Sie am 09.12.2026 zur Ausländerbehörde.";
-    const { redacted } = redact(original, { profile: TEST_PROFILE });
+    const { redacted } = redact(original, { profile: TEST_PROFILE, pack: DE });
     expect(redacted).toContain("[DOB_1]");
     const segments = alignRedaction(original, redacted);
     expect(segments).not.toBeNull();

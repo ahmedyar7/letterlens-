@@ -1,5 +1,4 @@
 import { addDays, addMonths, addWeeks, differenceInCalendarDays, format, type Locale } from "date-fns";
-import { DE } from "./countries/de";
 import type { CountryPack } from "./countries/types";
 
 // Calendar dates in this app are "YYYY-MM-DD" strings meaning a LOCAL calendar day.
@@ -31,7 +30,7 @@ function monthNumber(name: string, pack: CountryPack): number {
 }
 
 /** Every valid date in the country's formats (German by default), as ISO strings, in order of appearance. */
-export function findDates(text: string, pack: CountryPack = DE): string[] {
+export function findDates(text: string, pack: CountryPack): string[] {
   const found: { index: number; iso: string }[] = [];
   for (const m of text.matchAll(pack.numericDateRe)) {
     const year = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
@@ -91,7 +90,7 @@ function periodAmount(raw: string, pack: CountryPack): number | null {
  * "seit 3 Monaten" or "2 Wochen Urlaub" don't count. No anchor counts as "received" (a German Frist usually runs
  * from receipt), so the user is asked for the date.
  */
-export function findRelativePeriods(text: string, pack: CountryPack = DE): RelativePeriod[] {
+export function findRelativePeriods(text: string, pack: CountryPack): RelativePeriod[] {
   const out: RelativePeriod[] = [];
   for (const m of text.matchAll(pack.periodRe)) {
     const [, lead, num, unitWord, anchor] = m;
@@ -126,7 +125,7 @@ export function easterSunday(year: number): Date {
 }
 
 /** The pack's national public holidays in one year, as ISO dates. */
-export function publicHolidays(year: number, pack: CountryPack = DE): Set<string> {
+export function publicHolidays(year: number, pack: CountryPack): Set<string> {
   const easter = easterSunday(year);
   return new Set([
     ...pack.holidays.fixed.map((md) => `${year}-${md}`),
@@ -156,7 +155,7 @@ function addWorkdays(start: Date, amount: number, saturdays: boolean, pack: Coun
  * moved off a weekend or holiday at the end (§193 BGB, art. 642 CPC, …): a shift the law doesn't apply to a payment
  * would make the date late. So a calculated date can be up to 3 days early, never late.
  */
-export function addPeriod(iso: string, p: Pick<RelativePeriod, "amount" | "unit">, pack: CountryPack = DE): string | null {
+export function addPeriod(iso: string, p: Pick<RelativePeriod, "amount" | "unit">, pack: CountryPack): string | null {
   const d = parseIsoDate(iso);
   if (!d) return null;
   if (p.unit === "workday" || p.unit === "workday_sat") return toIsoDate(addWorkdays(d, p.amount, p.unit === "workday_sat", pack));
@@ -164,7 +163,7 @@ export function addPeriod(iso: string, p: Pick<RelativePeriod, "amount" | "unit"
 }
 
 /** The date printed on the letter (the first date-only line), or null. */
-export function findLetterDate(text: string, pack: CountryPack = DE): string | null {
+export function findLetterDate(text: string, pack: CountryPack): string | null {
   for (const line of text.split(/\r?\n/)) {
     if (pack.letterDateLineRe.test(line)) return findDates(line, pack)[0] ?? null;
   }

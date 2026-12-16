@@ -1,3 +1,4 @@
+import { DE } from "@/lib/countries/de";
 import { DEFAULT_LETTER_TYPE_HINTS } from "./prompts";
 import { describe, expect, it } from "vitest";
 import type { Extraction } from "@/types";
@@ -31,7 +32,7 @@ const amount = (value: number, currency: string, sourceQuote: string) => ({ valu
 
 describe("validate — deadlines", () => {
   it("accepts a written date that matches, with the right span", () => {
-    const v = validate(extraction({ deadlines: [deadline("2026-12-15", "bis zum 15.12.2026")] }), OCR, now);
+    const v = validate(extraction({ deadlines: [deadline("2026-12-15", "bis zum 15.12.2026")] }), OCR, now, undefined, DE);
     const d = v.deadlines[0];
     expect(d.check).toMatchObject({ ok: true, reasons: [] });
     expect(OCR.slice(d.check.span!.start, d.check.span!.end)).toBe("bis zum 15.12.2026");
@@ -40,7 +41,7 @@ describe("validate — deadlines", () => {
   });
 
   it("flags a real quote paired with the wrong date", () => {
-    const v = validate(extraction({ deadlines: [deadline("2026-12-16", "bis zum 15.12.2026")] }), OCR, now);
+    const v = validate(extraction({ deadlines: [deadline("2026-12-16", "bis zum 15.12.2026")] }), OCR, now, undefined, DE);
     expect(v.deadlines[0].check.reasons).toEqual(["date_mismatch"]);
     expect(v.deadlines[0].check.span).not.toBeNull();
     expect(v.allOk).toBe(false);
@@ -49,7 +50,7 @@ describe("validate — deadlines", () => {
   // P-08: "14 days after the letter date" with the letter date printed: computed here, the model's count is not used.
   it("calculates a deadline from the letter date, correcting the model's count", () => {
     const q = "innerhalb von 14 Tagen nach Datum dieses Schreibens";
-    const v = validate(extraction({ deadlines: [deadline("2026-12-05", q)] }), OCR, now);
+    const v = validate(extraction({ deadlines: [deadline("2026-12-05", q)] }), OCR, now, undefined, DE);
     const d = v.deadlines[0];
     expect(d.dateIso).toBe("2026-12-04"); // 20.11.2026 + 14 days
     expect(d.check.ok).toBe(true);
@@ -60,27 +61,27 @@ describe("validate — deadlines", () => {
   it("still flags a calculated date when the letter date isn't printed", () => {
     const text = OCR.replace("Datum: 20.11.2026\n", "");
     const q = "innerhalb von 14 Tagen nach Datum dieses Schreibens";
-    const d = validate(extraction({ deadlines: [deadline("2026-12-04", q)] }), text, now).deadlines[0];
+    const d = validate(extraction({ deadlines: [deadline("2026-12-04", q)] }), text, now, undefined, DE).deadlines[0];
     expect(d.check.reasons).toEqual(["date_not_in_quote"]);
     expect(d.calculated).toBeUndefined();
   });
 
   it("lists 'within N days of receipt' for the user to date, unless a deadline quote covers it", () => {
     const text = "Datum: 20.11.2026\nSie können innerhalb eines Monats nach Zugang Widerspruch einlegen.";
-    const v = validate(extraction(), text, now);
+    const v = validate(extraction(), text, now, undefined, DE);
     expect(v.receivedPeriods).toEqual([{ amount: 1, unit: "month", span: expect.any(Object) }]);
     expect(v.noDeadlineFound).toBe(false);
-    const covered = validate(extraction({ deadlines: [deadline("2026-12-20", "innerhalb eines Monats nach Zugang")] }), text, now);
+    const covered = validate(extraction({ deadlines: [deadline("2026-12-20", "innerhalb eines Monats nach Zugang")] }), text, now, undefined, DE);
     expect(covered.receivedPeriods).toEqual([]);
   });
 
   it("flags dates out of range", () => {
-    const v = validate(extraction({ deadlines: [deadline("2029-01-01", "am 01.01.2029")] }), OCR, now);
+    const v = validate(extraction({ deadlines: [deadline("2029-01-01", "am 01.01.2029")] }), OCR, now, undefined, DE);
     expect(v.deadlines[0].check.reasons).toContain("date_out_of_range");
   });
 
   it("flags an invented quote", () => {
-    const v = validate(extraction({ deadlines: [deadline("2026-12-15", "Zahlung bis 15.12.2026 an das Finanzamt Mitte")] }), OCR, now);
+    const v = validate(extraction({ deadlines: [deadline("2026-12-15", "Zahlung bis 15.12.2026 an das Finanzamt Mitte")] }), OCR, now, undefined, DE);
     expect(v.deadlines[0].check.reasons).toEqual(["quote_not_found"]);
     expect(v.deadlines[0].check.span).toBeNull();
   });
@@ -89,7 +90,7 @@ describe("validate — deadlines", () => {
     const v = validate(
       extraction({ deadlines: [deadline("15.12.2026", "bis zum 15.12.2026"), deadline("2026-12-15", "")] }),
       OCR,
-      now,
+      now, undefined, DE,
     );
     expect(v.deadlines[0].check.reasons).toEqual(["quote_missing"]);
     expect(v.deadlines[1].check.reasons).toEqual(["date_unparseable"]);
@@ -98,7 +99,7 @@ describe("validate — deadlines", () => {
 
   it("accepts a quote with two dates when one matches", () => {
     const q = "Ihre Antwort erbitten wir bis zum 31.01.2027; die neue Miete gilt ab dem 01.02.2027.";
-    const v = validate(extraction({ deadlines: [deadline("2027-01-31", q)] }), OCR, now);
+    const v = validate(extraction({ deadlines: [deadline("2027-01-31", q)] }), OCR, now, undefined, DE);
     expect(v.deadlines[0].check.ok).toBe(true);
   });
 
@@ -106,13 +107,13 @@ describe("validate — deadlines", () => {
     const v = validate(
       extraction({ deadlines: [deadline("2027-01-31", "bis zum 31.01.2027"), deadline("2026-12-15", "bis zum 15.12.2026")] }),
       OCR,
-      now,
+      now, undefined, DE,
     );
     expect(v.deadlines.map((d) => d.dateIso)).toEqual(["2026-12-15", "2027-01-31"]);
   });
 
   it("reports noDeadlineFound", () => {
-    const v = validate(extraction(), OCR, now);
+    const v = validate(extraction(), OCR, now, undefined, DE);
     expect(v.noDeadlineFound).toBe(true);
     expect(v.allOk).toBe(true);
   });
@@ -120,23 +121,23 @@ describe("validate — deadlines", () => {
 
 describe("validate — amounts", () => {
   it("flags a misread amount (55,08 → 5508)", () => {
-    const v = validate(extraction({ amounts: [amount(5508, "EUR", "55,08 Euro")] }), OCR, now);
+    const v = validate(extraction({ amounts: [amount(5508, "EUR", "55,08 Euro")] }), OCR, now, undefined, DE);
     expect(v.amounts[0].check.reasons).toEqual(["amount_not_in_quote"]);
   });
 
   it("accepts 55.08 'Euro' and normalises the currency", () => {
-    const v = validate(extraction({ amounts: [amount(55.08, "Euro", "55,08 Euro")] }), OCR, now);
+    const v = validate(extraction({ amounts: [amount(55.08, "Euro", "55,08 Euro")] }), OCR, now, undefined, DE);
     expect(v.amounts[0].check.ok).toBe(true);
     expect(v.amounts[0].currency).toBe("EUR");
   });
 
   it("accepts 40 written as 40,00 €", () => {
-    const v = validate(extraction({ amounts: [amount(40, "€", "um 40,00 € monatlich")] }), OCR, now);
+    const v = validate(extraction({ amounts: [amount(40, "€", "um 40,00 € monatlich")] }), OCR, now, undefined, DE);
     expect(v.amounts[0].check.ok).toBe(true);
   });
 
   it("flags non-positive amounts and unknown currencies", () => {
-    const v = validate(extraction({ amounts: [amount(0, "USD", "55,08 Euro")] }), OCR, now);
+    const v = validate(extraction({ amounts: [amount(0, "USD", "55,08 Euro")] }), OCR, now, undefined, DE);
     expect(v.amounts[0].check.reasons).toEqual(["amount_not_positive", "currency_unknown", "amount_not_in_quote"]);
     expect(v.amounts[0].currency).toBe("USD");
   });
@@ -158,7 +159,7 @@ Mit freundlichen Grüßen`;
 
   it("flags a date that differs from the letter only in one digit", () => {
     const q = "bitte zahlen Sie den Betrag bis zum 15.12.2026";
-    const v = validate(extraction({ deadlines: [deadline("2026-12-15", q)] }), LETTER, dec1);
+    const v = validate(extraction({ deadlines: [deadline("2026-12-15", q)] }), LETTER, dec1, undefined, DE);
     const d = v.deadlines[0];
     expect(d.check.span).not.toBeNull(); // still found (fuzzy), so the letter can be highlighted
     expect(d.check.ok).toBe(false);
@@ -167,7 +168,7 @@ Mit freundlichen Grüßen`;
   });
 
   it("flags an amount that differs from the letter only in one digit", () => {
-    const v = validate(extraction({ amounts: [amount(56.08, "EUR", "ein Betrag von 56,08 Euro ist offen")] }), LETTER, dec1);
+    const v = validate(extraction({ amounts: [amount(56.08, "EUR", "ein Betrag von 56,08 Euro ist offen")] }), LETTER, dec1, undefined, DE);
     expect(v.amounts[0].check.span).not.toBeNull();
     expect(v.amounts[0].check.ok).toBe(false);
     expect(v.amounts[0].check.reasons).toContain("amount_not_in_quote");
@@ -180,14 +181,14 @@ Mit freundlichen Grüßen`;
         amounts: [amount(55.08, "EUR", "ein Betrag von 55,08 Eur0 ist offen")],
       }),
       LETTER,
-      dec1,
+      dec1, undefined, DE,
     );
     expect(v.deadlines[0].check).toMatchObject({ ok: true, reasons: [] });
     expect(v.amounts[0].check).toMatchObject({ ok: true, reasons: [] });
   });
 
   it("does not trust the model's date when the quote isn't in the letter at all", () => {
-    const v = validate(extraction({ deadlines: [deadline("2026-12-20", "Frist: 20.12.2026")] }), LETTER, dec1);
+    const v = validate(extraction({ deadlines: [deadline("2026-12-20", "Frist: 20.12.2026")] }), LETTER, dec1, undefined, DE);
     expect(v.deadlines[0].check.ok).toBe(false);
     expect(v.deadlines[0].check.reasons).toContain("quote_not_found");
   });
@@ -201,7 +202,7 @@ describe("validate — purity", () => {
       piiSpans: [{ text: "Khan", kind: "name" }],
     });
     const before = structuredClone(input);
-    const v = validate(input, OCR, now);
+    const v = validate(input, OCR, now, undefined, DE);
     expect(input).toEqual(before);
     v.actions.push("x");
     v.piiSpans[0].text = "changed";
@@ -212,7 +213,7 @@ describe("validate — purity", () => {
 // LL-005: whatever reaches validate() comes from parseExtraction(); this documents why that matters.
 describe("validate — needs parsed input (LL-005)", () => {
   it("throws on a raw answer with missing fields (parseExtraction must run first)", () => {
-    expect(() => validate({} as Extraction, OCR, now)).toThrow();
+    expect(() => validate({} as Extraction, OCR, now, undefined, DE)).toThrow();
   });
 });
 
@@ -223,7 +224,7 @@ describe("validate — actions (LL-008)", () => {
     const v = validate(
       extraction({ actions: ["Pay 55.08 EUR to DE99 9999 9999 9999 9999 99", "Pay 55.08 EUR to DE00 1234 5678 9012 3456 78", "Keep the letter"] }),
       ocr,
-      now,
+      now, undefined, DE,
     );
     expect(v.actionChecks).toEqual([false, true, true]);
   });
@@ -251,7 +252,7 @@ describe("checkLetterType", () => {
     expect(checkLetterType("residence_permit", "Landesamt für Einwanderung: Ihre Aufenthaltserlaubnis. Nachweis Ihrer Krankenkasse.", hints)).toBeNull();
   });
   it("is part of validate()", () => {
-    expect(validate(extraction({ letterType: "tax" }), OCR, now, hints).typeMismatch).toEqual(checkLetterType("tax", OCR, hints));
+    expect(validate(extraction({ letterType: "tax" }), OCR, now, hints, DE).typeMismatch).toEqual(checkLetterType("tax", OCR, hints));
   });
 });
 
@@ -263,7 +264,7 @@ it("calculates sample 03 from its OCR text", () => {
   const v = validate(
     extraction({ deadlines: [deadline("2026-12-05", "innerhalb von 14 Tagen nach Datum dieses Schreibens")] }),
     ocr,
-    now,
+    now, undefined, DE,
   );
   expect(v.deadlines[0]).toMatchObject({ dateIso: "2026-12-04", check: { ok: true }, calculated: { from: "letter" } });
   expect(v.receivedPeriods).toEqual([]);
@@ -271,15 +272,15 @@ it("calculates sample 03 from its OCR text", () => {
 
 it("shows a repeated 'within one month of receipt' period once", () => {
   const ocr = "Sie können innerhalb eines Monats nach Bekanntgabe Einspruch einlegen.\nRechtsbehelfsbelehrung: innerhalb eines Monats nach Bekanntgabe.";
-  expect(validate(extraction({ deadlines: [] }), ocr, now).receivedPeriods).toHaveLength(1);
+  expect(validate(extraction({ deadlines: [] }), ocr, now, undefined, DE).receivedPeriods).toHaveLength(1);
 });
 
 // Audit: a typed received date outside the past year must not become a deadline that looks verified.
 it("calculates a received-date deadline only from a date in the past year", () => {
   const period = { amount: 1, unit: "month" as const, span: { start: 0, end: 1 } };
-  expect(deadlineFromReceived(period, "2026-11-20", now)).toMatchObject({ dateIso: "2026-12-20", check: { ok: true } });
+  expect(deadlineFromReceived(period, "2026-11-20", now, DE)).toMatchObject({ dateIso: "2026-12-20", check: { ok: true } });
   for (const typo of ["2062-11-20", "0202-11-20", "2026-11-28", "2025-11-01", ""]) {
-    expect(deadlineFromReceived(period, typo, now), typo).toBeNull();
+    expect(deadlineFromReceived(period, typo, now, DE), typo).toBeNull();
   }
 });
 
@@ -309,19 +310,19 @@ describe("checkLetterType — student letter types", () => {
 describe("redFlags", () => {
   it("finds nothing in an ordinary German office letter", () => {
     const text = "Finanzamt Musterstadt\nBitte überweisen Sie 120,00 EUR bis zum 15.01.2027 auf DE89 3704 0044 0532 0130 00.";
-    expect(redFlags(text)).toEqual([]);
+    expect(redFlags(text, DE)).toEqual([]);
   });
   it("flags a foreign IBAN by country code only, voucher payment and pressure wording", () => {
     const text =
       "Zahlen Sie innerhalb von 24 Stunden per Paysafecard oder auf GB29 NWBK 6016 1331 9268 19, sonst droht ein Haftbefehl.";
-    expect(redFlags(text)).toEqual([
+    expect(redFlags(text, DE)).toEqual([
       { kind: "foreign_iban", word: "GB" },
       { kind: "unusual_payment", word: "Paysafecard" },
       { kind: "pressure", word: "innerhalb von 24 Stunden" },
     ]);
   });
   it("is part of validate()", () => {
-    const x = validate(extraction(), "Zahlung nur in Bitcoin.");
+    const x = validate(extraction(), "Zahlung nur in Bitcoin.", undefined, undefined, DE);
     expect(x.redFlags).toEqual([{ kind: "unusual_payment", word: "Bitcoin" }]);
   });
 });
