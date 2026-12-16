@@ -5,6 +5,8 @@ import { DEVICE_TIMEOUT_MS, EXTRACT_TIMEOUT } from "./extract";
 import { getExplainOnDevice, makeExplainModel } from "./models";
 import { assertOnDeviceReady } from "./nano";
 import { wrapLetter } from "./prompts";
+import { DE } from "./countries/de";
+import type { CountryPack } from "./countries/types";
 import { PLACEHOLDER_LABELS, restore, type RedactionMap } from "./redact";
 
 export { EXPLAIN_LANGUAGES, LANGUAGE_BY_CODE, type ExplainLang, type ExplainLanguage } from "./languages";
@@ -52,20 +54,21 @@ export function parseExplanation(raw: string, withReply = true): Explanation {
 }
 
 /** ROUTE C. Only pass redactForCloud() output here, and only after the user approved the preview. */
-export async function explainInCloud(redactedText: string, lang: ExplainLang): Promise<ExplainResult> {
+export async function explainInCloud(redactedText: string, lang: ExplainLang, pack: CountryPack = DE): Promise<ExplainResult> {
   const t0 = performance.now();
   // Model name + system prompt from Remote Config (validated); the mode is fixed to ONLY_IN_CLOUD in models.ts.
-  const result = await makeExplainModel().generateContent(buildExplainPrompt(redactedText, lang));
+  const result = await makeExplainModel(undefined, pack).generateContent(buildExplainPrompt(redactedText, lang));
   const parsed = parseExplanation(result.response.text());
   return { ...parsed, source: result.response.inferenceSource, ms: Math.round(performance.now() - t0) };
 }
 
 /**
  * P-07: English explanation with Gemini Nano. Gets the same REDACTED text as the cloud (cut like Route A), so no
- * preview is needed: nothing leaves the device. No German reply (replyDe is ""). Never falls back to the cloud.
+ * preview is needed: nothing leaves the device. No reply draft (replyDe is ""). Never falls back to the cloud.
+ * `pack`: the letter's country (plan.md step 4); the explanation is always English.
  */
-export async function explainOnDevice(redactedText: string, signal?: AbortSignal): Promise<ExplainResult> {
-  await assertOnDeviceReady(); // without it the SDK would send ONLY_ON_DEVICE requests to the cloud (nano.ts)
+export async function explainOnDevice(redactedText: string, signal?: AbortSignal, pack: CountryPack = DE): Promise<ExplainResult> {
+  await assertOnDeviceReady(pack.nanoInputLang); // without it the SDK would send ONLY_ON_DEVICE requests to the cloud (nano.ts)
   const t0 = performance.now();
   // Abort on timeout or Cancel, so Nano stops instead of competing with the next run for the GPU.
   const controller = new AbortController();
@@ -79,7 +82,7 @@ export async function explainOnDevice(redactedText: string, signal?: AbortSignal
   });
   try {
     const prompt = buildExplainPrompt(redactedText.slice(0, MAX_DEVICE_CHARS), "en");
-    const result = await Promise.race([getExplainOnDevice().generateContent(prompt, { signal: controller.signal }), timeout]);
+    const result = await Promise.race([getExplainOnDevice(undefined, pack).generateContent(prompt, { signal: controller.signal }), timeout]);
     if (result.response.inferenceSource !== "on_device") throw new Error("ON_DEVICE_ROUTE_LEAK");
     const parsed = parseExplanation(result.response.text(), false);
     return { ...parsed, source: "on_device", ms: Math.round(performance.now() - t0) };

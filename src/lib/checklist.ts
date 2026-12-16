@@ -1,5 +1,6 @@
 import type { Extraction } from "@/types";
 import { LETTER_TYPE_LABEL } from "./labels";
+import { packFor } from "./countries";
 import { layer2Spans } from "./pii";
 import { PLACEHOLDER_PATTERN, redact, restore, type PiiKind, type RedactionMap, type UserProfile } from "./redact";
 import type { ValidatedExtraction } from "./validate";
@@ -80,10 +81,11 @@ export function buildChecklistRequest(x: ValidatedExtraction, opts: ChecklistOpt
   }
 
   // The OCR text is used ONLY to validate the layer-2 spans locally; it is never part of the result.
-  const extraSpans = [...layer2Spans(opts.piiSpans, opts.text).spans, ...(opts.knownSpans ?? [])].sort(
+  const pack = packFor(x.country);
+  const extraSpans = [...layer2Spans(opts.piiSpans, opts.text, { pack }).spans, ...(opts.knownSpans ?? [])].sort(
     (a, b) => b.text.length - a.text.length,
   );
-  const { redacted, map } = redact(lines.join("\n"), { profile: opts.profile, extraSpans });
+  const { redacted, map } = redact(lines.join("\n"), { profile: opts.profile, extraSpans, pack });
   return { input: redacted as ChecklistInput, map };
 }
 

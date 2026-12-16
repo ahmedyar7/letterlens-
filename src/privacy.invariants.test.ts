@@ -105,10 +105,10 @@ describe("privacy invariants (tripwires)", () => {
   });
 
   // R3 (CLAUDE.md rule 5). Tripwire, not proof. If this fails, a human decides whether the new code is safe and
-  // updates the allow-list. Browser storage may only hold the profile, the ?nano=off switch, the welcome flag and the interface language (P-21).
+  // updates the allow-list. Browser storage may only hold the profile, the ?nano=off switch, the welcome flag, the interface language (P-21) and the letter country (plan.md step 2).
   it("R3: localStorage / sessionStorage only in allowed files, with allowed keys", () => {
-    const allowedFiles = ["src/lib/profile.ts", "src/lib/nano.ts", "src/lib/onboarding.ts", "src/lib/i18n.ts"];
-    const allowedKeys = ["letterlens.profile.v1", "letterlens.nanoOverride", "letterlens.onboarded.v1", "letterlens.uiLang"];
+    const allowedFiles = ["src/lib/profile.ts", "src/lib/nano.ts", "src/lib/onboarding.ts", "src/lib/i18n.ts", "src/lib/country.ts"];
+    const allowedKeys = ["letterlens.profile.v1", "letterlens.nanoOverride", "letterlens.onboarded.v1", "letterlens.uiLang", "letterlens.country"];
     const violations: string[] = [];
     for (const f of files) {
       const uses = hits(f, /\b(?:localStorage|sessionStorage)\b/);

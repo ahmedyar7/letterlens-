@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock the models so no Firebase code loads.
-vi.mock("./models", () => ({ deviceCreate: {}, deviceDownloadModel: {} }));
+vi.mock("./models", () => ({ deviceCreateFor: () => ({}), deviceDownloadModel: {} }));
 
 import { assertOnDeviceReady, AVAILABILITY_TIMEOUT_MS, nanoStatus } from "./nano";
 

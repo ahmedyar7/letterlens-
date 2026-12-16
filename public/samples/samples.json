@@ -5,7 +5,14 @@
     "description": "Payment reminder with an amount and a fixed date",
     "expectedLetterType": "broadcast_fee",
     "expectedDeadline": "2026-12-15",
-    "expectedAmount": 55.08
+    "expectedAmount": 55.08,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Leopoldstraße 112",
+      "80802",
+      "512 345 678"
+    ]
   },
   {
     "file": "02-auslaenderbehoerde.png",
@@ -13,7 +20,14 @@
     "description": "Appointment with a list of documents to bring",
     "expectedLetterType": "residence_permit",
     "expectedDeadline": "2026-12-09",
-    "expectedAmount": null
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Leopoldstraße 112",
+      "80802",
+      "48812"
+    ]
   },
   {
     "file": "03-krankenkasse.png",
@@ -21,7 +35,14 @@
     "description": "Proof needed \"within 14 days\" (a calculated date)",
     "expectedLetterType": "health_insurance",
     "expectedDeadline": "2026-12-04",
-    "expectedAmount": null
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Leopoldstraße 112",
+      "80802",
+      "K123456789"
+    ]
   },
   {
     "file": "04-finanzamt.png",
@@ -29,7 +50,14 @@
     "description": "Formal request for documents",
     "expectedLetterType": "tax",
     "expectedDeadline": "2026-12-31",
-    "expectedAmount": null
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Leopoldstraße 112",
+      "80802",
+      "143/215/67890"
+    ]
   },
   {
     "file": "05-mieterhoehung.png",
@@ -37,6 +65,396 @@
     "description": "Reply date and a later effective date",
     "expectedLetterType": "rent",
     "expectedDeadline": "2027-01-31",
-    "expectedAmount": 40
+    "expectedAmount": 40,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Leopoldstraße 112",
+      "80802"
+    ]
+  },
+  {
+    "file": "06-at-orf-beitrag.png",
+    "label": "ORF-Beitrag reminder",
+    "description": "Austrian broadcast fee with a \"Jänner\" date",
+    "country": "at",
+    "expectedLetterType": "broadcast_fee",
+    "expectedDeadline": "2027-01-15",
+    "expectedAmount": 46.2,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Beispielgasse",
+      "1020 Wien",
+      "4711 0815 2"
+    ]
+  },
+  {
+    "file": "07-at-aufenthaltstitel.png",
+    "label": "Residence permit appointment (Vienna)",
+    "description": "Appointment with a list of documents to bring",
+    "country": "at",
+    "expectedLetterType": "residence_permit",
+    "expectedDeadline": "2027-01-12",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Beispielgasse",
+      "1020 Wien",
+      "1234/26"
+    ]
+  },
+  {
+    "file": "08-at-gesundheitskasse.png",
+    "label": "Health insurance – study confirmation",
+    "description": "\"Binnen 14 Tagen\" from the letter date, with a social security number",
+    "country": "at",
+    "expectedLetterType": "health_insurance",
+    "expectedDeadline": "2026-12-18",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Beispielgasse",
+      "1020 Wien",
+      "1234 010199"
+    ]
+  },
+  {
+    "file": "09-at-finanzamt.png",
+    "label": "Tax office – back payment",
+    "description": "Amount and date, Austrian Steuernummer",
+    "country": "at",
+    "expectedLetterType": "tax",
+    "expectedDeadline": "2027-01-29",
+    "expectedAmount": 318,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Beispielgasse",
+      "1020 Wien",
+      "12 345/6789"
+    ]
+  },
+  {
+    "file": "10-at-studienbeitrag.png",
+    "label": "Tuition and ÖH fee",
+    "description": "University fee with an Austrian IBAN",
+    "country": "at",
+    "expectedLetterType": "university",
+    "expectedDeadline": "2027-01-31",
+    "expectedAmount": 748.92,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Beispielgasse",
+      "1020 Wien"
+    ]
+  },
+  {
+    "file": "11-fr-prefecture.png",
+    "label": "Préfecture – residence permit appointment",
+    "description": "Appointment with documents to bring, \"1er décembre\" letter date",
+    "country": "fr",
+    "expectedLetterType": "residence_permit",
+    "expectedDeadline": "2027-01-14",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Tilleuls",
+      "69007"
+    ]
+  },
+  {
+    "file": "12-fr-caf.png",
+    "label": "CAF – housing aid documents",
+    "description": "Numeric date 15/01/2027 and an allocataire number",
+    "country": "fr",
+    "expectedLetterType": "jobcenter",
+    "expectedDeadline": "2027-01-15",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Tilleuls",
+      "69007",
+      "1234567"
+    ]
+  },
+  {
+    "file": "13-fr-impots.png",
+    "label": "Tax office – income tax to pay",
+    "description": "Amount with a space as thousands separator, French tax number",
+    "country": "fr",
+    "expectedLetterType": "tax",
+    "expectedDeadline": "2027-02-15",
+    "expectedAmount": 1248,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Tilleuls",
+      "69007",
+      "12 34 567 890 123"
+    ]
+  },
+  {
+    "file": "14-fr-cpam.png",
+    "label": "CPAM – health insurance affiliation",
+    "description": "\"Dans un délai de 30 jours\" from the letter date, social security number",
+    "country": "fr",
+    "expectedLetterType": "health_insurance",
+    "expectedDeadline": "2027-01-03",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Tilleuls",
+      "69007",
+      "2 99 01 75 123 456 78"
+    ]
+  },
+  {
+    "file": "15-fr-bail.png",
+    "label": "Rent review",
+    "description": "New rent from \"1er février 2027\"",
+    "country": "fr",
+    "expectedLetterType": "rent",
+    "expectedDeadline": "2027-02-01",
+    "expectedAmount": 612.5,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Tilleuls",
+      "69007"
+    ]
+  },
+  {
+    "file": "16-es-extranjeria.png",
+    "label": "Extranjería – TIE appointment",
+    "description": "Fingerprint appointment with documents to bring, NIE in the subject",
+    "country": "es",
+    "expectedLetterType": "residence_permit",
+    "expectedDeadline": "2027-01-12",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Calle del Ejemplo",
+      "28013",
+      "X1234567L"
+    ]
+  },
+  {
+    "file": "17-es-hacienda.png",
+    "label": "Tax office – IRPF to pay",
+    "description": "Amount 1.248,00 € and a numeric payment deadline",
+    "country": "es",
+    "expectedLetterType": "tax",
+    "expectedDeadline": "2027-01-20",
+    "expectedAmount": 1248,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Calle del Ejemplo",
+      "28013"
+    ]
+  },
+  {
+    "file": "18-es-seguro.png",
+    "label": "Health insurance – enrolment certificate",
+    "description": "\"En el plazo de quince días\" from the letter date, policy number and phone",
+    "country": "es",
+    "expectedLetterType": "health_insurance",
+    "expectedDeadline": "2026-12-19",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Calle del Ejemplo",
+      "28013",
+      "778812"
+    ]
+  },
+  {
+    "file": "19-es-matricula.png",
+    "label": "University – second tuition instalment",
+    "description": "Tuition instalment with a written date",
+    "country": "es",
+    "expectedLetterType": "university",
+    "expectedDeadline": "2027-01-31",
+    "expectedAmount": 742.3,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Calle del Ejemplo",
+      "28013"
+    ]
+  },
+  {
+    "file": "20-es-alquiler.png",
+    "label": "Rent update",
+    "description": "New monthly rent from \"1 de febrero de 2027\"",
+    "country": "es",
+    "expectedLetterType": "rent",
+    "expectedDeadline": "2027-02-01",
+    "expectedAmount": 685,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Calle del Ejemplo",
+      "28013"
+    ]
+  },
+  {
+    "file": "21-it-questura.png",
+    "label": "Questura – residence permit appointment",
+    "description": "Fingerprint appointment with documents to bring, file number in the subject",
+    "country": "it",
+    "expectedLetterType": "residence_permit",
+    "expectedDeadline": "2027-01-13",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Via dei Mille",
+      "00185",
+      "26RM004512"
+    ]
+  },
+  {
+    "file": "22-it-entrate.png",
+    "label": "Tax office – IRPEF to pay",
+    "description": "Codice fiscale in the subject, amount 1.248,00 € and a numeric deadline",
+    "country": "it",
+    "expectedLetterType": "tax",
+    "expectedDeadline": "2027-01-20",
+    "expectedAmount": 1248,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Via dei Mille",
+      "00185",
+      "KHNYSH99A41Z222X"
+    ]
+  },
+  {
+    "file": "23-it-asl.png",
+    "label": "Health service – registration",
+    "description": "\"Entro 30 giorni dalla data della presente\", office phone",
+    "country": "it",
+    "expectedLetterType": "health_insurance",
+    "expectedDeadline": "2027-01-03",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Via dei Mille",
+      "00185"
+    ]
+  },
+  {
+    "file": "24-it-universita.png",
+    "label": "University – second fee instalment",
+    "description": "Fee instalment with a written date",
+    "country": "it",
+    "expectedLetterType": "university",
+    "expectedDeadline": "2027-01-31",
+    "expectedAmount": 742.3,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Via dei Mille",
+      "00185"
+    ]
+  },
+  {
+    "file": "25-it-affitto.png",
+    "label": "Rent update",
+    "description": "New monthly rent from \"1° febbraio 2027\"",
+    "country": "it",
+    "expectedLetterType": "rent",
+    "expectedDeadline": "2027-02-01",
+    "expectedAmount": 695,
+    "mustRedact": [
+      "Ayesha",
+      "Khan",
+      "Via dei Mille",
+      "00185"
+    ]
+  },
+  {
+    "file": "26-nl-ind.png",
+    "label": "IND – residence permit appointment",
+    "description": "Biometrics appointment, V-number in the subject",
+    "country": "nl",
+    "expectedLetterType": "residence_permit",
+    "expectedDeadline": "2027-01-12",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Khan",
+      "Voorbeeldstraat",
+      "1012 AB",
+      "1234567890"
+    ]
+  },
+  {
+    "file": "27-nl-belasting.png",
+    "label": "Tax office – income tax to pay",
+    "description": "BSN in the subject, € 1.248,00 and a numeric deadline",
+    "country": "nl",
+    "expectedLetterType": "tax",
+    "expectedDeadline": "2027-01-20",
+    "expectedAmount": 1248,
+    "mustRedact": [
+      "Khan",
+      "Voorbeeldstraat",
+      "1012 AB",
+      "1234.56.782"
+    ]
+  },
+  {
+    "file": "28-nl-zorg.png",
+    "label": "Health insurer – document needed",
+    "description": "\"Binnen 14 dagen na dagtekening\", relation number",
+    "country": "nl",
+    "expectedLetterType": "health_insurance",
+    "expectedDeadline": "2026-12-18",
+    "expectedAmount": null,
+    "mustRedact": [
+      "Khan",
+      "Voorbeeldstraat",
+      "1012 AB",
+      "778812"
+    ]
+  },
+  {
+    "file": "29-nl-duo.png",
+    "label": "University – tuition instalment",
+    "description": "Tuition instalment with a written date",
+    "country": "nl",
+    "expectedLetterType": "university",
+    "expectedDeadline": "2027-01-31",
+    "expectedAmount": 742.3,
+    "mustRedact": [
+      "Khan",
+      "Voorbeeldstraat",
+      "1012 AB"
+    ]
+  },
+  {
+    "file": "30-nl-huur.png",
+    "label": "Rent increase",
+    "description": "New monthly rent from 1 februari 2027",
+    "country": "nl",
+    "expectedLetterType": "rent",
+    "expectedDeadline": "2027-02-01",
+    "expectedAmount": 845,
+    "mustRedact": [
+      "Khan",
+      "Voorbeeldstraat",
+      "1012 AB"
+    ]
   }
 ]

@@ -3,6 +3,7 @@ import { Check, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import AccountLink from "@/components/AccountLink";
+import CountryPicker from "@/components/CountryPicker";
 import PageHeader from "@/components/PageHeader";
 import ProfileFields from "@/components/ProfileFields";
 import StateMessage from "@/components/StateMessage";
@@ -125,6 +126,8 @@ export default function Settings() {
         </p>
       </aside>
       </div>
+
+      <CountryPicker />
 
       <AccountLink />
     </div>

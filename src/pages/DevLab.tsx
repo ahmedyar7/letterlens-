@@ -10,6 +10,8 @@ import type { ExtractionResult, SampleOracle } from "@/types";
 import { rulesSelfTest } from "@/lib/rulesSelfTest";
 import { scoreRow, toMarkdown, type Score } from "@/lib/score";
 import { validate } from "@/lib/validate";
+import { hintsFor, packFor } from "@/lib/countries";
+import type { CountryPack } from "@/lib/countries/types";
 
 // Day 1 test harness. Not the real UI — that starts on Day 2.
 // Route B here is for testing with the FAKE sample letters only; text is redacted with the fictional
@@ -52,9 +54,10 @@ export default function DevLab() {
     }
   }
 
-  async function extract(text: string) {
+  async function extract(text: string, pack = packFor("de")) {
     // Route B only ever receives redacted text (CLAUDE.md privacy rules 1–2).
-    return route === "A" ? extractOnDeviceRoute(text) : extractInCloudRoute(redact(text, { profile: SAMPLE_RECIPIENT }).redacted);
+    return route === "A" ? extractOnDeviceRoute(text, pack)
+      : extractInCloudRoute(redact(text, { profile: SAMPLE_RECIPIENT, pack }).redacted, pack);
   }
 
   async function runAll() {
@@ -62,11 +65,12 @@ export default function DevLab() {
     const out: Row[] = [];
     for (const sample of samples) {
       const row: Row = { sample };
+      const pack: CountryPack = packFor(sample.country ?? "de"); // plan.md step 3: each sample with its own country
       try {
-        row.ocr = await runOcr(`/samples/${sample.file}`);
-        row.result = await extract(row.ocr.text);
+        row.ocr = await runOcr(`/samples/${sample.file}`, undefined, pack.ocrLang);
+        row.result = await extract(row.ocr.text, pack);
         // P-09: score what the user sees, the validated result, against the ORIGINAL OCR text (like the app does).
-        row.score = scoreRow(sample, validate(row.result.data, row.ocr.text));
+        row.score = scoreRow(sample, validate(row.result.data, row.ocr.text, undefined, hintsFor(pack), pack));
       } catch (e) {
         row.error = (e as Error).message;
       }

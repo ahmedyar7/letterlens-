@@ -18,6 +18,7 @@ import { cancelOcr, runOcrPages } from "@/lib/ocr";
 import { clearProfile, setProfile } from "@/lib/profile";
 import { resetSessionConsent } from "@/lib/sessionConsent";
 import { useLetterAnalysis } from "./useLetterAnalysis";
+import { DE } from "@/lib/countries/de";
 
 // Fictional letter. No Settings profile: "Khan" is only caught by context ("Frau Khan").
 const LETTER = "Sehr geehrte Frau Khan,\nbitte zahlen Sie 55,08 Euro bis zum 15.12.2026.\nKundennummer: 12345678\nMit freundlichen Grüßen";
@@ -138,7 +139,7 @@ describe("useLetterAnalysis — Route A (LL-010)", () => {
     const { result } = renderHook(() => useLetterAnalysis());
     act(() => result.current.analyze(TEXT_INPUT));
     await waitFor(() => expect(result.current.state.phase).toBe("done"));
-    expect(extractOnDeviceRoute).toHaveBeenCalledWith(LETTER);
+    expect(extractOnDeviceRoute).toHaveBeenCalledWith(LETTER, DE);
     expect(extractInCloudRoute).not.toHaveBeenCalled();
   });
 

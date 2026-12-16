@@ -5,6 +5,7 @@ import CalendarButtons from "@/components/CalendarButtons";
 import ChecklistCard from "@/components/ChecklistCard";
 import AutoSentNotice from "@/components/AutoSentNotice";
 import ConsentDialog from "@/components/ConsentDialog";
+import CountryPicker from "@/components/CountryPicker";
 import ExplainPanel from "@/components/ExplainPanel";
 import HeroPreview from "@/components/HeroPreview";
 import ResultCard, { type FieldRef } from "@/components/ResultCard";
@@ -85,6 +86,7 @@ export default function Home() {
               <h2 id="upload-heading" className="text-lg font-semibold">
                 {t("home.uploadHeading")}
               </h2>
+              <CountryPicker className="mb-3" />
               <UploadPanel onSubmit={analyze} disabled={!showUpload || state.phase === "needs_consent"} />
             </section>
           </div>

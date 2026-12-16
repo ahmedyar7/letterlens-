@@ -22,7 +22,7 @@ service cloud.firestore {
 
       function validDeadline(d) {
         return d.keys().hasOnly(['title', 'letterType', 'senderName', 'dueDateIso', 'dueDate',
-                                 'amount', 'status', 'inferenceSource', 'verified', 'createdAt'])
+                                 'amount', 'status', 'inferenceSource', 'verified', 'country', 'createdAt'])
           && d.keys().hasAll(['title', 'letterType', 'senderName', 'dueDateIso', 'dueDate',
                               'status', 'inferenceSource', 'createdAt'])
           && d.title is string && d.title.size() > 0 && d.title.size() <= 120
@@ -35,6 +35,8 @@ service cloud.firestore {
           && d.inferenceSource in ['on_device', 'in_cloud']
           // LL-003. Optional so documents saved before it existed can still be updated (marked done etc.).
           && d.get('verified', false) is bool
+          // plan.md step 2. Optional for the same reason; keep in sync with COUNTRIES in src/types.ts.
+          && d.get('country', 'de') in ['de', 'at', 'fr', 'es', 'it', 'nl']
           && d.createdAt is timestamp;
       }
 

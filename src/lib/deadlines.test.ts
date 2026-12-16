@@ -39,6 +39,7 @@ describe("toDeadlineData", () => {
       status: "open",
       inferenceSource: "on_device",
       verified: true,
+      country: "de",
     });
     const json = JSON.stringify(data);
     for (const leak of ["SECRET", "bis zum", "Ayesha", "Pay 55.08"]) expect(json).not.toContain(leak);

@@ -1,3 +1,4 @@
+import { COUNTRIES, type Country } from "@/types";
 import { EXPLAIN_LANGUAGES, isExplainLang, type ExplainLang } from "./languages";
 import {
   DEFAULT_LETTER_TYPE_HINTS,
@@ -24,6 +25,7 @@ export const CONFIG_KEYS = [
   "extract_cloud_model",
   "letter_type_hints",
   "explain_languages",
+  "enabled_countries",
 ] as const;
 export type ConfigKey = (typeof CONFIG_KEYS)[number];
 
@@ -40,6 +42,7 @@ export const CONFIG_DEFAULTS: Record<ConfigKey, string> = {
   extract_cloud_model: DEFAULT_EXTRACT_CLOUD_MODEL,
   letter_type_hints: JSON.stringify(DEFAULT_LETTER_TYPE_HINTS),
   explain_languages: JSON.stringify(DEFAULT_LANGUAGES),
+  enabled_countries: JSON.stringify(COUNTRIES),
 };
 
 /** What the rest of the app reads. Model names and prompt text only: there is no inference-mode field. */
@@ -52,6 +55,8 @@ export interface AppConfig {
   letterTypeHints: LetterTypeHints;
   /** which Explain languages to offer, in order; always a non-empty subset of EXPLAIN_LANGUAGES */
   explainLanguages: ExplainLang[];
+  /** plan.md step 6: countries offered in the picker; a subset of COUNTRIES that always includes "de" */
+  enabledCountries: Country[];
 }
 
 // ---- validation (each key falls back to its own default) ----
@@ -111,6 +116,17 @@ function explainLanguages(value: string | undefined): ExplainLang[] {
   return codes.length ? codes : DEFAULT_LANGUAGES;
 }
 
+/**
+ * JSON array of country codes, filtered to COUNTRIES, deduped. Germany is always on: it is the fallback for a country
+ * that is switched off (e.g. after a redaction problem), so the app can never end up with no country.
+ */
+function enabledCountries(value: string | undefined): Country[] {
+  const data = parseJson(value);
+  if (!Array.isArray(data)) return [...COUNTRIES];
+  const on = new Set<unknown>(["de", ...data]);
+  return COUNTRIES.filter((c) => on.has(c));
+}
+
 /** Turns raw Remote Config strings into a safe AppConfig. Missing or invalid keys use their defaults. */
 export function validateConfig(raw: Partial<Record<ConfigKey, string>>): AppConfig {
   return {
@@ -120,6 +136,7 @@ export function validateConfig(raw: Partial<Record<ConfigKey, string>>): AppConf
     extractCloudModel: modelName(raw.extract_cloud_model, DEFAULT_EXTRACT_CLOUD_MODEL),
     letterTypeHints: letterTypeHints(raw.letter_type_hints),
     explainLanguages: explainLanguages(raw.explain_languages),
+    enabledCountries: enabledCountries(raw.enabled_countries),
   };
 }
 
@@ -166,15 +183,16 @@ export function initConfig(): void {
 
 // ---- template for `firebase deploy --only remoteconfig` (kept in sync by config.test.ts) ----
 
-const JSON_KEYS: ReadonlySet<ConfigKey> = new Set(["letter_type_hints", "explain_languages"]);
+const JSON_KEYS: ReadonlySet<ConfigKey> = new Set(["letter_type_hints", "explain_languages", "enabled_countries"]);
 
 const DESCRIPTIONS: Record<ConfigKey, string> = {
-  extract_prompt: "Extraction system prompt (Routes A + B). Keep {{letter_type_hints}}. The letter is added by the app.",
-  explain_prompt: "Explain more system prompt (Route C, cloud only). The redacted letter is added by the app.",
+  extract_prompt: "Extraction system prompt (Routes A + B). Keep {{letter_type_hints}}; {{letter_language}} and {{letter_country}} name the letter's language and country (default German, Germany). The letter is added by the app.",
+  explain_prompt: "Explain more system prompt (Route C). {{letter_language}} and {{letter_country}} name the letter's language and country (default German, Germany). The redacted letter is added by the app.",
   explain_model: "Cloud model for Explain more. gemini-* only; 1.x/2.x are rejected.",
   extract_cloud_model: "Cloud model for Route B extraction. gemini-* only; 1.x/2.x are rejected.",
   letter_type_hints: "German keywords per letter type, filled into {{letter_type_hints}}.",
   explain_languages: 'Explain more languages to offer, in order. Allowed: "ur", "ar", "tr", "en".',
+  enabled_countries: 'Countries offered under "Letter from". Allowed: "de", "at", "fr", "es", "it", "nl". "de" is always on; a country left out falls back to Germany.',
 };
 
 export function buildRemoteConfigTemplate() {

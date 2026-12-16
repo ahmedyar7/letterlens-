@@ -1,5 +1,7 @@
 import type { Extraction } from "@/types";
-import { findGermanDates } from "./dates";
+import { DE } from "./countries/de";
+import type { CountryPack } from "./countries/types";
+import { findDates } from "./dates";
 import { PLACEHOLDER_LABELS, redact, type PiiKind, type RedactResult, type UserProfile } from "./redact";
 import { escapeRe } from "./text";
 import { findQuote } from "./textmatch";
@@ -67,11 +69,12 @@ function amountRegexes(amounts: number[] = []): RegExp[] {
   return amounts
     .filter((v) => Number.isFinite(v) && v > 0)
     .flatMap((v) => amountSpellings(v))
-    .map((s) => new RegExp(String.raw`(?<![\d.,])${escapeRe(s)}(?!\d|[.,]\d)`));
+    // a space in a spelling ("1 234,56", plan.md step 4.3) also matches the no-break spaces French letters use
+    .map((s) => new RegExp(String.raw`(?<![\d.,])${escapeRe(s).replaceAll(" ", "[ \\t\\u00A0\\u202F]")}(?!\d|[.,]\d)`));
 }
 
-function hasDateOrAmount(s: string, amountRes: RegExp[]): boolean {
-  return findGermanDates(s).length > 0 || ISO_DATE_RE.test(s) || MONEY_RE.test(s) || amountRes.some((re) => re.test(s));
+function hasDateOrAmount(s: string, amountRes: RegExp[], pack: CountryPack): boolean {
+  return findDates(s, pack).length > 0 || ISO_DATE_RE.test(s) || MONEY_RE.test(s) || amountRes.some((re) => re.test(s));
 }
 
 /** A fuzzy match can start or end mid-word; widen it so redact()'s whole-word match still hits. */
@@ -94,8 +97,9 @@ function widenToWords(text: string, start: number, end: number): [number, number
 export function layer2Spans(
   piiSpans: Extraction["piiSpans"],
   text: string,
-  opts: { amounts?: number[] } = {},
+  opts: { amounts?: number[]; pack?: CountryPack } = {},
 ): Layer2 {
+  const pack = opts.pack ?? DE;
   const dropped = { notInText: 0, dateOrAmount: 0, badLength: 0, reserved: 0 };
   const amountRes = amountRegexes(opts.amounts);
   const byKey = new Map<string, Layer2Span>();
@@ -126,7 +130,7 @@ export function layer2Spans(
       dropped.reserved += 1;
       continue;
     }
-    if (hasDateOrAmount(raw, amountRes) || hasDateOrAmount(slice, amountRes)) {
+    if (hasDateOrAmount(raw, amountRes, pack) || hasDateOrAmount(slice, amountRes, pack)) {
       dropped.dateOrAmount += 1;
       continue;
     }
@@ -153,8 +157,8 @@ export interface CloudRedaction extends RedactResult {
  */
 export function redactForCloud(
   text: string,
-  opts: { profile: UserProfile; piiSpans?: Extraction["piiSpans"]; amounts?: number[] },
+  opts: { profile: UserProfile; piiSpans?: Extraction["piiSpans"]; amounts?: number[]; pack?: CountryPack },
 ): CloudRedaction {
-  const layer2 = layer2Spans(opts.piiSpans ?? [], text, { amounts: opts.amounts });
-  return { ...redact(text, { profile: opts.profile, extraSpans: layer2.spans }), layer2 };
+  const layer2 = layer2Spans(opts.piiSpans ?? [], text, { amounts: opts.amounts, pack: opts.pack });
+  return { ...redact(text, { profile: opts.profile, extraSpans: layer2.spans, pack: opts.pack }), layer2 };
 }

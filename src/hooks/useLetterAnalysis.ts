@@ -19,6 +19,9 @@ import {
 import { logActivity, removedCount } from "@/lib/activityLog";
 import { extractInCloudRoute, extractOnDeviceRoute } from "@/lib/extract";
 import { nanoStatus } from "@/lib/nano";
+import { hintsFor, packFor } from "@/lib/countries";
+import type { CountryPack } from "@/lib/countries/types";
+import { getCountry } from "@/lib/country";
 import { cancelOcr, runOcrPages } from "@/lib/ocr";
 import { getProfile, profileFor } from "@/lib/profile";
 import { redact, spansFromMap, type PiiKind, type RedactionMap } from "@/lib/redact";
@@ -49,6 +52,8 @@ interface RunContext {
   text: string;
   ocrConfidence: number | null;
   ocrMs: number | null;
+  /** plan.md step 2: chosen when the letter was submitted; one letter always uses one country's rules */
+  pack: CountryPack;
 }
 
 interface PendingCloud extends RunContext {
@@ -94,7 +99,7 @@ export function useLetterAnalysis() {
         source: r.source ?? expected, // undefined source is flagged by sourceMismatch above
         sourceMismatch,
         ms: { ocr: ctx.ocrMs, model: r.ms },
-        extraction: validate(data, ctx.text), // always against the ORIGINAL text
+        extraction: validate(data, ctx.text, undefined, hintsFor(ctx.pack), ctx.pack), // always against the ORIGINAL text
         ...extra,
       };
       dispatch({ type: "done", runId: ctx.runId, result });
@@ -114,7 +119,7 @@ export function useLetterAnalysis() {
       const sent = { feature: "read", charsSent: pending.redactedText.length, removed: removedCount(pending.counts) } as const;
       const t0 = performance.now();
       try {
-        const r: ExtractionResult = await extractInCloudRoute(pending.redactedText);
+        const r: ExtractionResult = await extractInCloudRoute(pending.redactedText, pending.pack);
         logActivity({ ...sent, source: r.source, ms: r.ms, ok: true });
         if (!isCurrent(runId)) return;
         const restored = restoreExtraction(r.data, map);
@@ -131,7 +136,7 @@ export function useLetterAnalysis() {
   /** Redacts immediately so the dialog can show counts + the exact text that would be sent. */
   const toConsent = useCallback(
     (ctx: RunContext, reason: ConsentReason, deviceError?: string) => {
-      const { redacted, map, counts } = redact(ctx.text, { profile: profileFor(ctx.input) });
+      const { redacted, map, counts } = redact(ctx.text, { profile: profileFor(ctx.input), pack: ctx.pack });
       pendingRef.current = { ...ctx, redactedText: redacted, map, counts };
       // Approved earlier in this page load, for the same Settings profile, and not a Route A failure (LL-004).
       if (canSkipConsent(reason, getProfile())) {
@@ -158,7 +163,7 @@ export function useLetterAnalysis() {
     const s = stateRef.current;
     const pending = pendingRef.current;
     if (s.phase !== "needs_consent" || !pending || pending.runId !== s.runId) return;
-    const { redacted, map, counts } = redact(pending.text, { profile: profileFor(pending.input) });
+    const { redacted, map, counts } = redact(pending.text, { profile: profileFor(pending.input), pack: pending.pack });
     pendingRef.current = { ...pending, redactedText: redacted, map, counts };
     dispatch({
       type: "needs_consent",
@@ -178,7 +183,7 @@ export function useLetterAnalysis() {
       dispatch({ type: "extracting", runId: ctx.runId, route: "A", startedAt: Date.now() });
       let r: ExtractionResult;
       try {
-        r = await extractOnDeviceRoute(truncated ? ctx.text.slice(0, MAX_DEVICE_CHARS) : ctx.text);
+        r = await extractOnDeviceRoute(truncated ? ctx.text.slice(0, MAX_DEVICE_CHARS) : ctx.text, ctx.pack);
       } catch (e) {
         // ANY Route A error → ask the user. Never an automatic cloud retry.
         if (isCurrent(ctx.runId)) toConsent(ctx, "device_error", toUserError(e).message);
@@ -201,6 +206,7 @@ export function useLetterAnalysis() {
       // LL-017: a new letter while the previous photo is still being read replaces it instead of queueing.
       const replacesOcr = stateRef.current.phase === "reading";
       const runId = ++runIdRef.current;
+      const pack = packFor(getCountry());
       pendingRef.current = null;
       lastInputRef.current = input;
       dispatch({ type: "start", runId });
@@ -217,7 +223,7 @@ export function useLetterAnalysis() {
             const onProgress = (progress: number) => {
               if (isCurrent(runId)) dispatch({ type: "progress", runId, progress });
             };
-            const ocr = await runOcrPages(input.kind === "image" ? input.images : [input.imageUrl], onProgress);
+            const ocr = await runOcrPages(input.kind === "image" ? input.images : [input.imageUrl], onProgress, pack.ocrLang);
             ({ text } = ocr);
             ocrConfidence = ocr.confidence;
             ocrMs = ocr.ms;
@@ -238,8 +244,8 @@ export function useLetterAnalysis() {
           return;
         }
 
-        const ctx: RunContext = { runId, input, text, ocrConfidence, ocrMs };
-        const decision = decideRoute(await nanoStatus());
+        const ctx: RunContext = { runId, input, text, ocrConfidence, ocrMs, pack };
+        const decision = decideRoute(await nanoStatus(ctx.pack.nanoInputLang)); // Chrome answers per letter language (plan.md step 4)
         if (!isCurrent(runId)) return;
         if (decision.route === "A") await runDevice(ctx);
         else toConsent(ctx, decision.reason);
@@ -285,8 +291,8 @@ export function useLetterAnalysis() {
     const pending = pendingRef.current;
     if (s.phase !== "needs_consent" || !pending || pending.runId !== s.runId || !isCurrent(s.runId)) return;
     pendingRef.current = null; // drop the map; Route A doesn't need it
-    const { runId, input, text, ocrConfidence, ocrMs } = pending;
-    void runDevice({ runId, input, text, ocrConfidence, ocrMs });
+    const { runId, input, text, ocrConfidence, ocrMs, pack } = pending;
+    void runDevice({ runId, input, text, ocrConfidence, ocrMs, pack });
   }, [isCurrent, runDevice]);
 
   return { state, analyze, approveCloud, cancel, reset, retry, retryOnDevice, refreshRedaction, autoSent };

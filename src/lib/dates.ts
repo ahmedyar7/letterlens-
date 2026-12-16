@@ -1,4 +1,6 @@
 import { addDays, addMonths, addWeeks, differenceInCalendarDays, format, type Locale } from "date-fns";
+import { DE } from "./countries/de";
+import type { CountryPack } from "./countries/types";
 
 // Calendar dates in this app are "YYYY-MM-DD" strings meaning a LOCAL calendar day.
 // Never round-trip them through UTC (new Date("2026-12-15") is UTC midnight → wrong day west of UTC).
@@ -21,44 +23,23 @@ function isoFrom(y: number, m: number, d: number): string | null {
 }
 
 // Numeric: 15.12.2026 / 5.1.2027 / 15.12.26. Not inside longer digit runs (IBANs, reference numbers).
-const NUMERIC_RE = /(?<!\d)(?<!\d\.)(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})(?!\d)(?!\.\d)/g;
+// Country-specific patterns (formats, month names, deadline words) live in the country pack (plan.md step 1).
 
-const MONTHS: [RegExp, number][] = [
-  [/^jan/, 1], [/^feb/, 2], [/^(mär|maer|mrz)/, 3], [/^apr/, 4], [/^mai/, 5], [/^jun/, 6],
-  [/^jul/, 7], [/^aug/, 8], [/^sep/, 9], [/^okt/, 10], [/^nov/, 11], [/^dez/, 12],
-];
-export const MONTH_NAMES =
-  "Januar|Jan\\.?|Februar|Feb\\.?|März|Maerz|Mär\\.?|Mrz\\.?|April|Apr\\.?|Mai|Juni|Jun\\.?|Juli|Jul\\.?|" +
-  "August|Aug\\.?|September|Sept\\.?|Sep\\.?|Oktober|Okt\\.?|November|Nov\\.?|Dezember|Dez\\.?";
-// Written: "15. Dezember 2026", "1. Februar 2027", "15 Dezember 2026", "3. Jan. 2027"
-const WRITTEN_RE = new RegExp(
-  String.raw`(?<![\p{L}\p{N}])(\d{1,2})\.?\s*(${MONTH_NAMES})(?![\p{L}])\s*(\d{4})(?!\d)`,
-  "giu",
-);
-
-/**
- * Regex source (no capture groups) for ONE date in a format findGermanDates() recognises, e.g. for "geb. <date>".
- * Use with the "iu" flags. Matches are not checked for validity: confirm with findGermanDates().
- */
-export const GERMAN_DATE_PATTERN =
-  String.raw`(?:\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2})(?!\d)(?!\.\d)` +
-  String.raw`|\d{1,2}\.?\s*(?:${MONTH_NAMES})(?![\p{L}])\s*\d{4}(?!\d))`;
-
-function monthNumber(name: string): number {
+function monthNumber(name: string, pack: CountryPack): number {
   const n = name.toLowerCase();
-  return MONTHS.find(([re]) => re.test(n))?.[1] ?? 0;
+  return pack.months.find(([re]) => re.test(n))?.[1] ?? 0;
 }
 
-/** Every valid German-format date in the text, as ISO strings, in order of appearance. */
-export function findGermanDates(text: string): string[] {
+/** Every valid date in the country's formats (German by default), as ISO strings, in order of appearance. */
+export function findDates(text: string, pack: CountryPack = DE): string[] {
   const found: { index: number; iso: string }[] = [];
-  for (const m of text.matchAll(NUMERIC_RE)) {
+  for (const m of text.matchAll(pack.numericDateRe)) {
     const year = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
     const iso = isoFrom(year, Number(m[2]), Number(m[1]));
     if (iso) found.push({ index: m.index, iso });
   }
-  for (const m of text.matchAll(WRITTEN_RE)) {
-    const iso = isoFrom(Number(m[3]), monthNumber(m[2]), Number(m[1]));
+  for (const m of text.matchAll(pack.writtenDateRe)) {
+    const iso = isoFrom(Number(m[3]), monthNumber(m[2], pack), Number(m[1]));
     if (iso) found.push({ index: m.index, iso });
   }
   return found.sort((a, b) => a.index - b.index).map((f) => f.iso);
@@ -85,7 +66,8 @@ export function formatLong(iso: string, locale?: Locale): string {
 
 // ---- P-08: relative deadlines ("innerhalb von 14 Tagen nach Zugang") ----
 
-export type PeriodUnit = "day" | "week" | "month";
+/** "workday": Monday–Friday without public holidays; "workday_sat": Monday–Saturday ("Werktage", "jours ouvrables"). */
+export type PeriodUnit = "day" | "week" | "month" | "workday" | "workday_sat";
 
 export interface RelativePeriod {
   amount: number;
@@ -97,24 +79,8 @@ export interface RelativePeriod {
   end: number;
 }
 
-const NUMBER_WORDS: Record<string, number> = {
-  ein: 1, eine: 1, einer: 1, eines: 1, einem: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8,
-  neun: 9, zehn: 10, elf: 11, zwölf: 12, vierzehn: 14, einundzwanzig: 21, dreißig: 30,
-};
-// Digits as OCR may read them: "l4" / "I4" / "|4" (1), "O" (0).
-const PERIOD_RE = new RegExp(
-  String.raw`(?<![\p{L}\p{N}])(?:(innerhalb|binnen)[ \t]+(?:von[ \t]+)?)?` +
-    String.raw`([\dlI|O]{1,3}|${Object.keys(NUMBER_WORDS).join("|")})[ \t]+` +
-    String.raw`(Kalendertag(?:e|en)?|Werktag(?:e|en)?|Tag(?:e|en)?|Woche(?:n)?|Monat(?:s|e|en)?)(?![\p{L}])` +
-    // the anchor: "nach Zugang", "ab Datum dieses Schreibens", … (up to 40 characters later, same sentence; line
-    // breaks allowed: OCR splits "innerhalb von 14 Tagen\n\nnach Datum dieses Schreibens", sample 03)
-    String.raw`(?:[^.]{0,40}?(?<![\p{L}])(?:nach|ab|seit)\s+(?:(?:dem|der|des|diesem)\s+)?` +
-    String.raw`(Datum|Briefdatum|Ausstellungsdatum|Rechnungsdatum|Zugang|Erhalt|Zustellung|Bekanntgabe|Empfang|Eingang))?`,
-  "giu",
-);
-
-function periodAmount(raw: string): number | null {
-  const word = NUMBER_WORDS[raw.toLowerCase()];
+function periodAmount(raw: string, pack: CountryPack): number | null {
+  const word = pack.numberWords[raw.toLowerCase()];
   if (word) return word;
   const n = Number(raw.replace(/[lI|]/g, "1").replace(/O/g, "0"));
   return Number.isInteger(n) && n > 0 && n <= 366 ? n : null;
@@ -125,41 +91,82 @@ function periodAmount(raw: string): number | null {
  * "seit 3 Monaten" or "2 Wochen Urlaub" don't count. No anchor counts as "received" (a German Frist usually runs
  * from receipt), so the user is asked for the date.
  */
-export function findRelativePeriods(text: string): RelativePeriod[] {
+export function findRelativePeriods(text: string, pack: CountryPack = DE): RelativePeriod[] {
   const out: RelativePeriod[] = [];
-  for (const m of text.matchAll(PERIOD_RE)) {
+  for (const m of text.matchAll(pack.periodRe)) {
     const [, lead, num, unitWord, anchor] = m;
     if (!lead && !anchor) continue;
-    if (/^werktag/i.test(unitWord)) continue; // working days need a holiday calendar: leave those to the user
-    const amount = periodAmount(num);
+    const amount = periodAmount(num, pack);
     if (!amount) continue;
-    const unit: PeriodUnit = /^woche/i.test(unitWord) ? "week" : /^monat/i.test(unitWord) ? "month" : "day";
-    const from = anchor && /datum/i.test(anchor) ? "letter" : "received";
+    const unit: PeriodUnit = pack.workingDayUnitRe.test(unitWord)
+      ? pack.saturdayWorkdayRe.test(unitWord)
+        ? "workday_sat"
+        : "workday"
+      : pack.weekUnitRe.test(unitWord)
+        ? "week"
+        : pack.monthUnitRe.test(unitWord)
+          ? "month"
+          : "day";
+    const from = anchor && pack.letterDateAnchorRe.test(anchor) ? "letter" : "received";
     out.push({ amount, unit, from, start: m.index, end: m.index + m[0].length });
   }
   return out;
 }
 
+/** Easter Sunday (Gregorian calendar; anonymous algorithm, "Meeus/Jones/Butcher"). */
+export function easterSunday(year: number): Date {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return new Date(year, Math.floor(n / 31) - 1, (n % 31) + 1);
+}
+
+/** The pack's national public holidays in one year, as ISO dates. */
+export function publicHolidays(year: number, pack: CountryPack = DE): Set<string> {
+  const easter = easterSunday(year);
+  return new Set([
+    ...pack.holidays.fixed.map((md) => `${year}-${md}`),
+    ...pack.holidays.easter.map((offset) => toIsoDate(addDays(easter, offset))),
+  ]);
+}
+
+/** Counts working days after the start day: no Sundays, no public holidays, Saturdays only for "workday_sat". */
+function addWorkdays(start: Date, amount: number, saturdays: boolean, pack: CountryPack): Date {
+  const holidays = new Map<number, Set<string>>();
+  const isHoliday = (d: Date) => {
+    const y = d.getFullYear();
+    if (!holidays.has(y)) holidays.set(y, publicHolidays(y, pack));
+    return holidays.get(y)!.has(toIsoDate(d));
+  };
+  let d = start;
+  for (let left = amount; left > 0; ) {
+    d = addDays(d, 1);
+    const day = d.getDay(); // 0 Sunday, 6 Saturday
+    if (day !== 0 && (saturdays || day !== 6) && !isHoliday(d)) left--;
+  }
+  return d;
+}
+
 /**
- * The date + period. shortcut: no §193 BGB shift (a Frist ending on a weekend or holiday moves to the next working
- * day), so the result can be up to 3 days early, never late. Upgrade if users report it.
+ * The date + period. Working days skip weekends and the country's national public holidays. Calendar periods are not
+ * moved off a weekend or holiday at the end (§193 BGB, art. 642 CPC, …): a shift the law doesn't apply to a payment
+ * would make the date late. So a calculated date can be up to 3 days early, never late.
  */
-export function addPeriod(iso: string, p: Pick<RelativePeriod, "amount" | "unit">): string | null {
+export function addPeriod(iso: string, p: Pick<RelativePeriod, "amount" | "unit">, pack: CountryPack = DE): string | null {
   const d = parseIsoDate(iso);
   if (!d) return null;
+  if (p.unit === "workday" || p.unit === "workday_sat") return toIsoDate(addWorkdays(d, p.amount, p.unit === "workday_sat", pack));
   return toIsoDate(p.unit === "day" ? addDays(d, p.amount) : p.unit === "week" ? addWeeks(d, p.amount) : addMonths(d, p.amount));
 }
 
-// A line that is only the letter's date: "Datum: 25.11.2026", "Musterstadt, 20.11.2026", "Berlin, den 3. Mai 2026".
-const LETTER_DATE_LINE_RE = new RegExp(
-  String.raw`^[ \t]*(?:Datum:?[ \t]*|[\p{L}][\p{L} .()-]*,[ \t]*(?:den[ \t]+)?)?(?:${GERMAN_DATE_PATTERN})[ \t]*$`,
-  "iu",
-);
-
 /** The date printed on the letter (the first date-only line), or null. */
-export function findLetterDate(text: string): string | null {
+export function findLetterDate(text: string, pack: CountryPack = DE): string | null {
   for (const line of text.split(/\r?\n/)) {
-    if (LETTER_DATE_LINE_RE.test(line)) return findGermanDates(line)[0] ?? null;
+    if (pack.letterDateLineRe.test(line)) return findDates(line, pack)[0] ?? null;
   }
   return null;
 }

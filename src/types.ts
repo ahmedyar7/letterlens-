@@ -15,6 +15,14 @@ export const LETTER_TYPES = [
 ] as const;
 export type LetterType = (typeof LETTER_TYPES)[number];
 
+/**
+ * Countries whose letters LetterLens can read (plan.md step 2). One rule set per country in src/lib/countries/.
+ * Only add a country together with its rule set and tests: a country without its own rules would redact with the
+ * wrong patterns. Mirrored in firestore.rules (sync test).
+ */
+export const COUNTRIES = ["de", "at", "fr", "es", "it", "nl"] as const;
+export type Country = (typeof COUNTRIES)[number];
+
 export const URGENCIES = ["low", "medium", "high"] as const;
 export type Urgency = (typeof URGENCIES)[number];
 
@@ -56,7 +64,11 @@ export interface SampleOracle {
   label: string;
   /** one line, shown in the "Try a sample" picker */
   description?: string;
+  /** the country the letter comes from; missing = "de" (plan.md step 3) */
+  country?: Country;
   expectedLetterType: LetterType;
   expectedDeadline: string | null; // YYYY-MM-DD
   expectedAmount: number | null;
+  /** the recipient's details as printed; none may survive redaction (`npm run accuracy`) */
+  mustRedact?: string[];
 }

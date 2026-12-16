@@ -5,6 +5,7 @@ import { getNanoStatus } from "@/hooks/useNano";
 import { logActivity } from "@/lib/activityLog";
 import { EXPLAIN_BAD_JSON, explainInCloud, explainOnDevice, restoreExplanation, type ExplainLang } from "@/lib/explain";
 import { isAppCheckStalled } from "@/lib/firebase";
+import { packFor } from "@/lib/countries";
 import { redactForCloud } from "@/lib/pii";
 import { isProfileSet, profileFor } from "@/lib/profile";
 import type { RedactionMap } from "@/lib/redact";
@@ -74,17 +75,19 @@ export function useExplain(result: AnalysisResult) {
   /** P-07. The redaction map stays in this closure for one request: never in state or refs. */
   const runOnDevice = useCallback(
     (requestId: number) => {
+      const pack = packFor(result.extraction.country);
       const r = redactForCloud(result.text, {
         profile: profileFor(result.input),
         piiSpans: result.piiSpans,
         amounts: result.extraction.amounts.map((a) => a.value),
+        pack,
       });
       setState({ phase: "sending", requestId, lang: "en", onDevice: true });
       deviceAbortRef.current?.abort();
       const controller = (deviceAbortRef.current = new AbortController());
       void (async () => {
         try {
-          const x = await explainOnDevice(r.redacted, controller.signal);
+          const x = await explainOnDevice(r.redacted, controller.signal, pack);
           logActivity({ feature: "explain", source: x.source, ms: x.ms, charsSent: 0, removed: null, ok: true });
           if (requestIdRef.current !== requestId) return;
           const restored = restoreExplanation(x, r.map);
@@ -130,6 +133,7 @@ export function useExplain(result: AnalysisResult) {
         profile,
         piiSpans: result.piiSpans,
         amounts: result.extraction.amounts.map((a) => a.value),
+        pack: packFor(result.extraction.country),
       });
       pendingRef.current = { requestId, redacted: r.redacted, map: r.map };
       setState({
@@ -168,7 +172,7 @@ export function useExplain(result: AnalysisResult) {
     const t0 = performance.now();
     void (async () => {
       try {
-        const r = await explainInCloud(pending.redacted, lang);
+        const r = await explainInCloud(pending.redacted, lang, packFor(result.extraction.country));
         logActivity({ ...sent, source: r.source, ms: r.ms, ok: true });
         if (requestIdRef.current !== requestId) return;
         const restored = restoreExplanation(r, pending.map);

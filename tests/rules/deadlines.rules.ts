@@ -74,6 +74,17 @@ describe("firestore.rules — users/{uid}/deadlines/{id}", () => {
     await assertSucceeds(updateDoc(aliceDoc("old"), { status: "done" }));
   });
 
+  it("plan step 2: country is optional, and only a known country is accepted", async () => {
+    await assertSucceeds(setDoc(aliceDoc(), { ...VALID(), country: "de" }));
+    await assertSucceeds(setDoc(aliceDoc("d-at"), { ...VALID(), country: "at" }));
+    await assertSucceeds(setDoc(aliceDoc("d-fr"), { ...VALID(), country: "fr" }));
+    await assertSucceeds(setDoc(aliceDoc("d-es"), { ...VALID(), country: "es" }));
+    await assertSucceeds(setDoc(aliceDoc("d-it"), { ...VALID(), country: "it" }));
+    await assertSucceeds(setDoc(aliceDoc("d-nl"), { ...VALID(), country: "nl" }));
+    await assertFails(setDoc(aliceDoc(), { ...VALID(), country: "xx" }));
+    await assertFails(setDoc(aliceDoc(), { ...VALID(), country: 1 }));
+  });
+
   it("P-16: an update can change the title or status, not the date or letter type", async () => {
     await assertSucceeds(setDoc(aliceDoc(), VALID()));
     await assertSucceeds(updateDoc(aliceDoc(), { title: "Pay the bill", status: "done" }));

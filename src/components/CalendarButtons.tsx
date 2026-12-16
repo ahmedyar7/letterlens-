@@ -4,6 +4,7 @@ import NeedsInternet from "@/components/NeedsInternet";
 import { useOnline } from "@/hooks/useOnline";
 import { useT } from "@/hooks/useT";
 import { buildEventText, googleCalendarUrl, googleDisclosure, type CalendarEvent } from "@/lib/calendar";
+import { packFor } from "@/lib/countries";
 import { UNVERIFIED_NOTE, UNVERIFIED_PREFIX } from "@/lib/deadlineModel";
 import { downloadIcs } from "@/lib/download";
 import type { UserProfile } from "@/lib/redact";
@@ -24,7 +25,7 @@ export default function CalendarButtons({ deadline, extraction, profile }: Props
 
   // Metadata only, redacted (Part A, finding 6): never sourceQuote, OCR text or the summary.
   const event = (): CalendarEvent => {
-    const text = buildEventText({ what: deadline.what, senderName: extraction.senderName, letterType: extraction.letterType, amount, profile });
+    const text = buildEventText({ what: deadline.what, senderName: extraction.senderName, letterType: extraction.letterType, amount, profile, pack: packFor(extraction.country) });
     // LL-003: an unverified date is marked in the title and the note.
     if (deadline.check.ok) return { dateIso: deadline.dateIso, ...text };
     return { dateIso: deadline.dateIso, title: UNVERIFIED_PREFIX + text.title, description: `${UNVERIFIED_NOTE}\n\n${text.description}` };

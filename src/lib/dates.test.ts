@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { relative } from "./i18n";
-import { addPeriod, daysUntil, findGermanDates, findLetterDate, findRelativePeriods, formatDe, formatLong, parseIsoDate, toIsoDate } from "./dates";
+import { addPeriod, easterSunday, publicHolidays, daysUntil, findDates, findLetterDate, findRelativePeriods, formatDe, formatLong, parseIsoDate, toIsoDate } from "./dates";
 
 const now = new Date(2026, 10, 27); // 27 Nov 2026, local
 
@@ -17,7 +17,7 @@ describe("parseIsoDate / toIsoDate", () => {
   });
 });
 
-describe("findGermanDates", () => {
+describe("findDates", () => {
   it.each([
     ["bis zum 15.12.2026", ["2026-12-15"]],
     ["ab 5.1.2027", ["2027-01-05"]],
@@ -32,21 +32,21 @@ describe("findGermanDates", () => {
     ["bis 24. Dez. 2026", ["2026-12-24"]],
     ["am 2. JANUAR 2027", ["2027-01-02"]],
   ])("%s", (text, expected) => {
-    expect(findGermanDates(text)).toEqual(expected);
+    expect(findDates(text)).toEqual(expected);
   });
 
   it("returns dates in order of appearance, mixing formats", () => {
-    expect(findGermanDates("bis 31. Januar 2027 antworten, gültig ab 01.02.2027")).toEqual(["2027-01-31", "2027-02-01"]);
-    expect(findGermanDates("ab 01.02.2027, Antwort bis 31. Januar 2027")).toEqual(["2027-02-01", "2027-01-31"]);
+    expect(findDates("bis 31. Januar 2027 antworten, gültig ab 01.02.2027")).toEqual(["2027-01-31", "2027-02-01"]);
+    expect(findDates("ab 01.02.2027, Antwort bis 31. Januar 2027")).toEqual(["2027-02-01", "2027-01-31"]);
   });
 
   it("ignores invalid dates", () => {
-    expect(findGermanDates("am 31.02.2026 oder 30. Februar 2026")).toEqual([]);
+    expect(findDates("am 31.02.2026 oder 30. Februar 2026")).toEqual([]);
   });
 
   it("finds nothing inside IBANs or reference numbers", () => {
-    expect(findGermanDates("IBAN DE00 1234 5678 9012 3456 78, Nr. 512345678")).toEqual([]);
-    expect(findGermanDates("Ref 1.15.12.2026 und 15.12.20261")).toEqual([]);
+    expect(findDates("IBAN DE00 1234 5678 9012 3456 78, Nr. 512345678")).toEqual([]);
+    expect(findDates("Ref 1.15.12.2026 und 15.12.20261")).toEqual([]);
   });
 });
 
@@ -89,7 +89,7 @@ describe("findRelativePeriods", () => {
     expect(one(text)).toEqual([{ amount, unit, from }]);
   });
 
-  it.each(["Sie wohnen seit 3 Monaten hier.", "2 Wochen Urlaub", "innerhalb von 5 Werktagen", "Zahlen Sie 14,00 Euro."])(
+  it.each(["Sie wohnen seit 3 Monaten hier.", "2 Wochen Urlaub", "5 Werktage Urlaub", "Zahlen Sie 14,00 Euro."])(
     "ignores %s",
     (text) => expect(findRelativePeriods(text)).toEqual([]),
   );
@@ -111,4 +111,33 @@ describe("findLetterDate", () => {
     ["Berlin, den 3. Mai 2026", "2026-05-03"],
     ["Ihr Schreiben vom 01.10.2026 haben wir erhalten.", null],
   ])("%j", (text, iso) => expect(findLetterDate(text)).toBe(iso));
+});
+
+describe("working days", () => {
+  it("finds Werktage (Mon–Sat) and Arbeitstage (Mon–Fri)", () => {
+    expect(findRelativePeriods("innerhalb von 5 Werktagen nach Zugang")[0]).toMatchObject({ amount: 5, unit: "workday_sat", from: "received" });
+    expect(findRelativePeriods("binnen 3 Arbeitstagen ab Datum dieses Schreibens")[0]).toMatchObject({ amount: 3, unit: "workday", from: "letter" });
+  });
+
+  it("knows Easter, and the movable holidays that follow from it", () => {
+    expect(toIsoDate(easterSunday(2026))).toBe("2026-04-05");
+    expect(toIsoDate(easterSunday(2027))).toBe("2027-03-28");
+    expect(toIsoDate(easterSunday(2038))).toBe("2038-04-25"); // latest possible date
+    const de = publicHolidays(2027);
+    for (const d of ["2027-03-26", "2027-03-29", "2027-05-06", "2027-05-17", "2027-10-03"]) expect(de.has(d), d).toBe(true);
+    expect(de.has("2027-12-24")).toBe(false); // not a nationwide holiday
+  });
+
+  it("counts working days past weekends and Easter", () => {
+    // Wed 24.03.2027: Good Friday 26.03 and Easter Monday 29.03 don't count, nor do Saturday and Sunday
+    expect(addPeriod("2027-03-24", { amount: 5, unit: "workday" })).toBe("2027-04-02");
+    expect(addPeriod("2027-03-24", { amount: 5, unit: "workday_sat" })).toBe("2027-04-01"); // Saturday 27.03 counts
+    // across Christmas and the new year: 24.12 is a working day in Germany, 25./26.12 and 1.1 are not
+    expect(addPeriod("2026-12-23", { amount: 3, unit: "workday" })).toBe("2026-12-29");
+    expect(addPeriod("2026-12-30", { amount: 2, unit: "workday" })).toBe("2027-01-04");
+  });
+
+  it("calendar periods stay unshifted: early, never late", () => {
+    expect(addPeriod("2026-12-12", { amount: 14, unit: "day" })).toBe("2026-12-26"); // a holiday, not moved
+  });
 });
